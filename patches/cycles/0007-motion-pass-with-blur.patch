@@ -1,0 +1,178 @@
+The motion vector pass can be used together with motion blur: object and camera transforms at the two ends of the shutter are written in both modes, and
+deforming geometry reads its last set of motion positions rather than its second.
+
+diff --git a/src/kernel/geom/primitive.h b/src/kernel/geom/primitive.h
+index 47b3989..0343027 100644
+--- a/src/kernel/geom/primitive.h
++++ b/src/kernel/geom/primitive.h
+@@ -318,11 +318,13 @@ ccl_device_forceinline float4 primitive_motion_vector(KernelGlobals kg,
+   if (desc.offset != ATTR_STD_NOT_FOUND) {
+     /* get motion info */
+     const int numverts = kernel_data_fetch(objects, sd->object).numverts;
++    /* The last set of the attribute: with motion blur there can be more than the pre and post. */
++    const int post_set = max(2 * kernel_data_fetch(objects, sd->object).num_geom_steps - 1, 1);
+ 
+ #if defined(__HAIR__) || defined(__POINTCLOUD__)
+     if (is_curve_or_point) {
+       motion_pre = make_float3(primitive_surface_attribute_float4(kg, sd, desc, nullptr, nullptr));
+-      desc.offset += numverts;
++      desc.offset += numverts * post_set;
+       motion_post = make_float3(
+           primitive_surface_attribute_float4(kg, sd, desc, nullptr, nullptr));
+ 
+@@ -339,12 +341,12 @@ ccl_device_forceinline float4 primitive_motion_vector(KernelGlobals kg,
+       /* Triangle */
+       if (subd_triangle_patch(kg, sd->prim) == ~0) {
+         motion_pre = triangle_attribute_float3(kg, sd, desc, nullptr, nullptr);
+-        desc.offset += numverts;
++        desc.offset += numverts * post_set;
+         motion_post = triangle_attribute_float3(kg, sd, desc, nullptr, nullptr);
+       }
+       else {
+         motion_pre = subd_triangle_attribute_float3(kg, sd, desc, nullptr, nullptr);
+-        desc.offset += numverts;
++        desc.offset += numverts * post_set;
+         motion_post = subd_triangle_attribute_float3(kg, sd, desc, nullptr, nullptr);
+       }
+     }
+@@ -368,10 +370,10 @@ ccl_device_forceinline float4 primitive_motion_vector(KernelGlobals kg,
+     ProjectionTransform projection = kernel_data.cam.worldtoraster;
+     motion_center = transform_perspective(&projection, center);
+ 
+-    projection = kernel_data.cam.perspective_pre;
++    projection = kernel_data.cam.motion_vector_pre;
+     motion_pre = transform_perspective(&projection, motion_pre);
+ 
+-    projection = kernel_data.cam.perspective_post;
++    projection = kernel_data.cam.motion_vector_post;
+     motion_post = transform_perspective(&projection, motion_post);
+   }
+   else {
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+index 318418c..592ed46 100644
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -1363,6 +1363,10 @@ struct KernelCamera {
+ 
+   int motion_position;
+ 
++  /* World to raster at the two ends of the shutter, for the motion pass. */
++  ProjectionTransform motion_vector_pre;
++  ProjectionTransform motion_vector_post;
++
+   /* Rolling shutter along a direction: time = clamp(time * duration + offset(dir), 0, 1). */
+   int rolling_shutter_ramp_offset;
+   float rolling_shutter_dir_x;
+diff --git a/src/scene/camera.cpp b/src/scene/camera.cpp
+index 3ca8cbb..45f9c7c 100644
+--- a/src/scene/camera.cpp
++++ b/src/scene/camera.cpp
+@@ -351,6 +351,23 @@ void Camera::update(Scene *scene)
+     have_motion = have_motion || motion[i] != matrix;
+   }
+ 
++  kcam->motion_vector_pre = worldtoraster;
++  kcam->motion_vector_post = worldtoraster;
++  if (camera_type != CAMERA_PANORAMA && have_motion) {
++    /* The motion pass works with motion blur as well: the ends of the shutter, whatever the mode. */
++    const bool perspective = camera_type == CAMERA_PERSPECTIVE;
++    const ProjectionTransform toraster_pre = screentoraster *
++                                             (perspective ?
++                                                  projection_perspective(fov_pre, nearclip, farclip) :
++                                                  cameratoscreen);
++    const ProjectionTransform toraster_post = screentoraster *
++                                              (perspective ?
++                                                   projection_perspective(fov_post, nearclip, farclip) :
++                                                   cameratoscreen);
++    kcam->motion_vector_pre = toraster_pre * transform_inverse(motion[0]);
++    kcam->motion_vector_post = toraster_post * transform_inverse(motion[motion.size() - 1]);
++  }
++
+   if (need_motion == Scene::MOTION_PASS) {
+     if (camera_type == CAMERA_PANORAMA) {
+       if (have_motion) {
+@@ -384,6 +401,11 @@ void Camera::update(Scene *scene)
+     }
+   }
+   else if (need_motion == Scene::MOTION_BLUR) {
++    if (camera_type == CAMERA_PANORAMA) {
++      kcam->motion_pass_pre = have_motion ? transform_inverse(motion[0]) : kcam->worldtocamera;
++      kcam->motion_pass_post = have_motion ? transform_inverse(motion[motion.size() - 1]) :
++                                             kcam->worldtocamera;
++    }
+     if (have_motion) {
+       kernel_camera_motion.resize(motion.size());
+       transform_motion_decompose(kernel_camera_motion.data(), motion.data(), motion.size());
+diff --git a/src/scene/film.cpp b/src/scene/film.cpp
+index 83f35d8..cd91e8d 100644
+--- a/src/scene/film.cpp
++++ b/src/scene/film.cpp
+@@ -229,7 +229,7 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
+ 
+     /* Can't do motion pass if no motion vectors are available. */
+     if (pass->get_type() == PASS_MOTION || pass->get_type() == PASS_MOTION_WEIGHT) {
+-      if (scene->need_motion() != Scene::MOTION_PASS) {
++      if (scene->need_motion() == Scene::MOTION_NONE) {
+         kfilm->pass_stride += pass->get_info().num_components;
+         continue;
+       }
+diff --git a/src/scene/object.cpp b/src/scene/object.cpp
+index caa3f12..6b4c174 100644
+--- a/src/scene/object.cpp
++++ b/src/scene/object.cpp
+@@ -3,6 +3,7 @@
+  * SPDX-License-Identifier: Apache-2.0 */
+ 
+ #include "scene/object.h"
++#include "scene/pass.h"
+ 
+ #include "device/device.h"
+ #include "scene/camera.h"
+@@ -527,7 +528,7 @@ void ObjectManager::device_update_object_transform(UpdateObjectTransformState *s
+     }
+   }
+ 
+-  if (state->need_motion == Scene::MOTION_PASS) {
++  if (state->object_motion_pass) {
+     /* Clear motion array if there is no actual motion. */
+     ob->update_motion();
+ 
+@@ -555,7 +556,7 @@ void ObjectManager::device_update_object_transform(UpdateObjectTransformState *s
+     object_motion_pass[motion_pass_offset + 0] = tfm_pre;
+     object_motion_pass[motion_pass_offset + 1] = tfm_post;
+   }
+-  else if (state->need_motion == Scene::MOTION_BLUR) {
++  if (state->need_motion == Scene::MOTION_BLUR) {
+     if (ob->use_motion()) {
+       kobject.motion_offset = state->motion_offset[ob->index];
+ 
+@@ -687,11 +688,14 @@ void ObjectManager::device_update_transforms(DeviceScene *dscene, Scene *scene,
+   state.object_motion = nullptr;
+   state.object_motion_pass = nullptr;
+ 
+-  if (state.need_motion == Scene::MOTION_PASS) {
++  /* A motion pass can also be asked for together with motion blur. */
++  if (state.need_motion == Scene::MOTION_PASS ||
++      (state.need_motion == Scene::MOTION_BLUR && Pass::contains(scene->passes, PASS_MOTION)))
++  {
+     state.object_motion_pass = dscene->object_motion_pass.alloc(OBJECT_MOTION_PASS_SIZE *
+                                                                 scene->objects.size());
+   }
+-  else if (state.need_motion == Scene::MOTION_BLUR) {
++  if (state.need_motion == Scene::MOTION_BLUR) {
+     /* Set object offsets into global object motion array. */
+     uint *motion_offsets = state.motion_offset.resize(scene->objects.size());
+     uint motion_offset = 0;
+@@ -736,10 +740,10 @@ void ObjectManager::device_update_transforms(DeviceScene *dscene, Scene *scene,
+   }
+ 
+   dscene->objects.copy_to_device_if_modified();
+-  if (state.need_motion == Scene::MOTION_PASS) {
++  if (state.object_motion_pass) {
+     dscene->object_motion_pass.copy_to_device();
+   }
+-  else if (state.need_motion == Scene::MOTION_BLUR) {
++  if (state.need_motion == Scene::MOTION_BLUR) {
+     dscene->object_motion.copy_to_device();
+   }
+ 

@@ -1,0 +1,32 @@
+#type: node
+#context: vop
+#internal: cycles_value
+
+= Cycles Value =
+
+"""A constant number."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:value`.
+
+Outputs __Value__. Use it to share one number between several inputs.
+
+@parameters
+
+Value:
+    #id: value
+
+    The number.
+
+    Type: float. Default: `0`.
+
+@outputs
+
+Value:
+    #id: value
+
+    The number. (float)
+
+@related
+
+* [Cycles RGB|Node:vop/cycles_color]
+* [Cycles native nodes|/cycles/native_nodes]

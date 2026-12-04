@@ -1,0 +1,11 @@
+Hou_CyclesDelegate
+Copyright 2026 The Hou_CyclesDelegate authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It statically includes the Cycles render engine (https://www.cycles-renderer.org/), copyright
+Blender Foundation and Cycles contributors, licensed under the Apache License, Version 2.0, together
+with the third-party components that Cycles bundles. Their notices are listed in
+THIRD_PARTY_NOTICES.md. The plugin links dynamically against libraries shipped with SideFX Houdini
+(USD, OpenVDB, OpenImageIO, OpenColorIO, Embree, OpenImageDenoise, TBB, Boost and others); those are
+not part of this product and remain under their own licenses.

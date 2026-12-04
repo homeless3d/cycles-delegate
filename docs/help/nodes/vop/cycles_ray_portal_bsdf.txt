@@ -1,0 +1,46 @@
+#type: node
+#context: vop
+#internal: cycles_ray_portal_bsdf
+
+= Cycles Ray Portal BSDF =
+
+"""The end of a light portal: sends the ray on to a given position and direction."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:ray_portal_bsdf`.
+
+Teleports the ray to __Position__ and continues it along __Direction__, as the exit of a portal. The delegate loads the node; it sets up no portal geometry, so it has no scene in the tests.
+
+@parameters
+
+Color:
+    #id: color
+
+    Color the continuing ray is multiplied by.
+
+    Type: color. Default: `(1, 1, 1)`. Can be wired.
+
+Direction:
+    #id: direction
+
+    Direction the ray continues in.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+@inputs
+
+Position:
+    #id: position
+
+    Where the ray continues from. Connector only: wire it to override the default.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Transparent BSDF|Node:vop/cycles_transparent_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,54 @@
+#type: node
+#context: vop
+#internal: cycles_white_noise_texture
+
+= Cycles White Noise Texture =
+
+"""A random value per point: no coherence, no scale."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:white_noise_texture`.
+
+:fig: [Image:/images/cycles/white_noise_texture.jpg]
+    """White Noise Texture: one random color per cell. Nodes: Cycles Texture Coordinate: ; Cycles Mapping: `mapping_type` "point", `vector` from Cycles Texture Coordinate `generated`, `scale` (24, 24, 24); Cycles Vector Math: `math_type` "floor", `vector1` from Cycles Mapping `vector`; Cycles White Noise Texture: `dimensions` "3D", `vector` from Cycles Vector Math `vector`; Cycles Principled BSDF: `base_color` from Cycles White Noise Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5. The white noise of a coordinate is different at every point, so the picture feeds it the coordinate rounded down to a cell: Mapping (scale 24), then Vector Math `floor`."""
+
+Hashes the coordinate to a random value: every point is unrelated to its neighbours. Used to randomize things per object, per point or per face.
+
+@parameters
+
+Dimensions:
+    #id: dimensions
+
+    `1D` to `4D`: the number of coordinates that go into the hash.
+
+    Type: menu. Default: `3D`. Values: `1D`, `2D`, `3D`, `4D`.
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+W:
+    #id: w
+
+    4th coordinate (`4D`).
+
+    Type: float. Default: `0`. Can be wired.
+
+@outputs
+
+Value:
+    #id: value
+
+    A random float. (float)
+
+Color:
+    #id: color
+
+    A random color. (color)
+
+@related
+
+* [Cycles Noise Texture|Node:vop/cycles_noise_texture]
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,58 @@
+#type: node
+#context: vop
+#internal: cycles_point_density_texture
+
+= Cycles Point Density =
+
+"""Density of a point cloud or voxel file at a position."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:point_density_texture`.
+
+Reads a point cloud or volume file and gives its density and color at a position. The delegate loads the node; its object transform is not read and there is no scene of it in the tests.
+
+@parameters
+
+Filename:
+    #id: filename
+
+    File with the points or voxels.
+
+    Type: file.
+
+Space:
+    #id: space
+
+    Coordinates in `object` or `world` space.
+
+    Type: menu. Default: `object`. Values: `object`, `world`.
+
+Interpolation:
+    #id: interpolation
+
+    `linear`, `closest`, `cubic` or `smart`.
+
+    Type: menu. Default: `linear`. Values: `linear`, `closest`, `cubic`, `smart`.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Density:
+    #id: density
+
+    Density at the position. (float)
+
+Color:
+    #id: color
+
+    Color at the position. (color)
+
+@related
+
+* [Cycles Volume Info|Node:vop/cycles_volume_info]
+* [Cycles native nodes|/cycles/native_nodes]

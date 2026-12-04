@@ -1,0 +1,191 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+# Object properties on single native instance roots (they reach the delegate as instance primvars). Balls at x = -5, -3, -1, 1, 3, 5:
+# i0 plain, i1 karma rendervisibility -primary (hidden from the camera), i2 karma holdoutmode 1 (matte), i3 cycles holdout_mode
+# matte, i4 cycles rendervisibility primary|shadow (seen), i5 karma rendervisibility shadow (not seen). The instances without the
+# attribute keep the defaults. Below, emissive balls in light groups (AOVs C_a and C_b = C.*<L.'a'>, C.*<L.'b'>): a point
+# instancer whose instances carry cycles:object:lightgroup "a" and "b", and a native instance with karma:object:lpetag "b".
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 1
+    }
+    def Scope "Materials"
+    {
+        def Material "glow"
+        {
+            token outputs:surface.connect = </World/Materials/glow/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:emissiveColor = (1.0, 0.5, 0.25)
+                float inputs:roughness = 1
+                float inputs:ior = 1.5
+                token outputs:surface
+            }
+        }
+    }
+    def "i0" (
+        instanceable = true
+        references = </Prototypes/ball>
+    )
+    {
+        double3 xformOp:translate = (-5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def "i1" (
+        instanceable = true
+        references = </Prototypes/ball>
+    )
+    {
+        double3 xformOp:translate = (-3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        string primvars:karma:object:rendervisibility = "-primary" (interpolation = "constant")
+    }
+    def "i2" (
+        instanceable = true
+        references = </Prototypes/ball>
+    )
+    {
+        double3 xformOp:translate = (-1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        int primvars:karma:object:holdoutmode = 1 (interpolation = "constant")
+    }
+    def "i3" (
+        instanceable = true
+        references = </Prototypes/ball>
+    )
+    {
+        double3 xformOp:translate = (1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        string primvars:cycles:object:holdout_mode = "matte" (interpolation = "constant")
+    }
+    def "i4" (
+        instanceable = true
+        references = </Prototypes/ball>
+    )
+    {
+        double3 xformOp:translate = (3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        string primvars:cycles:object:rendervisibility = "primary|shadow" (interpolation = "constant")
+    }
+    def "i5" (
+        instanceable = true
+        references = </Prototypes/ball>
+    )
+    {
+        double3 xformOp:translate = (5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        string primvars:karma:object:rendervisibility = "shadow" (interpolation = "constant")
+    }
+    def "i6" (
+        instanceable = true
+        references = </Prototypes/glow>
+    )
+    {
+        double3 xformOp:translate = (2, -2.5, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        string primvars:karma:object:lpetag = "b" (interpolation = "constant")
+    }
+    def PointInstancer "groups"
+    {
+        rel prototypes = [</World/groups/Protos/proto>]
+        int[] protoIndices = [0, 0]
+        point3f[] positions = [(-4, -2.5, 0), (-2, -2.5, 0)]
+        string[] primvars:cycles:object:lightgroup = ["a", "b"] (interpolation = "vertex")
+        def Scope "Protos"
+        {
+            def Sphere "proto" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                double radius = 0.8
+                rel material:binding = </World/Materials/glow>
+            }
+        }
+    }
+}
+class Xform "Prototypes"
+{
+    def Xform "ball"
+    {
+        def Sphere "geom"
+        {
+            double radius = 0.8
+            color3f[] primvars:displayColor = [(0.8, 0.2, 0.2)]
+        }
+    }
+    def Xform "glow"
+    {
+        def Sphere "geom" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            double radius = 0.8
+            rel material:binding = </World/Materials/glow>
+        }
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+        int cycles:samples = 32
+        bool cycles:adaptive_sampling = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M09_native_instance_props.exr"
+        rel orderedVars = [</Render/color>, </Render/C_a>, </Render/C_b>]
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+    def RenderVar "C_a" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "C_a"
+        uniform string sourceName = "C.*<L.'a'>"
+        uniform token sourceType = "lpe"
+    }
+
+    def RenderVar "C_b" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "C_b"
+        uniform string sourceName = "C.*<L.'b'>"
+        uniform token sourceType = "lpe"
+    }
+
+}

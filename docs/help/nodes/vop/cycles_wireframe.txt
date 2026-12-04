@@ -1,0 +1,38 @@
+#type: node
+#context: vop
+#internal: cycles_wireframe
+
+= Cycles Wireframe =
+
+"""Edges of the polygons as a mask."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:wireframe`.
+
+Gives 1 near polygon edges, within __Size__, 0 elsewhere. It works on the mesh Cycles renders: on a subdivided surface such as the shaderball the tessellation edges are everywhere and the mask is 1 over the whole surface (measured), so use it on plain polygon meshes.
+
+@parameters
+
+Use Pixel Size:
+    #id: use_pixel_size
+
+    Measures __Size__ in pixels instead of scene units.
+
+    Type: toggle. Default: off.
+
+Size:
+    #id: size
+
+    Thickness of the lines.
+
+    Type: float. Default: `0.01`. Can be wired.
+
+@outputs
+
+Fac:
+    #id: fac
+
+    1 on the lines. (float)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

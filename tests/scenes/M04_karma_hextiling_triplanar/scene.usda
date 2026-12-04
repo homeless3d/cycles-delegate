@@ -1,0 +1,176 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# kma_hextiled_triplanar_color on a quad tilted in its own geometry (0, 30 and 60 degrees about Y): the image hex-tiled on the planes of the object
+# (X: (z, 1 - y), Z: (x, y)), blended by the object-space normal's components raised to 1 / blend. The check recomputes it in Python; the tilted
+# quads agree with it to 0.07 (tolerance 0.08) and Karma 21 differs from the same reference by 0.08 and from Cycles by 0.046, as much as on a flat quad (0.04): the
+# remaining difference is the two renderers' filtering of a compressed texture.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 60
+        float verticalAperture = 20
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "flat"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/flat/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/flat/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "h"
+            {
+                uniform token info:id = "kma_hextiled_triplanar_color"
+                asset inputs:file = @./tex.png@ (colorSpace = "raw")
+                string inputs:sourceColorSpace = "raw"
+                float inputs:blend = 0.02
+                float4 outputs:out
+                float3 outputs:weights
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_convert_vector4_color3"
+                float4 inputs:in.connect = </World/Materials/flat/h.outputs:out>
+                color3f outputs:out
+            }
+        }
+        def Material "tilt30"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/tilt30/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/tilt30/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "h"
+            {
+                uniform token info:id = "kma_hextiled_triplanar_color"
+                asset inputs:file = @./tex.png@ (colorSpace = "raw")
+                string inputs:sourceColorSpace = "raw"
+                float inputs:blend = 0.5
+                float4 outputs:out
+                float3 outputs:weights
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_convert_vector4_color3"
+                float4 inputs:in.connect = </World/Materials/tilt30/h.outputs:out>
+                color3f outputs:out
+            }
+        }
+        def Material "tilt60_sharp"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/tilt60_sharp/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/tilt60_sharp/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "h"
+            {
+                uniform token info:id = "kma_hextiled_triplanar_color"
+                asset inputs:file = @./tex.png@ (colorSpace = "raw")
+                string inputs:sourceColorSpace = "raw"
+                float inputs:blend = 0.1
+                float4 outputs:out
+                float3 outputs:weights
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_convert_vector4_color3"
+                float4 inputs:in.connect = </World/Materials/tilt60_sharp/h.outputs:out>
+                color3f outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_flat" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, -0.0), (0.9, -0.9, 0.0), (0.9, 0.9, 0.0), (-0.9, 0.9, -0.0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/flat>
+        double3 xformOp:translate = (-2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_tilt30" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.779423, -0.9, -0.45), (0.779423, -0.9, 0.45), (0.779423, 0.9, 0.45), (-0.779423, 0.9, -0.45)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/tilt30>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_tilt60_sharp" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.45, -0.9, -0.779423), (0.45, -0.9, 0.779423), (0.45, 0.9, 0.779423), (-0.45, 0.9, -0.779423)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/tilt60_sharp>
+        double3 xformOp:translate = (2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (384, 128)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_karma_hextiling_triplanar.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

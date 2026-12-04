@@ -1,0 +1,163 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+# Karma's per-object Backface Culling (primvars:karma:object:cull_backface: 0 off, 1 back faces, 2 front faces). Orthographic camera
+# looking down -Z, 16 px per unit; a grey backdrop at z = -2; a distant light turned 30 degrees about Y, so the shadow of each quad falls
+# 1.15 units to its left on the backdrop, partly outside the quad. Top row (y = 2) culls back faces, bottom row (y = -2) front faces;
+# left column (x = -3) the quads face the camera (+Z), right column (x = 3) they face away (-Z). The light comes from the camera's side.
+# Middle column (x = 0): back faces culled on quads placed by a transform that mirrors x (scale -1), wound to face the camera
+# (y = 2) and away (y = -2) before the mirror.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 30000
+        float3 xformOp:rotateXYZ = (0, 30, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def Scope "Materials"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/Materials/grey/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+        }
+        def Material "white"
+        {
+            token outputs:surface.connect = </World/Materials/white/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "backdrop" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-20, -20, -2), (20, -20, -2), (20, 20, -2), (-20, 20, -2)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/grey>
+    }
+    def Mesh "back_facing_cam" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-4, 1, 0), (-2, 1, 0), (-2, 3, 0), (-4, 3, 0)]
+        uniform token subdivisionScheme = "none"
+        int primvars:karma:object:cull_backface = 1 (interpolation = "constant")
+        rel material:binding = </World/Materials/white>
+    }
+    def Mesh "back_away" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(2, 3, 0), (4, 3, 0), (4, 1, 0), (2, 1, 0)]
+        uniform token subdivisionScheme = "none"
+        int primvars:karma:object:cull_backface = 1 (interpolation = "constant")
+        rel material:binding = </World/Materials/white>
+    }
+    def Mesh "front_facing_cam" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-4, -3, 0), (-2, -3, 0), (-2, -1, 0), (-4, -1, 0)]
+        uniform token subdivisionScheme = "none"
+        int primvars:karma:object:cull_backface = 2 (interpolation = "constant")
+        rel material:binding = </World/Materials/white>
+    }
+    def Mesh "front_away" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(2, -1, 0), (4, -1, 0), (4, -3, 0), (2, -3, 0)]
+        uniform token subdivisionScheme = "none"
+        int primvars:karma:object:cull_backface = 2 (interpolation = "constant")
+        rel material:binding = </World/Materials/white>
+    }
+    def Mesh "back_facing_cam_mirrored" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]
+        uniform token subdivisionScheme = "none"
+        int primvars:karma:object:cull_backface = 1 (interpolation = "constant")
+        rel material:binding = </World/Materials/white>
+        double3 xformOp:translate = (0, 2, 0)
+        float3 xformOp:scale = (-1, 1, 1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def Mesh "back_away_mirrored" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, 1, 0), (1, 1, 0), (1, -1, 0), (-1, -1, 0)]
+        uniform token subdivisionScheme = "none"
+        int primvars:karma:object:cull_backface = 1 (interpolation = "constant")
+        rel material:binding = </World/Materials/white>
+        double3 xformOp:translate = (0, -2, 0)
+        float3 xformOp:scale = (-1, 1, 1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+        int cycles:samples = 32
+        int karma:global:pathtracedsamples = 32
+    }
+    def RenderProduct "product"
+    {
+        token productName = "M09_cull_backface.exr"
+        rel orderedVars = </Render/color>
+    }
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

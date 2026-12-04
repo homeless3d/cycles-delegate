@@ -1,0 +1,98 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# UsdPreviewSurface metals of roughness 0.4 (left) and 0.7 (right) under a big rect light: the specification's single-scattering
+# GGX reflection (analytic: 3.680 and 2.217). Cycles' default multiple-scattering GGX gave 3 and 38 percent more; Karma 22 gives
+# 0.91 and 0.97 of the analytic values.
+
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 240
+        float verticalAperture = 120
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Materials"
+    {
+        def Material "metal_04"
+        {
+            token outputs:surface.connect = </World/Materials/metal_04/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.9, 0.9, 0.9)
+                float inputs:metallic = 1
+                float inputs:roughness = 0.4
+                token outputs:surface
+            }
+        }
+        def Material "metal_07"
+        {
+            token outputs:surface.connect = </World/Materials/metal_07/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.9, 0.9, 0.9)
+                float inputs:metallic = 1
+                float inputs:roughness = 0.7
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "left" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-12, -6, 0), (0, -6, 0), (0, 6, 0), (-12, 6, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/metal_04>
+    }
+    def Mesh "right" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, -6, 0), (12, -6, 0), (12, 6, 0), (0, 6, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/metal_07>
+    }
+    def RectLight "light"
+    {
+        float inputs:intensity = 10
+        float inputs:width = 16
+        float inputs:height = 8
+        double3 xformOp:translate = (0, 0, 4)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (64, 32)
+        int cycles:samples = 256
+        int karma:global:pathtracedsamples = 256
+        rel products = </Render/product>
+    }
+    def RenderProduct "product"
+    {
+        rel orderedVars = </Render/color>
+    }
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

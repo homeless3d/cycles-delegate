@@ -1,0 +1,32 @@
+#type: node
+#context: vop
+#internal: cycles_wavelength
+
+= Cycles Wavelength =
+
+"""The color of a wavelength of light."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:wavelength`.
+
+RGB color of a single wavelength.
+
+@parameters
+
+Wavelength:
+    #id: wavelength
+
+    Wavelength in nanometers (380 to 780).
+
+    Type: float. Default: `500`. Can be wired.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color. (color)
+
+@related
+
+* [Cycles Blackbody|Node:vop/cycles_blackbody]
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,403 @@
+Passes with the light of a holdout or a shadow catcher, as if it were not one, on the pixels where it is the first hit: PASS_HOLDOUT, whose alpha is the coverage, and
+PASS_HOLDOUT_{DIFFUSE,GLOSSY,TRANSMISSION}_{DIRECT,INDIRECT} (Karma LPE modifiers holdout; holdouts;). With one bound, a holdout path goes on shading and writes only to them.
+
+diff --git a/src/kernel/data_template.h b/src/kernel/data_template.h
+index d6e06bd..08ce617 100644
+--- a/src/kernel/data_template.h
++++ b/src/kernel/data_template.h
+@@ -163,6 +163,15 @@ KERNEL_STRUCT_MEMBER(film, int, pass_lightgroup_emission)
+ KERNEL_STRUCT_MEMBER(film, int, use_lightgroup_closures)
+ KERNEL_STRUCT_MEMBER(film, int, pad_lightgroup_closures1)
+ KERNEL_STRUCT_MEMBER(film, int, pad_lightgroup_closures2)
++/* What holdouts hide. */
++KERNEL_STRUCT_MEMBER(film, int, pass_holdout)
++KERNEL_STRUCT_MEMBER(film, int, pass_holdout_diffuse_direct)
++KERNEL_STRUCT_MEMBER(film, int, pass_holdout_diffuse_indirect)
++KERNEL_STRUCT_MEMBER(film, int, pass_holdout_glossy_direct)
++KERNEL_STRUCT_MEMBER(film, int, pass_holdout_glossy_indirect)
++KERNEL_STRUCT_MEMBER(film, int, pass_holdout_transmission_direct)
++KERNEL_STRUCT_MEMBER(film, int, pass_holdout_transmission_indirect)
++KERNEL_STRUCT_MEMBER(film, int, use_holdout_passes)
+ KERNEL_STRUCT_END(KernelFilm)
+ 
+ /* Integrator. */
+diff --git a/src/kernel/film/light_passes.h b/src/kernel/film/light_passes.h
+index e5ec1df..69f7ea4 100644
+--- a/src/kernel/film/light_passes.h
++++ b/src/kernel/film/light_passes.h
+@@ -363,6 +363,63 @@ ccl_device_inline void film_write_combined_transparent_pass(KernelGlobals kg,
+   film_write_adaptive_buffer(kg, sample, contribution, buffer);
+ }
+ 
++/* The light of a path that shades a holdout or a shadow catcher, split by closure as the plain
++ * passes are. */
++ccl_device_inline void film_write_holdout_light(KernelGlobals kg,
++                                                ccl_global float *ccl_restrict buffer,
++                                                const uint32_t path_flag,
++                                                const bool direct,
++                                                const Spectrum diffuse_weight,
++                                                const Spectrum glossy_weight,
++                                                const Spectrum contribution)
++{
++  if (kernel_data.film.pass_holdout != PASS_UNUSED) {
++    film_write_pass_spectrum(buffer + kernel_data.film.pass_holdout, contribution);
++  }
++  if (path_flag & PATH_RAY_SURFACE_PASS) {
++    const int diffuse = direct ? kernel_data.film.pass_holdout_diffuse_direct :
++                                 kernel_data.film.pass_holdout_diffuse_indirect;
++    const int glossy = direct ? kernel_data.film.pass_holdout_glossy_direct :
++                                kernel_data.film.pass_holdout_glossy_indirect;
++    const int transmission = direct ? kernel_data.film.pass_holdout_transmission_direct :
++                                      kernel_data.film.pass_holdout_transmission_indirect;
++    if (diffuse != PASS_UNUSED) {
++      film_write_pass_spectrum(buffer + diffuse, diffuse_weight * contribution);
++    }
++    if (glossy != PASS_UNUSED) {
++      film_write_pass_spectrum(buffer + glossy, glossy_weight * contribution);
++    }
++    if (transmission != PASS_UNUSED) {
++      film_write_pass_spectrum(buffer + transmission,
++                               (one_spectrum() - diffuse_weight - glossy_weight) * contribution);
++    }
++  }
++}
++
++/* Writes the light of a path in the holdout passes if it belongs there; true if it goes nowhere
++ * else. */
++ccl_device_inline bool film_write_holdout_path(KernelGlobals kg,
++                                               ConstIntegratorState state,
++                                               ccl_global float *ccl_restrict buffer,
++                                               const Spectrum contribution)
++{
++  if (!kernel_data.film.use_holdout_passes) {
++    return false;
++  }
++  const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
++  const bool holdout = INTEGRATOR_STATE(state, path, holdout_path);
++  if (holdout || kernel_shadow_catcher_is_shaded_path(path_flag)) {
++    film_write_holdout_light(kg,
++                             buffer,
++                             path_flag,
++                             INTEGRATOR_STATE(state, path, bounce) == 1,
++                             INTEGRATOR_STATE(state, path, pass_diffuse_weight),
++                             INTEGRATOR_STATE(state, path, pass_glossy_weight),
++                             contribution);
++  }
++  return holdout;
++}
++
+ /* Light of one light group, split by closure as the plain passes are. */
+ ccl_device_inline void film_write_lightgroup_closures(KernelGlobals kg,
+                                                       ccl_global float *ccl_restrict buffer,
+@@ -529,6 +586,9 @@ ccl_device_inline void film_write_blocked_light(KernelGlobals kg,
+   if (path_flag & (PATH_RAY_SHADOW_FOR_AO | PATH_RAY_SHADOW_CATCHER_HIT)) {
+     return;
+   }
++  if (kernel_data.film.use_holdout_passes && INTEGRATOR_STATE(state, shadow_path, holdout_path)) {
++    return;
++  }
+ 
+   Spectrum contribution = INTEGRATOR_STATE(state, shadow_path, throughput);
+   const int bounce = INTEGRATOR_STATE(state, shadow_path, bounce);
+@@ -588,6 +648,22 @@ ccl_device_inline void film_write_direct_light(KernelGlobals kg,
+   }
+ 
+   /* Direct light shadow. */
++  if (kernel_data.film.use_holdout_passes) {
++    const bool holdout = INTEGRATOR_STATE(state, shadow_path, holdout_path);
++    if (holdout || kernel_shadow_catcher_is_shaded_path(path_flag)) {
++      film_write_holdout_light(kg,
++                               buffer,
++                               path_flag,
++                               INTEGRATOR_STATE(state, shadow_path, bounce) == 0,
++                               INTEGRATOR_STATE(state, shadow_path, pass_diffuse_weight),
++                               INTEGRATOR_STATE(state, shadow_path, pass_glossy_weight),
++                               contribution);
++    }
++    if (holdout) {
++      return;
++    }
++  }
++
+   film_write_combined_pass(kg, path_flag, sample, contribution, buffer);
+ 
+ #ifdef __PASSES__
+@@ -718,6 +794,10 @@ ccl_device_inline void film_write_background(KernelGlobals kg,
+   ccl_global float *buffer = film_pass_pixel_render_buffer(kg, state, render_buffer);
+   const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+ 
++  if (film_write_holdout_path(kg, state, buffer, contribution)) {
++    return;
++  }
++
+   if (is_transparent_background_ray) {
+     film_write_transparent(kg, state, path_flag, transparent, buffer);
+   }
+@@ -747,6 +827,10 @@ ccl_device_inline void film_write_volume_emission(KernelGlobals kg,
+   const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+   const int sample = INTEGRATOR_STATE(state, path, sample);
+ 
++  if (film_write_holdout_path(kg, state, buffer, contribution)) {
++    return;
++  }
++
+   film_write_combined_pass(kg, path_flag, sample, contribution, buffer);
+   film_write_emission_or_background_pass(
+       kg, state, contribution, buffer, kernel_data.film.pass_emission, lightgroup, true);
+@@ -766,6 +850,10 @@ ccl_device_inline void film_write_surface_emission(KernelGlobals kg,
+   const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+   const int sample = INTEGRATOR_STATE(state, path, sample);
+ 
++  if (film_write_holdout_path(kg, state, buffer, contribution)) {
++    return;
++  }
++
+   film_write_combined_pass(kg, path_flag, sample, contribution, buffer);
+   film_write_emission_or_background_pass(
+       kg, state, contribution, buffer, kernel_data.film.pass_emission, lightgroup, true);
+diff --git a/src/kernel/integrator/path_state.h b/src/kernel/integrator/path_state.h
+index 6447432..80e78e1 100644
+--- a/src/kernel/integrator/path_state.h
++++ b/src/kernel/integrator/path_state.h
+@@ -48,6 +48,7 @@ ccl_device_inline void path_state_init_integrator(KernelGlobals kg,
+   INTEGRATOR_STATE_WRITE(state, path, glossy_bounce) = 0;
+   INTEGRATOR_STATE_WRITE(state, path, transmission_bounce) = 0;
+   INTEGRATOR_STATE_WRITE(state, path, transparent_bounce) = 0;
++  INTEGRATOR_STATE_WRITE(state, path, holdout_path) = 0;
+   INTEGRATOR_STATE_WRITE(state, path, volume_bounce) = 0;
+   INTEGRATOR_STATE_WRITE(state, path, volume_bounds_bounce) = 0;
+   INTEGRATOR_STATE_WRITE(state, path, rng_pixel) = rng_pixel;
+diff --git a/src/kernel/integrator/shade_surface.h b/src/kernel/integrator/shade_surface.h
+index e50810e..053e414 100644
+--- a/src/kernel/integrator/shade_surface.h
++++ b/src/kernel/integrator/shade_surface.h
+@@ -94,13 +94,21 @@ ccl_device_forceinline float3 integrate_surface_ray_offset(KernelGlobals kg,
+ }
+ 
+ ccl_device_forceinline bool integrate_surface_holdout(KernelGlobals kg,
+-                                                      ConstIntegratorState state,
++                                                      IntegratorState state,
+                                                       ccl_private ShaderData *sd,
+                                                       ccl_global float *ccl_restrict render_buffer)
+ {
+   /* Write holdout transparency to render buffer and stop if fully holdout. */
+   const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+ 
++  /* The holdout passes see a shadow catcher through the path that shades it. */
++  if (kernel_data.film.use_holdout_passes && kernel_shadow_catcher_is_shaded_path(path_flag) &&
++      INTEGRATOR_STATE(state, path, bounce) == 0 && kernel_data.film.pass_holdout != PASS_UNUSED)
++  {
++    ccl_global float *buffer = film_pass_pixel_render_buffer(kg, state, render_buffer);
++    film_write_pass_float(buffer + kernel_data.film.pass_holdout + 3, 1.0f);
++  }
++
+   if (((sd->flag & SD_HOLDOUT) || (sd->object_flag & SD_OBJECT_HOLDOUT_MASK)) &&
+       (path_flag & PATH_RAY_TRANSPARENT_BACKGROUND))
+   {
+@@ -109,6 +117,18 @@ ccl_device_forceinline bool integrate_surface_holdout(KernelGlobals kg,
+     const float transparent = average(holdout_weight * throughput);
+     film_write_holdout(kg, state, path_flag, transparent, render_buffer);
+     if (isequal(holdout_weight, one_spectrum())) {
++      /* Passes that want the light of this object: shade it as if it were not a holdout, with all
++       * that follows from this path going only to those passes. */
++      if (kernel_data.film.use_holdout_passes && (sd->object_flag & SD_OBJECT_HOLDOUT_MASK) &&
++          INTEGRATOR_STATE(state, path, bounce) == 0)
++      {
++        INTEGRATOR_STATE_WRITE(state, path, holdout_path) = 1;
++        if (kernel_data.film.pass_holdout != PASS_UNUSED) {
++          ccl_global float *buffer = film_pass_pixel_render_buffer(kg, state, render_buffer);
++          film_write_pass_float(buffer + kernel_data.film.pass_holdout + 3, 1.0f);
++        }
++        return true;
++      }
+       return false;
+     }
+   }
+@@ -267,6 +287,8 @@ integrate_direct_light_shadow_init_common(KernelGlobals kg,
+ 
+   /* Write Light-group, +1 as light-group is int but we need to encode into a uint8_t. */
+   INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, lightgroup) = light_group + 1;
++  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, holdout_path) = INTEGRATOR_STATE(
++      state, path, holdout_path);
+ 
+ #ifdef __PATH_GUIDING__
+   INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, unlit_throughput) = unlit_throughput;
+diff --git a/src/kernel/integrator/shade_volume.h b/src/kernel/integrator/shade_volume.h
+index 50aa60d..f5d0ebe 100644
+--- a/src/kernel/integrator/shade_volume.h
++++ b/src/kernel/integrator/shade_volume.h
+@@ -862,6 +862,8 @@ ccl_device_forceinline void integrate_volume_direct_light(
+ 
+   /* Write Light-group, +1 as light-group is int but we need to encode into a uint8_t. */
+   INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, lightgroup) = ls.group + 1;
++  INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, holdout_path) = INTEGRATOR_STATE(
++      state, path, holdout_path);
+ 
+ #  ifdef __PATH_GUIDING__
+   INTEGRATOR_STATE_WRITE(shadow_state, shadow_path, unlit_throughput) = unlit_throughput;
+diff --git a/src/kernel/integrator/shadow_catcher.h b/src/kernel/integrator/shadow_catcher.h
+index 566b6f3..74b1023 100644
+--- a/src/kernel/integrator/shadow_catcher.h
++++ b/src/kernel/integrator/shadow_catcher.h
+@@ -70,6 +70,13 @@ ccl_device_forceinline bool kernel_shadow_catcher_is_matte_path(const uint32_t p
+   return (path_flag & PATH_RAY_SHADOW_CATCHER_HIT) == 0;
+ }
+ 
++/* The path that goes on shading the catcher with all the objects in the scene, once it has split. */
++ccl_device_forceinline bool kernel_shadow_catcher_is_shaded_path(const uint32_t path_flag)
++{
++  return (path_flag & (PATH_RAY_SHADOW_CATCHER_HIT | PATH_RAY_SHADOW_CATCHER_PASS)) ==
++         PATH_RAY_SHADOW_CATCHER_HIT;
++}
++
+ ccl_device_forceinline bool kernel_shadow_catcher_is_object_pass(const uint32_t path_flag)
+ {
+   return path_flag & PATH_RAY_SHADOW_CATCHER_PASS;
+diff --git a/src/kernel/integrator/shadow_state_template.h b/src/kernel/integrator/shadow_state_template.h
+index 8bb577d..e50c8c9 100644
+--- a/src/kernel/integrator/shadow_state_template.h
++++ b/src/kernel/integrator/shadow_state_template.h
+@@ -41,6 +41,8 @@ KERNEL_STRUCT_MEMBER(shadow_path, PackedSpectrum, pass_glossy_weight, KERNEL_FEA
+ KERNEL_STRUCT_MEMBER(shadow_path, uint16_t, num_hits, KERNEL_FEATURE_PATH_TRACING)
+ /* Light group. */
+ KERNEL_STRUCT_MEMBER(shadow_path, uint8_t, lightgroup, KERNEL_FEATURE_PATH_TRACING)
++/* See path.holdout_path. */
++KERNEL_STRUCT_MEMBER(shadow_path, uint8_t, holdout_path, KERNEL_FEATURE_PATH_TRACING)
+ /* Path guiding. */
+ KERNEL_STRUCT_MEMBER(shadow_path, PackedSpectrum, unlit_throughput, KERNEL_FEATURE_PATH_GUIDING)
+ #ifdef __PATH_GUIDING__
+diff --git a/src/kernel/integrator/state_template.h b/src/kernel/integrator/state_template.h
+index bec7183..9ce14f0 100644
+--- a/src/kernel/integrator/state_template.h
++++ b/src/kernel/integrator/state_template.h
+@@ -15,6 +15,8 @@ KERNEL_STRUCT_MEMBER(path, uint32_t, render_pixel_index, KERNEL_FEATURE_PATH_TRA
+ KERNEL_STRUCT_MEMBER(path, uint32_t, sample, KERNEL_FEATURE_PATH_TRACING)
+ /* Current ray bounce depth. */
+ KERNEL_STRUCT_MEMBER(path, uint16_t, bounce, KERNEL_FEATURE_PATH_TRACING)
++/* The path started on a holdout and only writes to the holdout passes. */
++KERNEL_STRUCT_MEMBER(path, uint8_t, holdout_path, KERNEL_FEATURE_PATH_TRACING)
+ /* Current transparent ray bounce depth. */
+ KERNEL_STRUCT_MEMBER(path, uint16_t, transparent_bounce, KERNEL_FEATURE_PATH_TRACING)
+ /* Current diffuse ray bounce depth. */
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+index 8e537aa..c33b396 100644
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -527,6 +527,15 @@ enum PassType {
+   PASS_BLOCKED_GLOSSY_INDIRECT,
+   PASS_BLOCKED_TRANSMISSION_DIRECT,
+   PASS_BLOCKED_TRANSMISSION_INDIRECT,
++  /* The light of what a holdout or a shadow catcher hides, as if it were not one, where it is the
++   * first hit (Karma's holdout; LPEs). The alpha of PASS_HOLDOUT is its coverage. */
++  PASS_HOLDOUT,
++  PASS_HOLDOUT_DIFFUSE_DIRECT,
++  PASS_HOLDOUT_DIFFUSE_INDIRECT,
++  PASS_HOLDOUT_GLOSSY_DIRECT,
++  PASS_HOLDOUT_GLOSSY_INDIRECT,
++  PASS_HOLDOUT_TRANSMISSION_DIRECT,
++  PASS_HOLDOUT_TRANSMISSION_INDIRECT,
+   PASS_CATEGORY_LIGHT_END = 31,
+ 
+   /* Data passes */
+diff --git a/src/scene/film.cpp b/src/scene/film.cpp
+index c27e61f..f3a4171 100644
+--- a/src/scene/film.cpp
++++ b/src/scene/film.cpp
+@@ -185,6 +185,14 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
+   kfilm->pass_blocked_transmission_direct = PASS_UNUSED;
+   kfilm->pass_blocked_transmission_indirect = PASS_UNUSED;
+   kfilm->use_blocked_passes = 0;
++  kfilm->pass_holdout = PASS_UNUSED;
++  kfilm->pass_holdout_diffuse_direct = PASS_UNUSED;
++  kfilm->pass_holdout_diffuse_indirect = PASS_UNUSED;
++  kfilm->pass_holdout_glossy_direct = PASS_UNUSED;
++  kfilm->pass_holdout_glossy_indirect = PASS_UNUSED;
++  kfilm->pass_holdout_transmission_direct = PASS_UNUSED;
++  kfilm->pass_holdout_transmission_indirect = PASS_UNUSED;
++  kfilm->use_holdout_passes = 0;
+   kfilm->pass_ao = PASS_UNUSED;
+   kfilm->pass_diffuse_direct = PASS_UNUSED;
+   kfilm->pass_diffuse_indirect = PASS_UNUSED;
+@@ -342,6 +350,34 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
+       case PASS_EMISSION:
+         kfilm->pass_emission = kfilm->pass_stride;
+         break;
++      case PASS_HOLDOUT:
++        kfilm->pass_holdout = kfilm->pass_stride;
++        kfilm->use_holdout_passes = 1;
++        break;
++      case PASS_HOLDOUT_DIFFUSE_DIRECT:
++        kfilm->pass_holdout_diffuse_direct = kfilm->pass_stride;
++        kfilm->use_holdout_passes = 1;
++        break;
++      case PASS_HOLDOUT_DIFFUSE_INDIRECT:
++        kfilm->pass_holdout_diffuse_indirect = kfilm->pass_stride;
++        kfilm->use_holdout_passes = 1;
++        break;
++      case PASS_HOLDOUT_GLOSSY_DIRECT:
++        kfilm->pass_holdout_glossy_direct = kfilm->pass_stride;
++        kfilm->use_holdout_passes = 1;
++        break;
++      case PASS_HOLDOUT_GLOSSY_INDIRECT:
++        kfilm->pass_holdout_glossy_indirect = kfilm->pass_stride;
++        kfilm->use_holdout_passes = 1;
++        break;
++      case PASS_HOLDOUT_TRANSMISSION_DIRECT:
++        kfilm->pass_holdout_transmission_direct = kfilm->pass_stride;
++        kfilm->use_holdout_passes = 1;
++        break;
++      case PASS_HOLDOUT_TRANSMISSION_INDIRECT:
++        kfilm->pass_holdout_transmission_indirect = kfilm->pass_stride;
++        kfilm->use_holdout_passes = 1;
++        break;
+       case PASS_BLOCKED:
+         kfilm->pass_blocked = kfilm->pass_stride;
+         kfilm->use_blocked_passes = 1;
+@@ -845,7 +881,7 @@ uint Film::get_kernel_features(const Scene *scene) const
+       kernel_features |= KERNEL_FEATURE_DENOISING;
+     }
+ 
+-    if (pass_type >= PASS_DIFFUSE && pass_type <= PASS_BLOCKED_TRANSMISSION_INDIRECT) {
++    if (pass_type >= PASS_DIFFUSE && pass_type <= PASS_HOLDOUT_TRANSMISSION_INDIRECT) {
+       kernel_features |= KERNEL_FEATURE_LIGHT_PASSES;
+     }
+ 
+diff --git a/src/scene/pass.cpp b/src/scene/pass.cpp
+index 8fe2c89..9b8f0d4 100644
+--- a/src/scene/pass.cpp
++++ b/src/scene/pass.cpp
+@@ -59,6 +59,13 @@ const NodeEnum *Pass::get_type_enum()
+     pass_type_enum.insert("blocked_glossy_indirect", PASS_BLOCKED_GLOSSY_INDIRECT);
+     pass_type_enum.insert("blocked_transmission_direct", PASS_BLOCKED_TRANSMISSION_DIRECT);
+     pass_type_enum.insert("blocked_transmission_indirect", PASS_BLOCKED_TRANSMISSION_INDIRECT);
++    pass_type_enum.insert("holdout", PASS_HOLDOUT);
++    pass_type_enum.insert("holdout_diffuse_direct", PASS_HOLDOUT_DIFFUSE_DIRECT);
++    pass_type_enum.insert("holdout_diffuse_indirect", PASS_HOLDOUT_DIFFUSE_INDIRECT);
++    pass_type_enum.insert("holdout_glossy_direct", PASS_HOLDOUT_GLOSSY_DIRECT);
++    pass_type_enum.insert("holdout_glossy_indirect", PASS_HOLDOUT_GLOSSY_INDIRECT);
++    pass_type_enum.insert("holdout_transmission_direct", PASS_HOLDOUT_TRANSMISSION_DIRECT);
++    pass_type_enum.insert("holdout_transmission_indirect", PASS_HOLDOUT_TRANSMISSION_INDIRECT);
+     pass_type_enum.insert("diffuse", PASS_DIFFUSE);
+     pass_type_enum.insert("diffuse_direct", PASS_DIFFUSE_DIRECT);
+     pass_type_enum.insert("diffuse_indirect", PASS_DIFFUSE_INDIRECT);
+@@ -361,6 +368,20 @@ PassInfo Pass::get_info(const PassType type, const bool include_albedo, const bo
+       pass_info.use_exposure = true;
+       break;
+ 
++    case PASS_HOLDOUT:
++      pass_info.num_components = 4;
++      pass_info.use_exposure = true;
++      break;
++    case PASS_HOLDOUT_DIFFUSE_DIRECT:
++    case PASS_HOLDOUT_DIFFUSE_INDIRECT:
++    case PASS_HOLDOUT_GLOSSY_DIRECT:
++    case PASS_HOLDOUT_GLOSSY_INDIRECT:
++    case PASS_HOLDOUT_TRANSMISSION_DIRECT:
++    case PASS_HOLDOUT_TRANSMISSION_INDIRECT:
++      pass_info.num_components = 3;
++      pass_info.use_exposure = true;
++      break;
++
+     case PASS_CATEGORY_LIGHT_END:
+     case PASS_CATEGORY_DATA_END:
+     case PASS_CATEGORY_BAKE_END:

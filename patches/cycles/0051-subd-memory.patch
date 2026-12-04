@@ -1,0 +1,206 @@
+Less memory for diced meshes, the same mesh and the same image. Dicing gives every vertex on the border of a cage face an entry in
+two hash maps of the mesh (vertex to stitching key and back, a heap node each plus their buckets), which the mesh kept as long as it
+lived; only true displacement reads them (GeometryManager::displace: the vertices of a key to their mean, and their normals). On a
+production set of 6 504 Catmull-Clark meshes without displacement they were 56 M entries, about 1.5 GB of the 11.4 GB peak.
+- DiagSplit::post_split builds the maps only for a mesh with true displacement (Geometry::has_true_displacement: shaders are
+  updated before geometry, so it is what displace() sees). A diced mesh can only be displaced again after a new dicing
+  (displacement adds to the diced positions), which builds them again.
+- GeometryManager::displace frees them once the positions and normals are stitched, and walks the keys in the multimap itself,
+  whose equal keys are adjacent in equal_range() order, instead of through a hash set of all the keys: the same sums in the same
+  order, without a set as large as the map.
+- After dicing and after displacement the allocator's free memory is given back to the system (tcmalloc's
+  MallocExtension_ReleaseFreeMemory when the host process uses it, as Houdini does, otherwise glibc's malloc_trim): the scratch
+  memory of dicing (subpatches, edges, OpenSubdiv's tables), about 1.1 GB on a displaced creature of 203 280 quads, stayed in
+  tcmalloc's page heap and the attributes and BVH allocated after it did not reuse it, so it added to the peak.
+- Scene::stitching_map_entries: the entries the meshes keep after the update (render statistics).
+Host code only (no kernel change).
+
+--- a/src/scene/geometry.cpp
++++ b/src/scene/geometry.cpp
+@@ -33,8 +33,34 @@
+ #include "util/tbb.h"
+ #include "util/task.h"
+ 
++#ifdef __linux__
++#  include <dlfcn.h>
++#  include <malloc.h>
++#endif
++
+ CCL_NAMESPACE_BEGIN
+ 
++/* Gives the memory the allocator holds free back to the system. Dicing and displacement free
++ * large amounts of scratch memory (subpatches, edges, OpenSubdiv's tables, shader evaluation
++ * buffers), which the allocator keeps (Houdini's tcmalloc in its page heap, glibc in its arenas)
++ * and which the allocations that follow (attributes, BVH) often cannot reuse, so that it adds to
++ * the peak memory of the process. */
++static void release_free_memory()
++{
++#ifdef __linux__
++  using release_fn = void (*)();
++  static const release_fn tcmalloc_release = reinterpret_cast<release_fn>(
++      dlsym(RTLD_DEFAULT, "MallocExtension_ReleaseFreeMemory"));
++  if (tcmalloc_release) {
++    tcmalloc_release();
++    return;
++  }
++#  ifdef __GLIBC__
++  malloc_trim(0);
++#  endif
++#endif
++}
++
+ /* Geometry */
+ 
+ NODE_ABSTRACT_DEFINE(Geometry)
+@@ -835,6 +861,8 @@
+       num_threads_used += threads_used[i] ? 1 : 0;
+     }
+     scene->dicing_threads = num_threads_used;
++    /* the scratch memory of dicing back to the system */
++    release_free_memory();
+     for (Mesh *mesh : small_meshes) {
+       mesh->subd_params->threads_used = nullptr;
+     }
+@@ -937,6 +965,11 @@
+     return;
+   }
+ 
++  if (displacement_done) {
++    /* the shader evaluation's buffers and the stitching maps back to the system */
++    release_free_memory();
++  }
++
+   /* Device re-update after displacement. */
+   if (displacement_done || curve_shadow_transparency_done) {
+     const scoped_callback_timer timer([scene](double time) {
+@@ -1053,6 +1086,16 @@
+ 
+   /* unset flags */
+ 
++  size_t stitching_map_entries = 0;
++  for (Geometry *geom : scene->geometry) {
++    if (geom->is_mesh()) {
++      const Mesh *mesh = static_cast<const Mesh *>(geom);
++      stitching_map_entries += mesh->vert_to_stitching_key_map.size() +
++                               mesh->vert_stitching_map.size();
++    }
++  }
++  scene->stitching_map_entries = stitching_map_entries;
++
+   for (Geometry *geom : scene->geometry) {
+     geom->clear_modified();
+     geom->attributes.clear_modified();
+--- a/src/scene/mesh_displace.cpp
++++ b/src/scene/mesh_displace.cpp
+@@ -196,36 +196,34 @@
+     return false;
+   }
+ 
+-  /* stitch */
+-  unordered_set<int> stitch_keys;
+-  for (const pair<int, int> i : mesh->vert_to_stitching_key_map) {
+-    stitch_keys.insert(i.second); /* stitching index */
+-  }
+-
++  /* stitch: the vertices of each stitching key to their mean. Elements with equal keys are
++   * adjacent in the multimap and in the order equal_range() gives, so the keys are walked there
++   * instead of through a set of them (a hash set as large as the map). */
+   using map_it_t = unordered_multimap<int, int>::iterator;
++  const bool has_stitching = !mesh->vert_stitching_map.empty();
+ 
+-  for (const int key : stitch_keys) {
+-    const pair<map_it_t, map_it_t> verts = mesh->vert_stitching_map.equal_range(key);
+-
++  for (map_it_t first = mesh->vert_stitching_map.begin(); first != mesh->vert_stitching_map.end();)
++  {
++    map_it_t last = first;
+     float3 pos = zero_float3();
+     int num = 0;
+ 
+-    for (map_it_t v = verts.first; v != verts.second; ++v) {
+-      const int vert = v->second;
++    for (; last != mesh->vert_stitching_map.end() && last->first == first->first; ++last) {
++      const int vert = last->second;
+ 
+       pos += mesh->verts[vert];
+       num++;
+     }
+ 
+-    if (num <= 1) {
+-      continue;
+-    }
+-
+-    pos *= 1.0f / num;
++    if (num > 1) {
++      pos *= 1.0f / num;
+ 
+-    for (map_it_t v = verts.first; v != verts.second; ++v) {
+-      mesh->verts[v->second] = pos;
++      for (map_it_t v = first; v != last; ++v) {
++        mesh->verts[v->second] = pos;
++      }
+     }
++
++    first = last;
+   }
+ 
+   /* for displacement method both, we only need to recompute the face
+@@ -287,7 +285,7 @@
+           vN[vert] += fN[i];
+ 
+           /* add face normals to stitched vertices */
+-          if (!stitch_keys.empty()) {
++          if (has_stitching) {
+             const map_it_t key = mesh->vert_to_stitching_key_map.find(vert);
+ 
+             if (key != mesh->vert_to_stitching_key_map.end()) {
+@@ -358,7 +356,7 @@
+               mN[vert] += fN;
+ 
+               /* add face normals to stitched vertices */
+-              if (!stitch_keys.empty()) {
++              if (has_stitching) {
+                 const map_it_t key = mesh->vert_to_stitching_key_map.find(vert);
+ 
+                 if (key != mesh->vert_to_stitching_key_map.end()) {
+@@ -403,6 +401,11 @@
+     }
+   }
+ 
++  /* The stitching maps have done their work: displacing again needs a new dicing (displacement
++   * adds to the diced positions), which builds them again. */
++  mesh->vert_to_stitching_key_map = unordered_map<int, int>();
++  mesh->vert_stitching_map = unordered_multimap<int, int>();
++
+   return true;
+ }
+ 
+--- a/src/scene/scene.h
++++ b/src/scene/scene.h
+@@ -175,6 +175,9 @@
+ 
+   /* How many threads diced subdivision surfaces in the last update that diced any (statistics). */
+   std::atomic<int> dicing_threads = 0;
++  /* Entries of the stitching maps the meshes keep after the last geometry update (both maps):
++   * only displacement reads them, and it frees them (render statistics). */
++  std::atomic<size_t> stitching_map_entries = 0;
+ 
+   Scene(const SceneParams &params, Device *device);
+   ~Scene() override;
+--- a/src/subd/split.cpp
++++ b/src/subd/split.cpp
+@@ -839,7 +839,13 @@
+     num_triangles += sub.calc_num_triangles();
+   }
+ 
+-  build_stitching_map();
++  /* Only true displacement reads the stitching maps (GeometryManager::displace, which then frees
++   * them), so a mesh without it does not build them. Shaders are updated before geometry, so this
++   * is what displace() will see; a diced mesh can only be displaced again after a new dicing
++   * (displacement adds to the diced positions), which builds them again. */
++  if (params.mesh->has_true_displacement()) {
++    build_stitching_map();
++  }
+   dice.dice(subs.data(), subs.size(), sub_tri_offset.data(), num_triangles, num_edge_verts);
+ 
+   /* Cleanup */

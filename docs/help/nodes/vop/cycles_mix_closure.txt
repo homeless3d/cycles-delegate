@@ -1,0 +1,56 @@
+#type: node
+#context: vop
+#internal: cycles_mix_closure
+
+= Cycles Mix Shader =
+
+"""Blends two shaders."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:mix_closure`. The __Signature__ menu of the node chooses a surface or a volume closure.
+
+:fig: [Image:/images/cycles/mix_closure.jpg]
+    """Mix Shader: diffuse and glass. Nodes: Cycles Diffuse BSDF: `color` (0.8, 0.1, 0.05); Cycles Glass BSDF: `color` (1, 1, 1), `roughness` 0, `IOR` 1.45; Cycles Mix Shader: `fac` 0.5, `closure1` from Cycles Diffuse BSDF `BSDF`, `closure2` from Cycles Glass BSDF `BSDF`."""
+
+Mixes __Closure1__ and __Closure2__ by __Fac__: 0 is all the first, 1 all the second. Both can be surface or both volume closures; the __Signature__ menu picks which. Wire a texture or a [Fresnel|Node:vop/cycles_fresnel] to __Fac__ for masks and layers.
+
+@parameters
+
+Signature:
+    #id: signature
+
+    Surface or volume: picks the type of the closure and with it the terminal the node feeds (Surface or Volume output of the material).
+
+    Type: menu. Default: `default` (Surface). Values: `default` (Surface), `volume` (Volume).
+
+Fac:
+    #id: fac
+
+    Mix factor: 0 gives __Closure1__, 1 gives __Closure2__.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+@inputs
+
+Closure1:
+    #id: closure1
+
+    First shader. A shader (closure).
+
+Closure2:
+    #id: closure2
+
+    Second shader. A shader (closure).
+
+@outputs
+
+Closure:
+    #id: closure
+
+    The mixed shader. (closure)
+
+@related
+
+* [Cycles Add Shader|Node:vop/cycles_add_closure]
+* [Cycles Fresnel|Node:vop/cycles_fresnel]
+* [Cycles Layer Weight|Node:vop/cycles_layer_weight]
+* [Cycles native nodes|/cycles/native_nodes]

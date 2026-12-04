@@ -1,0 +1,232 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+def Xform "World"
+{
+    # Per-object motion blur of point instances: the instancer own switch and instance_samples against the prototype switch, and the stage samples. Shutter open for one frame centred on frame 2 (husk renders frame 2); 16 px per unit, orthographic
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 180
+        float focalLength = 50
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def PointInstancer "i_stage"
+    {
+        rel prototypes = [</World/i_stage/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions.timeSamples = {1: [(-4, 8.0, 0)], 1.5: [(-3, 8.0, 0)], 2: [(0, 8.0, 0)], 2.5: [(-3, 8.0, 0)], 3: [(-4, 8.0, 0)]}
+        def Mesh "proto" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/grey>
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(-0.5, -0.3, 0), (0.5, -0.3, 0), (0.5, 0.3, 0), (-0.5, 0.3, 0)]
+        }
+    }
+
+    def PointInstancer "i_off"
+    {
+        bool primvars:karma:object:mblur = 0 (interpolation = "constant")
+        rel prototypes = [</World/i_off/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions.timeSamples = {1: [(-4, 6.9, 0)], 1.5: [(-3, 6.9, 0)], 2: [(0, 6.9, 0)], 2.5: [(-3, 6.9, 0)], 3: [(-4, 6.9, 0)]}
+        def Mesh "proto" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/grey>
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(-0.5, -0.3, 0), (0.5, -0.3, 0), (0.5, 0.3, 0), (-0.5, 0.3, 0)]
+        }
+    }
+
+    def PointInstancer "i_proto_off"
+    {
+        rel prototypes = [</World/i_proto_off/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions.timeSamples = {1: [(-4, 5.8, 0)], 1.5: [(-3, 5.8, 0)], 2: [(0, 5.8, 0)], 2.5: [(-3, 5.8, 0)], 3: [(-4, 5.8, 0)]}
+        def Mesh "proto" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/grey>
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(-0.5, -0.3, 0), (0.5, -0.3, 0), (0.5, 0.3, 0), (-0.5, 0.3, 0)]
+            bool primvars:karma:object:mblur = 0 (interpolation = "constant")
+        }
+    }
+
+    def PointInstancer "i_n2"
+    {
+        int primvars:karma:object:instance_samples = 2 (interpolation = "constant")
+        rel prototypes = [</World/i_n2/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions.timeSamples = {1: [(-4, 4.699999999999999, 0)], 1.5: [(-3, 4.699999999999999, 0)], 2: [(0, 4.699999999999999, 0)], 2.5: [(-3, 4.699999999999999, 0)], 3: [(-4, 4.699999999999999, 0)]}
+        def Mesh "proto" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/grey>
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(-0.5, -0.3, 0), (0.5, -0.3, 0), (0.5, 0.3, 0), (-0.5, 0.3, 0)]
+        }
+    }
+
+    def PointInstancer "i_n3"
+    {
+        int primvars:karma:object:instance_samples = 3 (interpolation = "constant")
+        rel prototypes = [</World/i_n3/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions.timeSamples = {1: [(-4, 3.5999999999999996, 0)], 1.5: [(-3, 3.5999999999999996, 0)], 2: [(0, 3.5999999999999996, 0)], 2.5: [(-3, 3.5999999999999996, 0)], 3: [(-4, 3.5999999999999996, 0)]}
+        def Mesh "proto" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/grey>
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(-0.5, -0.3, 0), (0.5, -0.3, 0), (0.5, 0.3, 0), (-0.5, 0.3, 0)]
+        }
+    }
+
+    def PointInstancer "i_n1"
+    {
+        int primvars:karma:object:instance_samples = 1 (interpolation = "constant")
+        rel prototypes = [</World/i_n1/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions.timeSamples = {1: [(-4, 2.5, 0)], 1.5: [(-3, 2.5, 0)], 2: [(0, 2.5, 0)], 2.5: [(-3, 2.5, 0)], 3: [(-4, 2.5, 0)]}
+        def Mesh "proto" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/grey>
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(-0.5, -0.3, 0), (0.5, -0.3, 0), (0.5, 0.3, 0), (-0.5, 0.3, 0)]
+        }
+    }
+
+    def PointInstancer "i_n3_off"
+    {
+        int primvars:karma:object:instance_samples = 3 (interpolation = "constant")
+        bool primvars:karma:object:mblur = 0 (interpolation = "constant")
+        rel prototypes = [</World/i_n3_off/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions.timeSamples = {1: [(-4, 1.3999999999999995, 0)], 1.5: [(-3, 1.3999999999999995, 0)], 2: [(0, 1.3999999999999995, 0)], 2.5: [(-3, 1.3999999999999995, 0)], 3: [(-4, 1.3999999999999995, 0)]}
+        def Mesh "proto" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/grey>
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(-0.5, -0.3, 0), (0.5, -0.3, 0), (0.5, 0.3, 0), (-0.5, 0.3, 0)]
+        }
+    }
+
+    def PointInstancer "i_n2_cycles"
+    {
+        int primvars:cycles:object:instance_samples = 2 (interpolation = "constant")
+        rel prototypes = [</World/i_n2_cycles/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions.timeSamples = {1: [(-4, 0.29999999999999893, 0)], 1.5: [(-3, 0.29999999999999893, 0)], 2: [(0, 0.29999999999999893, 0)], 2.5: [(-3, 0.29999999999999893, 0)], 3: [(-4, 0.29999999999999893, 0)]}
+        def Mesh "proto" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/grey>
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(-0.5, -0.3, 0), (0.5, -0.3, 0), (0.5, 0.3, 0), (-0.5, 0.3, 0)]
+        }
+    }
+
+    def PointInstancer "i_off_cycles"
+    {
+        bool primvars:cycles:object:mblur = 0 (interpolation = "constant")
+        rel prototypes = [</World/i_off_cycles/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions.timeSamples = {1: [(-4, -0.8000000000000007, 0)], 1.5: [(-3, -0.8000000000000007, 0)], 2: [(0, -0.8000000000000007, 0)], 2.5: [(-3, -0.8000000000000007, 0)], 3: [(-4, -0.8000000000000007, 0)]}
+        def Mesh "proto" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/grey>
+            uniform token subdivisionScheme = "none"
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            point3f[] points = [(-0.5, -0.3, 0), (0.5, -0.3, 0), (0.5, 0.3, 0), (-0.5, 0.3, 0)]
+        }
+    }
+
+
+    # An explicit material: Karma shades geometry without one at about half the brightness Cycles does
+    def Material "grey"
+    {
+        token outputs:surface.connect = </World/grey/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 288)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M06_motionblur_instances.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

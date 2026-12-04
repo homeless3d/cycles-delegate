@@ -1,0 +1,151 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# UsdPreviewSurface constants, left to right: red diffuse, green emission, 50% opaque blue,
+# rough gold metal. Ambient light only.
+def Xform "World"
+{
+    # Uniform ambient light of 0.5 (without any light husk adds its own headlight)
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 0.5
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 40
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+    def Material "red"
+    {
+        token outputs:surface.connect = </World/Materials/red/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (1, 0, 0)
+            float inputs:roughness = 1
+            token outputs:surface
+        }
+    }
+    def Material "emissive"
+    {
+        token outputs:surface.connect = </World/Materials/emissive/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0, 0, 0)
+            color3f inputs:emissiveColor = (0, 2, 0)
+            token outputs:surface
+        }
+    }
+    def Material "half"
+    {
+        token outputs:surface.connect = </World/Materials/half/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0, 0, 1)
+            float inputs:opacity = 0.5
+            float inputs:roughness = 1
+            token outputs:surface
+        }
+    }
+    def Material "metal"
+    {
+        token outputs:surface.connect = </World/Materials/metal/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.9, 0.7, 0.2)
+            float inputs:metallic = 1
+            float inputs:roughness = 0.8
+            token outputs:surface
+        }
+    }
+    }
+
+    def Mesh "q_red" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/red>
+        double3 xformOp:translate = (-4.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "q_emissive" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/emissive>
+        double3 xformOp:translate = (-1.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "q_half" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/half>
+        double3 xformOp:translate = (1.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "q_metal" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/metal>
+        double3 xformOp:translate = (4.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 64)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_preview_surface.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

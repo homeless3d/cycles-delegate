@@ -1,0 +1,196 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Fallback for nodes without a translation (the Cycles core is built without OSL, see docs/osl.md): an unknown
+# node feeding a colour is replaced by the default of that input (0.8 for the base colour of standard_surface,
+# 0 inside a multiply), a surface the delegate cannot build becomes the default surface (Karma's, tinted by the
+# displayColor (0.2, 0.6, 0.4) of the geometry: 0.4 x colour + 0.037 under this dome); the neighbouring graph is not affected, the delegate
+# warns once per node type and per material, and the render completes. Karma cannot render such a graph, so
+# the expectations are the documented fallbacks.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 80
+        float verticalAperture = 20
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "unknown_color"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/unknown_color/ss.outputs:out>
+            def Shader "op"
+            {
+                uniform token info:id = "ND_osl_pattern_unknown_color3"
+                float inputs:seed = 3.0
+                color3f outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/unknown_color/op.outputs:out>
+                float inputs:specular = 0.0
+                token outputs:out
+            }
+        }
+        def Material "unknown_in_math"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/unknown_in_math/ss.outputs:out>
+            def Shader "op"
+            {
+                uniform token info:id = "ND_osl_pattern_unknown_color3"
+                float inputs:seed = 3.0
+                color3f outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Materials/unknown_in_math/op.outputs:out>
+                float inputs:in2 = 0.5
+                color3f outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/unknown_in_math/m.outputs:out>
+                float inputs:specular = 0.0
+                token outputs:out
+            }
+        }
+        def Material "unknown_surface"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/unknown_surface/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "OslSurfaceFromSourceCode"
+                color3f inputs:tint = (1.0, 0.0, 0.0)
+                token outputs:out
+            }
+        }
+        def Material "known_neighbour"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/known_neighbour/ss.outputs:out>
+            def Shader "op"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.3, 0.6, 0.9)
+                color3f outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/known_neighbour/op.outputs:out>
+                float inputs:specular = 0.0
+                token outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_unknown_color" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/unknown_color>
+        double3 xformOp:translate = (-3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_unknown_in_math" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/unknown_in_math>
+        double3 xformOp:translate = (-1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_unknown_surface" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.6, 0.4)] (
+            interpolation = "constant"
+        )
+        rel material:binding = </World/Materials/unknown_surface>
+        double3 xformOp:translate = (1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_known_neighbour" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/known_neighbour>
+        double3 xformOp:translate = (3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (128, 32)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_osl_fallback.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

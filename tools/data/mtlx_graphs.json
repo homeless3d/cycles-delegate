@@ -1,0 +1,1909 @@
+{
+"ND_UsdPreviewSurface_surfaceshader": [
+"ND_add_float",
+"ND_add_vector3FA",
+"ND_artistic_ior_multioutput",
+"ND_conductor_bsdf",
+"ND_convert_float_color3",
+"ND_convert_integer_float",
+"ND_dielectric_bsdf",
+"ND_divide_float",
+"ND_generalized_schlick_bsdf",
+"ND_ifgreater_float",
+"ND_ifgreatereq_float",
+"ND_layer_bsdf",
+"ND_mix_bsdf",
+"ND_mix_color3",
+"ND_mix_float",
+"ND_multiply_color3FA",
+"ND_multiply_float",
+"ND_multiply_vector3FA",
+"ND_normalmap_float",
+"ND_oren_nayar_diffuse_bsdf",
+"ND_roughness_anisotropy",
+"ND_subtract_float",
+"ND_surface",
+"ND_switch_floatI",
+"ND_uniform_edf"
+],
+"ND_UsdPrimvarReader_boolean": [
+"ND_geompropvalue_boolean"
+],
+"ND_UsdPrimvarReader_filename": [
+"ND_geompropvalueuniform_filename"
+],
+"ND_UsdPrimvarReader_float": [
+"ND_geompropvalue_float"
+],
+"ND_UsdPrimvarReader_integer": [
+"ND_geompropvalue_integer"
+],
+"ND_UsdPrimvarReader_string": [
+"ND_geompropvalueuniform_string"
+],
+"ND_UsdPrimvarReader_vector2": [
+"ND_geompropvalue_vector2"
+],
+"ND_UsdPrimvarReader_vector3": [
+"ND_geompropvalue_vector3"
+],
+"ND_UsdPrimvarReader_vector4": [
+"ND_geompropvalue_vector4"
+],
+"ND_UsdTransform2d": [
+"ND_add_vector2",
+"ND_multiply_float",
+"ND_multiply_vector2",
+"ND_rotate2d_vector2"
+],
+"ND_UsdUVTexture": [
+"ND_add_color4",
+"ND_convert_color4_color3",
+"ND_image_color4",
+"ND_multiply_color4",
+"ND_separate4_multioutput"
+],
+"ND_UsdUVTexture_23": [
+"ND_add_color4",
+"ND_convert_color4_color3",
+"ND_image_color4",
+"ND_multiply_color4",
+"ND_separate4_multioutput"
+],
+"ND_acescg_to_lin_rec709_color3": [
+"ND_constant_matrix33",
+"ND_convert_color3_vector3",
+"ND_convert_vector3_color3",
+"ND_transformmatrix_vector3"
+],
+"ND_acescg_to_lin_rec709_color4": [
+"ND_acescg_to_lin_rec709_color3",
+"ND_combine2_color4CF",
+"ND_convert_color4_color3",
+"ND_extract_color4"
+],
+"ND_adobergb_to_lin_rec709_color3": [
+"ND_divide_float",
+"ND_lin_adobergb_to_lin_rec709_color3",
+"ND_max_color3FA",
+"ND_power_color3FA"
+],
+"ND_adobergb_to_lin_rec709_color4": [
+"ND_adobergb_to_lin_rec709_color3",
+"ND_combine2_color4CF",
+"ND_convert_color4_color3",
+"ND_extract_color4"
+],
+"ND_blur_color3": [
+"ND_constant_color3"
+],
+"ND_blur_color4": [
+"ND_constant_color4"
+],
+"ND_blur_float": [
+"ND_constant_float"
+],
+"ND_blur_vector2": [
+"ND_constant_vector2"
+],
+"ND_blur_vector3": [
+"ND_constant_vector3"
+],
+"ND_blur_vector4": [
+"ND_constant_vector4"
+],
+"ND_bump_vector3": [
+"ND_heighttonormal_vector3",
+"ND_normalmap_float"
+],
+"ND_checkerboard_color3": [
+"ND_dotproduct_vector2",
+"ND_floor_vector2",
+"ND_mix_color3",
+"ND_modulo_float",
+"ND_multiply_vector2",
+"ND_subtract_vector2"
+],
+"ND_circle_float": [
+"ND_dotproduct_vector2",
+"ND_ifgreater_float",
+"ND_multiply_float",
+"ND_subtract_vector2"
+],
+"ND_cloverleaf_float": [
+"ND_add_vector2",
+"ND_add_vector2FA",
+"ND_circle_float",
+"ND_combine2_vector2",
+"ND_max_float",
+"ND_separate2_multioutput",
+"ND_subtract_vector2FA"
+],
+"ND_colorcorrect_color3": [
+"ND_add_color3FA",
+"ND_combine3_vector3",
+"ND_contrast_color3FA",
+"ND_hsvadjust_color3",
+"ND_multiply_color3FA",
+"ND_power_float",
+"ND_range_color3FA",
+"ND_saturate_color3",
+"ND_subtract_float"
+],
+"ND_colorcorrect_color4": [
+"ND_colorcorrect_color3",
+"ND_combine3_color3",
+"ND_combine4_color4",
+"ND_separate3_multioutput",
+"ND_separate4_multioutput"
+],
+"ND_contrast_color3": [
+"ND_add_color3",
+"ND_multiply_color3",
+"ND_subtract_color3"
+],
+"ND_contrast_color3FA": [
+"ND_add_color3FA",
+"ND_multiply_color3FA",
+"ND_subtract_color3FA"
+],
+"ND_contrast_color4": [
+"ND_add_color4",
+"ND_multiply_color4",
+"ND_subtract_color4"
+],
+"ND_contrast_color4FA": [
+"ND_add_color4FA",
+"ND_multiply_color4FA",
+"ND_subtract_color4FA"
+],
+"ND_contrast_float": [
+"ND_add_float",
+"ND_multiply_float",
+"ND_subtract_float"
+],
+"ND_contrast_vector2": [
+"ND_add_vector2",
+"ND_multiply_vector2",
+"ND_subtract_vector2"
+],
+"ND_contrast_vector2FA": [
+"ND_add_vector2FA",
+"ND_multiply_vector2FA",
+"ND_subtract_vector2FA"
+],
+"ND_contrast_vector3": [
+"ND_add_vector3",
+"ND_multiply_vector3",
+"ND_subtract_vector3"
+],
+"ND_contrast_vector3FA": [
+"ND_add_vector3FA",
+"ND_multiply_vector3FA",
+"ND_subtract_vector3FA"
+],
+"ND_contrast_vector4": [
+"ND_add_vector4",
+"ND_multiply_vector4",
+"ND_subtract_vector4"
+],
+"ND_contrast_vector4FA": [
+"ND_add_vector4FA",
+"ND_multiply_vector4FA",
+"ND_subtract_vector4FA"
+],
+"ND_convert_boolean_color3": [
+"ND_convert_boolean_float",
+"ND_convert_float_color3"
+],
+"ND_convert_boolean_color4": [
+"ND_convert_boolean_float",
+"ND_convert_float_color4"
+],
+"ND_convert_boolean_integer": [
+"ND_ifequal_integerB"
+],
+"ND_convert_boolean_surfaceshader": [
+"ND_convert_boolean_float",
+"ND_convert_float_color3",
+"ND_surface_unlit"
+],
+"ND_convert_boolean_vector2": [
+"ND_convert_boolean_float",
+"ND_convert_float_vector2"
+],
+"ND_convert_boolean_vector3": [
+"ND_convert_boolean_float",
+"ND_convert_float_vector3"
+],
+"ND_convert_boolean_vector4": [
+"ND_convert_boolean_float",
+"ND_convert_float_vector4"
+],
+"ND_convert_color3_color4": [
+"ND_combine4_color4",
+"ND_separate3_multioutput"
+],
+"ND_convert_color3_surfaceshader": [
+"ND_surface_unlit"
+],
+"ND_convert_color3_vector2": [
+"ND_combine2_vector2",
+"ND_separate3_multioutput"
+],
+"ND_convert_color3_vector3": [
+"ND_combine3_vector3",
+"ND_separate3_multioutput"
+],
+"ND_convert_color3_vector4": [
+"ND_combine4_vector4",
+"ND_separate3_multioutput"
+],
+"ND_convert_color4_color3": [
+"ND_combine3_color3",
+"ND_separate4_multioutput"
+],
+"ND_convert_color4_surfaceshader": [
+"ND_convert_color4_color3",
+"ND_extract_color4",
+"ND_surface_unlit"
+],
+"ND_convert_color4_vector2": [
+"ND_combine2_vector2",
+"ND_separate4_multioutput"
+],
+"ND_convert_color4_vector3": [
+"ND_combine3_vector3",
+"ND_separate4_multioutput"
+],
+"ND_convert_color4_vector4": [
+"ND_combine4_vector4",
+"ND_separate4_multioutput"
+],
+"ND_convert_float_color3": [
+"ND_combine3_color3"
+],
+"ND_convert_float_color4": [
+"ND_combine4_color4"
+],
+"ND_convert_float_surfaceshader": [
+"ND_convert_float_color3",
+"ND_surface_unlit"
+],
+"ND_convert_float_vector2": [
+"ND_combine2_vector2"
+],
+"ND_convert_float_vector3": [
+"ND_combine3_vector3"
+],
+"ND_convert_float_vector4": [
+"ND_combine4_vector4"
+],
+"ND_convert_integer_boolean": [
+"ND_ifequal_booleanI",
+"ND_logical_not"
+],
+"ND_convert_integer_color3": [
+"ND_convert_float_color3",
+"ND_convert_integer_float"
+],
+"ND_convert_integer_color4": [
+"ND_convert_float_color4",
+"ND_convert_integer_float"
+],
+"ND_convert_integer_surfaceshader": [
+"ND_convert_float_color3",
+"ND_convert_integer_float",
+"ND_surface_unlit"
+],
+"ND_convert_integer_vector2": [
+"ND_convert_float_vector2",
+"ND_convert_integer_float"
+],
+"ND_convert_integer_vector3": [
+"ND_convert_float_vector3",
+"ND_convert_integer_float"
+],
+"ND_convert_integer_vector4": [
+"ND_convert_float_vector4",
+"ND_convert_integer_float"
+],
+"ND_convert_vector2_color3": [
+"ND_combine3_color3",
+"ND_separate2_multioutput"
+],
+"ND_convert_vector2_color4": [
+"ND_combine4_color4",
+"ND_separate2_multioutput"
+],
+"ND_convert_vector2_surfaceshader": [
+"ND_convert_vector2_vector3",
+"ND_convert_vector3_color3",
+"ND_surface_unlit"
+],
+"ND_convert_vector2_vector3": [
+"ND_combine3_vector3",
+"ND_separate2_multioutput"
+],
+"ND_convert_vector2_vector4": [
+"ND_combine4_vector4",
+"ND_separate2_multioutput"
+],
+"ND_convert_vector3_color3": [
+"ND_combine3_color3",
+"ND_separate3_multioutput"
+],
+"ND_convert_vector3_color4": [
+"ND_combine4_color4",
+"ND_separate3_multioutput"
+],
+"ND_convert_vector3_surfaceshader": [
+"ND_convert_vector3_color3",
+"ND_surface_unlit"
+],
+"ND_convert_vector3_vector2": [
+"ND_combine2_vector2",
+"ND_separate3_multioutput"
+],
+"ND_convert_vector3_vector4": [
+"ND_combine4_vector4",
+"ND_separate3_multioutput"
+],
+"ND_convert_vector4_color3": [
+"ND_combine3_color3",
+"ND_separate4_multioutput"
+],
+"ND_convert_vector4_color4": [
+"ND_combine4_color4",
+"ND_separate4_multioutput"
+],
+"ND_convert_vector4_surfaceshader": [
+"ND_convert_color4_color3",
+"ND_convert_vector4_color4",
+"ND_extract_color4",
+"ND_surface_unlit"
+],
+"ND_convert_vector4_vector2": [
+"ND_combine2_vector2",
+"ND_separate4_multioutput"
+],
+"ND_convert_vector4_vector3": [
+"ND_combine3_vector3",
+"ND_separate4_multioutput"
+],
+"ND_crosshatch_color3": [
+"ND_add_float",
+"ND_combine2_vector2",
+"ND_convert_float_color3",
+"ND_ifequal_floatB",
+"ND_ifgreater_float",
+"ND_line_float",
+"ND_max_float",
+"ND_modulo_float",
+"ND_multiply_float",
+"ND_multiply_vector2",
+"ND_separate2_multioutput",
+"ND_subtract_float",
+"ND_subtract_vector2"
+],
+"ND_disney_principled": [
+"ND_burley_diffuse_bsdf",
+"ND_convert_float_vector2",
+"ND_dielectric_bsdf",
+"ND_generalized_schlick_bsdf",
+"ND_invert_float",
+"ND_layer_bsdf",
+"ND_mix_bsdf",
+"ND_mix_color3",
+"ND_multiply_float",
+"ND_roughness_anisotropy",
+"ND_roughness_dual",
+"ND_sheen_bsdf",
+"ND_subsurface_bsdf",
+"ND_surface"
+],
+"ND_distance_vector2": [
+"ND_magnitude_vector2",
+"ND_subtract_vector2"
+],
+"ND_distance_vector3": [
+"ND_magnitude_vector3",
+"ND_subtract_vector3"
+],
+"ND_distance_vector4": [
+"ND_magnitude_vector4",
+"ND_subtract_vector4"
+],
+"ND_facingratio_float": [
+"ND_absval_float",
+"ND_dotproduct_vector3",
+"ND_ifequal_floatB",
+"ND_invert_float",
+"ND_multiply_float"
+],
+"ND_fractal2d_color3": [
+"ND_convert_vector3_color3",
+"ND_fractal2d_vector3"
+],
+"ND_fractal2d_color3FA": [
+"ND_convert_float_vector3",
+"ND_fractal2d_color3"
+],
+"ND_fractal2d_color4": [
+"ND_convert_vector4_color4",
+"ND_fractal2d_vector4"
+],
+"ND_fractal2d_color4FA": [
+"ND_convert_float_vector4",
+"ND_fractal2d_color4"
+],
+"ND_fractal2d_vector2FA": [
+"ND_convert_float_vector2",
+"ND_fractal2d_vector2"
+],
+"ND_fractal2d_vector3FA": [
+"ND_convert_float_vector3",
+"ND_fractal2d_vector3"
+],
+"ND_fractal2d_vector4FA": [
+"ND_convert_float_vector4",
+"ND_fractal2d_vector4"
+],
+"ND_fractal3d_color3": [
+"ND_convert_vector3_color3",
+"ND_fractal3d_vector3"
+],
+"ND_fractal3d_color3FA": [
+"ND_convert_float_vector3",
+"ND_fractal3d_color3"
+],
+"ND_fractal3d_color4": [
+"ND_convert_vector4_color4",
+"ND_fractal3d_vector4"
+],
+"ND_fractal3d_color4FA": [
+"ND_convert_float_vector4",
+"ND_fractal3d_color4"
+],
+"ND_fractal3d_vector2FA": [
+"ND_convert_float_vector2",
+"ND_fractal3d_vector2"
+],
+"ND_fractal3d_vector3FA": [
+"ND_convert_float_vector3",
+"ND_fractal3d_vector3"
+],
+"ND_fractal3d_vector4FA": [
+"ND_convert_float_vector4",
+"ND_fractal3d_vector4"
+],
+"ND_g18_rec709_to_lin_rec709_color3": [
+"ND_max_color3FA",
+"ND_power_color3FA"
+],
+"ND_g18_rec709_to_lin_rec709_color4": [
+"ND_combine2_color4CF",
+"ND_convert_color4_color3",
+"ND_extract_color4",
+"ND_g18_rec709_to_lin_rec709_color3"
+],
+"ND_g22_ap1_to_lin_rec709_color3": [
+"ND_acescg_to_lin_rec709_color3",
+"ND_max_color3FA",
+"ND_power_color3FA"
+],
+"ND_g22_ap1_to_lin_rec709_color4": [
+"ND_combine2_color4CF",
+"ND_convert_color4_color3",
+"ND_extract_color4",
+"ND_g22_ap1_to_lin_rec709_color3"
+],
+"ND_g22_rec709_to_lin_rec709_color3": [
+"ND_max_color3FA",
+"ND_power_color3FA"
+],
+"ND_g22_rec709_to_lin_rec709_color4": [
+"ND_combine2_color4CF",
+"ND_convert_color4_color3",
+"ND_extract_color4",
+"ND_g22_rec709_to_lin_rec709_color3"
+],
+"ND_glossiness_anisotropy": [
+"ND_invert_float",
+"ND_roughness_anisotropy"
+],
+"ND_gltf_anisotropy_image": [
+"ND_add_float",
+"ND_atan2_float",
+"ND_gltf_image_vector3_vector3_1_0",
+"ND_multiply_float",
+"ND_separate3_multioutput",
+"ND_subtract_float"
+],
+"ND_gltf_colorimage": [
+"ND_combine3_color3",
+"ND_dot_float",
+"ND_gltf_image_color4_color4_1_0",
+"ND_multiply_color4",
+"ND_separate4_multioutput"
+],
+"ND_gltf_image_color3_color3_1_0": [
+"ND_divide_vector2",
+"ND_image_color3",
+"ND_multiply_color3",
+"ND_multiply_float",
+"ND_multiply_vector2",
+"ND_place2d_vector2"
+],
+"ND_gltf_image_color4_color4_1_0": [
+"ND_divide_vector2",
+"ND_image_color4",
+"ND_multiply_color4",
+"ND_multiply_float",
+"ND_multiply_vector2",
+"ND_place2d_vector2"
+],
+"ND_gltf_image_float_float_1_0": [
+"ND_divide_vector2",
+"ND_image_float",
+"ND_multiply_float",
+"ND_multiply_vector2",
+"ND_place2d_vector2"
+],
+"ND_gltf_image_vector3_vector3_1_0": [
+"ND_divide_vector2",
+"ND_image_vector3",
+"ND_multiply_float",
+"ND_multiply_vector2",
+"ND_place2d_vector2"
+],
+"ND_gltf_iridescence_thickness_float_1_0": [
+"ND_extract_vector3",
+"ND_gltf_image_vector3_vector3_1_0",
+"ND_mix_float"
+],
+"ND_gltf_normalmap_vector3_1_0": [
+"ND_divide_vector2",
+"ND_image_vector3",
+"ND_multiply_float",
+"ND_multiply_vector2",
+"ND_normalmap_float",
+"ND_place2d_vector2"
+],
+"ND_gltf_pbr_surfaceshader": [
+"ND_absval_float",
+"ND_add_float",
+"ND_anisotropic_vdf",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_convert_color3_vector3",
+"ND_dielectric_bsdf",
+"ND_divide_color3FA",
+"ND_divide_float",
+"ND_divide_vector3FA",
+"ND_extract_color3",
+"ND_generalized_schlick_bsdf",
+"ND_ifequal_floatI",
+"ND_ifgreater_vector3",
+"ND_ifgreatereq_float",
+"ND_layer_bsdf",
+"ND_ln_vector3",
+"ND_max_float",
+"ND_min_color3FA",
+"ND_mix_bsdf",
+"ND_mix_float",
+"ND_multiply_color3FA",
+"ND_multiply_float",
+"ND_multiply_vector3FA",
+"ND_normalize_vector3",
+"ND_oren_nayar_diffuse_bsdf",
+"ND_rotate3d_vector3",
+"ND_roughness_anisotropy",
+"ND_sheen_bsdf",
+"ND_subtract_float",
+"ND_surface",
+"ND_uniform_edf"
+],
+"ND_gooch_shade": [
+"ND_add_color3FA",
+"ND_add_float",
+"ND_divide_float",
+"ND_dotproduct_vector3",
+"ND_max_float",
+"ND_mix_color3",
+"ND_multiply_float",
+"ND_multiply_vector3FA",
+"ND_normal_vector3",
+"ND_normalize_vector3",
+"ND_power_float",
+"ND_reflect_vector3",
+"ND_viewdirection_vector3"
+],
+"ND_grid_color3": [
+"ND_absval_float",
+"ND_add_float",
+"ND_convert_float_color3",
+"ND_ifequal_floatB",
+"ND_ifgreater_float",
+"ND_min_float",
+"ND_modulo_float",
+"ND_multiply_float",
+"ND_multiply_vector2",
+"ND_separate2_multioutput",
+"ND_subtract_float",
+"ND_subtract_vector2"
+],
+"ND_hcatmullrom_color3": [
+"ND_add_color3",
+"ND_add_float",
+"ND_dot_float",
+"ND_multiply_color3FA",
+"ND_multiply_float",
+"ND_subtract_float"
+],
+"ND_hcatmullrom_float": [
+"ND_add_float",
+"ND_dot_float",
+"ND_multiply_float",
+"ND_subtract_float"
+],
+"ND_hexagon_float": [
+"ND_absval_vector2",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_constant_vector3",
+"ND_dotproduct_vector2",
+"ND_extract_vector2",
+"ND_ifgreater_float",
+"ND_min_float",
+"ND_multiply_float",
+"ND_multiply_vector2FA",
+"ND_multiply_vector3FA",
+"ND_separate2_multioutput",
+"ND_separate3_multioutput",
+"ND_sqrt_float",
+"ND_subtract_vector2"
+],
+"ND_hinvlinear_float": [
+"ND_divide_float",
+"ND_ifgreatereq_float",
+"ND_remap_float",
+"ND_subtract_float"
+],
+"ND_hmtlxbias_float": [
+"ND_add_float",
+"ND_clamp_float",
+"ND_divide_float",
+"ND_ifgreater_float",
+"ND_ifgreatereq_float",
+"ND_multiply_float",
+"ND_subtract_float"
+],
+"ND_hmtlxcheckers2d_float": [
+"ND_add_float",
+"ND_cellnoise2d_float",
+"ND_combine2_vector2",
+"ND_floor_float",
+"ND_ifequal_float",
+"ND_ifgreater_float",
+"ND_modulo_float",
+"ND_multiply_float",
+"ND_multiply_vector2",
+"ND_place2d_vector2",
+"ND_separate2_multioutput"
+],
+"ND_hmtlxcircles2d_float": [
+"ND_add_float",
+"ND_add_vector2FA",
+"ND_cellnoise2d_float",
+"ND_clamp_float",
+"ND_clamp_vector2",
+"ND_combine2_vector2",
+"ND_convert_boolean_float",
+"ND_floor_float",
+"ND_ifequal_float",
+"ND_ifgreater_float",
+"ND_invert_float",
+"ND_max_float",
+"ND_modulo_float",
+"ND_multiply_float",
+"ND_range_float",
+"ND_separate2_multioutput",
+"ND_sqrt_float",
+"ND_subtract_float",
+"ND_subtract_vector2",
+"ND_switch_float"
+],
+"ND_hmtlxcomplementcolor_vector3": [
+"ND_add_float",
+"ND_add_vector3",
+"ND_combine3_vector3",
+"ND_constant_vector3",
+"ND_divide_float",
+"ND_ifequal_vector3",
+"ND_multiply_float",
+"ND_separate3_multioutput",
+"ND_subtract_float",
+"ND_subtract_vector3",
+"ND_transformmatrix_vector3"
+],
+"ND_hmtlxfacingratio_float": [
+"ND_absval_float",
+"ND_clamp_float",
+"ND_convert_boolean_float",
+"ND_dotproduct_vector3",
+"ND_hmtlxbias_float",
+"ND_hmtlxgain_float",
+"ND_invert_float",
+"ND_normalize_vector3",
+"ND_range_float",
+"ND_switch_float"
+],
+"ND_hmtlxgain_float": [
+"ND_add_float",
+"ND_clamp_float",
+"ND_divide_float",
+"ND_hmtlxbias_float",
+"ND_ifgreater_float",
+"ND_ifgreatereq_float",
+"ND_multiply_float",
+"ND_subtract_float"
+],
+"ND_hmtlxpbrtextureset": [
+"ND_bump_vector3",
+"ND_constant_color3",
+"ND_constant_float",
+"ND_constant_vector3",
+"ND_image_color3",
+"ND_image_float",
+"ND_image_vector3",
+"ND_multiply_color3",
+"ND_multiply_float",
+"ND_multiply_vector3",
+"ND_normalmap_float",
+"ND_switch_color3I",
+"ND_switch_floatI",
+"ND_switch_vector3I",
+"ND_triplanarprojection_color3",
+"ND_triplanarprojection_float",
+"ND_triplanarprojection_vector3"
+],
+"ND_hmtlxudimoffset": [
+"ND_add_float",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_convert_integer_float",
+"ND_divide_float",
+"ND_floor_float",
+"ND_modulo_float",
+"ND_modulo_vector2",
+"ND_separate2_multioutput"
+],
+"ND_hmtlxudimpatch": [
+"ND_add_float",
+"ND_floor_float",
+"ND_floor_integer",
+"ND_multiply_float",
+"ND_separate2_multioutput"
+],
+"ND_hsvadjust_color3": [
+"ND_add_color3",
+"ND_convert_vector3_color3",
+"ND_hsvtorgb_color3",
+"ND_multiply_color3",
+"ND_rgbtohsv_color3"
+],
+"ND_hsvadjust_color4": [
+"ND_add_color4",
+"ND_convert_color3_color4",
+"ND_convert_vector3_color3",
+"ND_hsvtorgb_color4",
+"ND_multiply_color4",
+"ND_rgbtohsv_color4"
+],
+"ND_huniformcubic_color3": [
+"ND_clamp_float",
+"ND_floor_float",
+"ND_hcatmullrom_color3",
+"ND_ifgreater_color3",
+"ND_ifgreatereq_color3",
+"ND_mix_color3",
+"ND_multiply_float",
+"ND_remap_float",
+"ND_subtract_float",
+"ND_switch_color3"
+],
+"ND_huniformcubic_float": [
+"ND_clamp_float",
+"ND_floor_float",
+"ND_hcatmullrom_float",
+"ND_ifgreater_float",
+"ND_ifgreatereq_float",
+"ND_mix_float",
+"ND_multiply_float",
+"ND_remap_float",
+"ND_subtract_float",
+"ND_switch_float"
+],
+"ND_huniformramp_color3": [
+"ND_ceil_float",
+"ND_clamp_float",
+"ND_constant_float",
+"ND_divide_float",
+"ND_floor_float",
+"ND_ifgreatereq_color3",
+"ND_mix_color3",
+"ND_multiply_float",
+"ND_subtract_float",
+"ND_switch_color3"
+],
+"ND_huniformramp_float": [
+"ND_ceil_float",
+"ND_clamp_float",
+"ND_constant_float",
+"ND_divide_float",
+"ND_floor_float",
+"ND_ifgreatereq_float",
+"ND_mix_float",
+"ND_multiply_float",
+"ND_subtract_float",
+"ND_switch_float"
+],
+"ND_kma_camerafalloff": [
+"ND_dot_vector3",
+"ND_hmtlxfacingratio_float",
+"ND_mix_color3",
+"ND_multiply_vector3FA",
+"ND_normalize_vector3"
+],
+"ND_lama_add_bsdf": [
+"ND_add_bsdf",
+"ND_multiply_bsdfF"
+],
+"ND_lama_add_edf": [
+"ND_add_edf",
+"ND_multiply_edfF"
+],
+"ND_lama_conductor": [
+"ND_add_float",
+"ND_artistic_ior_multioutput",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_conductor_bsdf",
+"ND_convert_vector3_color3",
+"ND_ifgreatereq_float",
+"ND_max_vector2FA",
+"ND_multiply_bsdfC",
+"ND_multiply_float",
+"ND_normalize_vector3",
+"ND_power_vector2FA",
+"ND_rotate3d_vector3",
+"ND_subtract_float",
+"ND_switch_color3I"
+],
+"ND_lama_dielectric": [
+"ND_add_float",
+"ND_anisotropic_vdf",
+"ND_artistic_ior_multioutput",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_convert_color3_vector3",
+"ND_convert_float_color3",
+"ND_dielectric_bsdf",
+"ND_divide_color3FA",
+"ND_extract_color3",
+"ND_ifgreatereq_float",
+"ND_layer_bsdf",
+"ND_layer_vdf",
+"ND_max_vector2FA",
+"ND_multiply_float",
+"ND_normalize_vector3",
+"ND_power_vector2FA",
+"ND_rotate3d_vector3",
+"ND_subtract_float",
+"ND_switch_floatI"
+],
+"ND_lama_diffuse": [
+"ND_mix_bsdf",
+"ND_multiply_float",
+"ND_oren_nayar_diffuse_bsdf"
+],
+"ND_lama_emission": [
+"ND_uniform_edf"
+],
+"ND_lama_generalized_schlick": [
+"ND_add_color3FA",
+"ND_anisotropic_vdf",
+"ND_combine2_vector2",
+"ND_convert_color3_vector3",
+"ND_convert_vector3_color3",
+"ND_divide_color3",
+"ND_divide_color3FA",
+"ND_divide_float",
+"ND_generalized_schlick_bsdf",
+"ND_ifgreater_float",
+"ND_layer_bsdf",
+"ND_layer_vdf",
+"ND_max_vector2FA",
+"ND_multiply_bsdfC",
+"ND_multiply_color3",
+"ND_multiply_float",
+"ND_normalize_vector3",
+"ND_power_vector2FA",
+"ND_rotate3d_vector3",
+"ND_subtract_color3FA",
+"ND_switch_color3I"
+],
+"ND_lama_iridescence": [
+"ND_add_float",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_dielectric_bsdf",
+"ND_ifgreatereq_float",
+"ND_max_vector2FA",
+"ND_mix_float",
+"ND_multiply_float",
+"ND_normal_vector3",
+"ND_normalize_vector3",
+"ND_power_vector2FA",
+"ND_rotate3d_vector3",
+"ND_subtract_float"
+],
+"ND_lama_layer_bsdf": [
+"ND_layer_bsdf",
+"ND_multiply_bsdfF"
+],
+"ND_lama_mix_bsdf": [
+"ND_mix_bsdf"
+],
+"ND_lama_mix_edf": [
+"ND_mix_edf"
+],
+"ND_lama_sheen": [
+"ND_add_float",
+"ND_multiply_float",
+"ND_power_float",
+"ND_sheen_bsdf"
+],
+"ND_lama_sss": [
+"ND_multiply_color3FA",
+"ND_subsurface_bsdf"
+],
+"ND_lama_surface": [
+"ND_surface",
+"ND_surfacematerial"
+],
+"ND_lama_translucent": [
+"ND_translucent_bsdf"
+],
+"ND_latlongimage": [
+"ND_add_float",
+"ND_asin_float",
+"ND_atan2_float",
+"ND_combine2_vector2",
+"ND_image_color3",
+"ND_multiply_float",
+"ND_separate3_multioutput"
+],
+"ND_lin_adobergb_to_lin_rec709_color3": [
+"ND_constant_matrix33",
+"ND_convert_color3_vector3",
+"ND_convert_vector3_color3",
+"ND_transformmatrix_vector3"
+],
+"ND_lin_adobergb_to_lin_rec709_color4": [
+"ND_combine2_color4CF",
+"ND_convert_color4_color3",
+"ND_extract_color4",
+"ND_lin_adobergb_to_lin_rec709_color3"
+],
+"ND_lin_displayp3_to_lin_rec709_color3": [
+"ND_constant_matrix33",
+"ND_convert_color3_vector3",
+"ND_convert_vector3_color3",
+"ND_transformmatrix_vector3"
+],
+"ND_lin_displayp3_to_lin_rec709_color4": [
+"ND_combine2_color4CF",
+"ND_convert_color4_color3",
+"ND_extract_color4",
+"ND_lin_displayp3_to_lin_rec709_color3"
+],
+"ND_line_float": [
+"ND_clamp_float",
+"ND_distance_vector2",
+"ND_divide_float",
+"ND_dotproduct_vector2",
+"ND_ifgreater_float",
+"ND_multiply_vector2FA",
+"ND_subtract_vector2"
+],
+"ND_logical_xor": [
+"ND_logical_and",
+"ND_logical_not",
+"ND_logical_or"
+],
+"ND_noise2d_color3": [
+"ND_convert_vector3_color3",
+"ND_noise2d_vector3"
+],
+"ND_noise2d_color3FA": [
+"ND_convert_float_vector3",
+"ND_noise2d_color3"
+],
+"ND_noise2d_color4": [
+"ND_convert_vector4_color4",
+"ND_noise2d_vector4"
+],
+"ND_noise2d_color4FA": [
+"ND_convert_float_vector4",
+"ND_noise2d_color4"
+],
+"ND_noise2d_vector2FA": [
+"ND_convert_float_vector2",
+"ND_noise2d_vector2"
+],
+"ND_noise2d_vector3FA": [
+"ND_convert_float_vector3",
+"ND_noise2d_vector3"
+],
+"ND_noise2d_vector4FA": [
+"ND_convert_float_vector4",
+"ND_noise2d_vector4"
+],
+"ND_noise3d_color3": [
+"ND_convert_vector3_color3",
+"ND_noise3d_vector3"
+],
+"ND_noise3d_color3FA": [
+"ND_convert_float_vector3",
+"ND_noise3d_color3"
+],
+"ND_noise3d_color4": [
+"ND_convert_vector4_color4",
+"ND_noise3d_vector4"
+],
+"ND_noise3d_color4FA": [
+"ND_convert_float_vector4",
+"ND_noise3d_color4"
+],
+"ND_noise3d_vector2FA": [
+"ND_convert_float_vector2",
+"ND_noise3d_vector2"
+],
+"ND_noise3d_vector3FA": [
+"ND_convert_float_vector3",
+"ND_noise3d_vector3"
+],
+"ND_noise3d_vector4FA": [
+"ND_convert_float_vector4",
+"ND_noise3d_vector4"
+],
+"ND_open_pbr_anisotropy": [
+"ND_add_float",
+"ND_combine2_vector2",
+"ND_divide_float",
+"ND_invert_float",
+"ND_multiply_float",
+"ND_sqrt_float"
+],
+"ND_open_pbr_surface_surfaceshader": [
+"ND_add_float",
+"ND_anisotropic_vdf",
+"ND_clamp_color3",
+"ND_clamp_float",
+"ND_convert_boolean_float",
+"ND_convert_color3_vector3",
+"ND_convert_float_color3",
+"ND_convert_float_vector3",
+"ND_dielectric_bsdf",
+"ND_divide_color3",
+"ND_divide_float",
+"ND_divide_vector3",
+"ND_extract_vector3",
+"ND_generalized_schlick_bsdf",
+"ND_generalized_schlick_edf",
+"ND_ifgreater_color3",
+"ND_ifgreater_float",
+"ND_ifgreater_vector3",
+"ND_layer_bsdf",
+"ND_layer_vdf",
+"ND_ln_vector3",
+"ND_max_color3FA",
+"ND_max_float",
+"ND_min_float",
+"ND_mix_bsdf",
+"ND_mix_color3",
+"ND_mix_edf",
+"ND_mix_float",
+"ND_multiply_bsdfC",
+"ND_multiply_color3FA",
+"ND_multiply_edfC",
+"ND_multiply_float",
+"ND_multiply_vector3FA",
+"ND_open_pbr_anisotropy",
+"ND_oren_nayar_diffuse_bsdf",
+"ND_power_float",
+"ND_sheen_bsdf",
+"ND_sign_float",
+"ND_sqrt_float",
+"ND_subsurface_bsdf",
+"ND_subtract_color3",
+"ND_subtract_float",
+"ND_subtract_vector3",
+"ND_surface",
+"ND_translucent_bsdf",
+"ND_uniform_edf"
+],
+"ND_open_pbr_surface_to_standard_surface": [
+"ND_add_float",
+"ND_constant_float",
+"ND_convert_float_color3",
+"ND_divide_color3",
+"ND_divide_float",
+"ND_dot_boolean",
+"ND_dot_color3",
+"ND_dot_float",
+"ND_ifgreater_float",
+"ND_mix_color3",
+"ND_mix_float",
+"ND_multiply_color3",
+"ND_multiply_color3FA",
+"ND_multiply_float",
+"ND_power_float",
+"ND_subtract_color3",
+"ND_subtract_float"
+],
+"ND_overlay_color3": [
+"ND_combine3_color3",
+"ND_overlay_float",
+"ND_separate3_multioutput"
+],
+"ND_overlay_color4": [
+"ND_combine4_color4",
+"ND_overlay_float",
+"ND_separate4_multioutput"
+],
+"ND_overlay_float": [
+"ND_ifgreatereq_float",
+"ND_mix_float",
+"ND_multiply_float",
+"ND_subtract_float"
+],
+"ND_place2d_vector2": [
+"ND_add_vector2",
+"ND_divide_vector2",
+"ND_rotate2d_vector2",
+"ND_subtract_vector2",
+"ND_switch_vector2I"
+],
+"ND_ramp": [
+"ND_absval_vector2",
+"ND_add_float",
+"ND_atan2_float",
+"ND_divide_float",
+"ND_ifgreater_float",
+"ND_magnitude_vector2",
+"ND_multiply_vector2FA",
+"ND_ramp_gradient",
+"ND_separate2_multioutput",
+"ND_subtract_vector2FA",
+"ND_switch_floatI"
+],
+"ND_ramp4_color3": [
+"ND_clamp_vector2",
+"ND_extract_vector2",
+"ND_mix_color3"
+],
+"ND_ramp4_color4": [
+"ND_clamp_vector2",
+"ND_extract_vector2",
+"ND_mix_color4"
+],
+"ND_ramp4_float": [
+"ND_clamp_vector2",
+"ND_extract_vector2",
+"ND_mix_float"
+],
+"ND_ramp4_vector2": [
+"ND_clamp_vector2",
+"ND_extract_vector2",
+"ND_mix_vector2"
+],
+"ND_ramp4_vector3": [
+"ND_clamp_vector2",
+"ND_extract_vector2",
+"ND_mix_vector3"
+],
+"ND_ramp4_vector4": [
+"ND_clamp_vector2",
+"ND_extract_vector2",
+"ND_mix_vector4"
+],
+"ND_ramp_gradient": [
+"ND_clamp_float",
+"ND_ifgreater_color4",
+"ND_ifgreater_color4I",
+"ND_mix_color4",
+"ND_remap_float",
+"ND_smoothstep_float",
+"ND_switch_color4I",
+"ND_switch_floatI"
+],
+"ND_randomcolor_float": [
+"ND_add_float",
+"ND_ceil_integer",
+"ND_combine3_color3",
+"ND_convert_integer_float",
+"ND_hsvtorgb_color3",
+"ND_randomfloat_float",
+"ND_range_float"
+],
+"ND_randomcolor_integer": [
+"ND_convert_integer_float",
+"ND_randomcolor_float"
+],
+"ND_randomfloat_float": [
+"ND_cellnoise2d_float",
+"ND_combine2_vector2",
+"ND_convert_integer_float",
+"ND_multiply_float",
+"ND_range_float"
+],
+"ND_randomfloat_integer": [
+"ND_cellnoise2d_float",
+"ND_combine2_vector2",
+"ND_convert_integer_float",
+"ND_range_float"
+],
+"ND_range_color3": [
+"ND_absval_color3",
+"ND_clamp_color3",
+"ND_divide_color3",
+"ND_ifequal_color3B",
+"ND_multiply_color3",
+"ND_power_color3",
+"ND_remap_color3",
+"ND_sign_color3"
+],
+"ND_range_color3FA": [
+"ND_absval_color3",
+"ND_clamp_color3FA",
+"ND_divide_float",
+"ND_ifequal_color3B",
+"ND_multiply_color3",
+"ND_power_color3FA",
+"ND_remap_color3FA",
+"ND_sign_color3"
+],
+"ND_range_color4": [
+"ND_absval_color4",
+"ND_clamp_color4",
+"ND_divide_color4",
+"ND_ifequal_color4B",
+"ND_multiply_color4",
+"ND_power_color4",
+"ND_remap_color4",
+"ND_sign_color4"
+],
+"ND_range_color4FA": [
+"ND_absval_color4",
+"ND_clamp_color4FA",
+"ND_divide_float",
+"ND_ifequal_color4B",
+"ND_multiply_color4",
+"ND_power_color4FA",
+"ND_remap_color4FA",
+"ND_sign_color4"
+],
+"ND_range_float": [
+"ND_absval_float",
+"ND_clamp_float",
+"ND_divide_float",
+"ND_ifequal_floatB",
+"ND_multiply_float",
+"ND_power_float",
+"ND_remap_float",
+"ND_sign_float"
+],
+"ND_range_vector2": [
+"ND_absval_vector2",
+"ND_clamp_vector2",
+"ND_divide_vector2",
+"ND_ifequal_vector2B",
+"ND_multiply_vector2",
+"ND_power_vector2",
+"ND_remap_vector2",
+"ND_sign_vector2"
+],
+"ND_range_vector2FA": [
+"ND_absval_vector2",
+"ND_clamp_vector2FA",
+"ND_divide_float",
+"ND_ifequal_vector2B",
+"ND_multiply_vector2",
+"ND_power_vector2FA",
+"ND_remap_vector2FA",
+"ND_sign_vector2"
+],
+"ND_range_vector3": [
+"ND_absval_vector3",
+"ND_clamp_vector3",
+"ND_divide_vector3",
+"ND_ifequal_vector3B",
+"ND_multiply_vector3",
+"ND_power_vector3",
+"ND_remap_vector3",
+"ND_sign_vector3"
+],
+"ND_range_vector3FA": [
+"ND_absval_vector3",
+"ND_clamp_vector3FA",
+"ND_divide_float",
+"ND_ifequal_vector3B",
+"ND_multiply_vector3",
+"ND_power_vector3FA",
+"ND_remap_vector3FA",
+"ND_sign_vector3"
+],
+"ND_range_vector4": [
+"ND_absval_vector4",
+"ND_clamp_vector4",
+"ND_divide_vector4",
+"ND_ifequal_vector4B",
+"ND_multiply_vector4",
+"ND_power_vector4",
+"ND_remap_vector4",
+"ND_sign_vector4"
+],
+"ND_range_vector4FA": [
+"ND_absval_vector4",
+"ND_clamp_vector4FA",
+"ND_divide_float",
+"ND_ifequal_vector4B",
+"ND_multiply_vector4",
+"ND_power_vector4FA",
+"ND_remap_vector4FA",
+"ND_sign_vector4"
+],
+"ND_rec709_display_to_lin_rec709_color3": [
+"ND_max_color3FA",
+"ND_power_color3FA"
+],
+"ND_rec709_display_to_lin_rec709_color4": [
+"ND_combine2_color4CF",
+"ND_convert_color4_color3",
+"ND_extract_color4",
+"ND_rec709_display_to_lin_rec709_color3"
+],
+"ND_reflect_vector3": [
+"ND_dotproduct_vector3",
+"ND_multiply_float",
+"ND_multiply_vector3FA",
+"ND_subtract_vector3"
+],
+"ND_refract_vector3": [
+"ND_add_float",
+"ND_dotproduct_vector3",
+"ND_ifgreater_vector3",
+"ND_multiply_float",
+"ND_multiply_vector3FA",
+"ND_sqrt_float",
+"ND_subtract_float",
+"ND_subtract_vector3"
+],
+"ND_safepower_color3": [
+"ND_absval_color3",
+"ND_multiply_color3",
+"ND_power_color3",
+"ND_sign_color3"
+],
+"ND_safepower_color3FA": [
+"ND_absval_color3",
+"ND_multiply_color3",
+"ND_power_color3FA",
+"ND_sign_color3"
+],
+"ND_safepower_color4": [
+"ND_absval_color4",
+"ND_multiply_color4",
+"ND_power_color4",
+"ND_sign_color4"
+],
+"ND_safepower_color4FA": [
+"ND_absval_color4",
+"ND_multiply_color4",
+"ND_power_color4FA",
+"ND_sign_color4"
+],
+"ND_safepower_float": [
+"ND_absval_float",
+"ND_multiply_float",
+"ND_power_float",
+"ND_sign_float"
+],
+"ND_safepower_vector2": [
+"ND_absval_vector2",
+"ND_multiply_vector2",
+"ND_power_vector2",
+"ND_sign_vector2"
+],
+"ND_safepower_vector2FA": [
+"ND_absval_vector2",
+"ND_multiply_vector2",
+"ND_power_vector2FA",
+"ND_sign_vector2"
+],
+"ND_safepower_vector3": [
+"ND_absval_vector3",
+"ND_multiply_vector3",
+"ND_power_vector3",
+"ND_sign_vector3"
+],
+"ND_safepower_vector3FA": [
+"ND_absval_vector3",
+"ND_multiply_vector3",
+"ND_power_vector3FA",
+"ND_sign_vector3"
+],
+"ND_safepower_vector4": [
+"ND_absval_vector4",
+"ND_multiply_vector4",
+"ND_power_vector4",
+"ND_sign_vector4"
+],
+"ND_safepower_vector4FA": [
+"ND_absval_vector4",
+"ND_multiply_vector4",
+"ND_power_vector4FA",
+"ND_sign_vector4"
+],
+"ND_saturate_color3": [
+"ND_luminance_color3",
+"ND_mix_color3"
+],
+"ND_saturate_color4": [
+"ND_luminance_color4",
+"ND_mix_color4"
+],
+"ND_separate2_vector2": [
+"ND_extract_vector2"
+],
+"ND_separate3_color3": [
+"ND_extract_color3"
+],
+"ND_separate3_vector3": [
+"ND_extract_vector3"
+],
+"ND_separate4_color4": [
+"ND_extract_color4"
+],
+"ND_separate4_vector4": [
+"ND_extract_vector4"
+],
+"ND_smoothstep_color3": [
+"ND_combine3_color3",
+"ND_separate3_multioutput",
+"ND_smoothstep_float"
+],
+"ND_smoothstep_color3FA": [
+"ND_combine3_color3",
+"ND_separate3_multioutput",
+"ND_smoothstep_float"
+],
+"ND_smoothstep_color4": [
+"ND_combine4_color4",
+"ND_separate4_multioutput",
+"ND_smoothstep_float"
+],
+"ND_smoothstep_color4FA": [
+"ND_combine4_color4",
+"ND_separate4_multioutput",
+"ND_smoothstep_float"
+],
+"ND_smoothstep_vector2": [
+"ND_combine2_vector2",
+"ND_separate2_multioutput",
+"ND_smoothstep_float"
+],
+"ND_smoothstep_vector2FA": [
+"ND_combine2_vector2",
+"ND_separate2_multioutput",
+"ND_smoothstep_float"
+],
+"ND_smoothstep_vector3": [
+"ND_combine3_vector3",
+"ND_separate3_multioutput",
+"ND_smoothstep_float"
+],
+"ND_smoothstep_vector3FA": [
+"ND_combine3_vector3",
+"ND_separate3_multioutput",
+"ND_smoothstep_float"
+],
+"ND_smoothstep_vector4": [
+"ND_combine4_vector4",
+"ND_separate4_multioutput",
+"ND_smoothstep_float"
+],
+"ND_smoothstep_vector4FA": [
+"ND_combine4_vector4",
+"ND_separate4_multioutput",
+"ND_smoothstep_float"
+],
+"ND_srgb_displayp3_to_lin_rec709_color3": [
+"ND_constant_matrix33",
+"ND_convert_color3_vector3",
+"ND_convert_vector3_color3",
+"ND_srgb_texture_to_lin_rec709_color3",
+"ND_transformmatrix_vector3"
+],
+"ND_srgb_displayp3_to_lin_rec709_color4": [
+"ND_combine2_color4CF",
+"ND_convert_color4_color3",
+"ND_extract_color4",
+"ND_srgb_displayp3_to_lin_rec709_color3"
+],
+"ND_srgb_texture_to_lin_rec709_color3": [
+"ND_add_color3FA",
+"ND_combine3_color3",
+"ND_constant_float",
+"ND_divide_color3FA",
+"ND_ifgreater_float",
+"ND_max_color3FA",
+"ND_mix_color3_color3",
+"ND_power_color3FA",
+"ND_separate3_multioutput"
+],
+"ND_srgb_texture_to_lin_rec709_color4": [
+"ND_combine2_color4CF",
+"ND_convert_color4_color3",
+"ND_extract_color4",
+"ND_srgb_texture_to_lin_rec709_color3"
+],
+"ND_standard_surface_to_UsdPreviewSurface": [
+"ND_convert_color3_vector3",
+"ND_convert_float_vector3",
+"ND_divide_float",
+"ND_dot_float",
+"ND_dotproduct_vector3",
+"ND_mix_color3",
+"ND_multiply_color3",
+"ND_multiply_color3FA",
+"ND_multiply_vector3FA",
+"ND_subtract_vector3FA"
+],
+"ND_standard_surface_to_gltf_pbr": [
+"ND_constant_float",
+"ND_convert_boolean_float",
+"ND_convert_color3_vector3",
+"ND_convert_float_vector3",
+"ND_divide_float",
+"ND_dot_color3",
+"ND_dot_float",
+"ND_dot_vector3",
+"ND_dotproduct_vector3",
+"ND_extract_color3",
+"ND_ifequal_color3",
+"ND_ifequal_float",
+"ND_ifequal_integer",
+"ND_ifgreater_color3",
+"ND_ifgreater_float",
+"ND_ifgreatereq_float",
+"ND_luminance_color3",
+"ND_mix_color3",
+"ND_multiply_color3",
+"ND_multiply_color3FA",
+"ND_multiply_float",
+"ND_roughness_anisotropy",
+"ND_separate2_multioutput",
+"ND_sqrt_float",
+"ND_subtract_float"
+],
+"ND_standard_surface_to_open_pbr_surface": [
+"ND_convert_color3_vector3",
+"ND_dot_boolean",
+"ND_dot_color3",
+"ND_dot_float",
+"ND_dotproduct_vector3",
+"ND_extract_color3",
+"ND_ifequal_color3",
+"ND_ifgreater_float",
+"ND_mix_color3",
+"ND_multiply_color3",
+"ND_multiply_float",
+"ND_power_float"
+],
+"ND_switch_color3": [
+"ND_ifgreater_color3"
+],
+"ND_switch_color3I": [
+"ND_ifgreater_color3I"
+],
+"ND_switch_color4": [
+"ND_ifgreater_color4"
+],
+"ND_switch_color4I": [
+"ND_ifgreater_color4I"
+],
+"ND_switch_float": [
+"ND_ifgreater_float"
+],
+"ND_switch_floatI": [
+"ND_ifgreater_floatI"
+],
+"ND_switch_matrix33": [
+"ND_ifgreater_matrix33"
+],
+"ND_switch_matrix33I": [
+"ND_ifgreater_matrix33I"
+],
+"ND_switch_matrix44": [
+"ND_ifgreater_matrix44"
+],
+"ND_switch_matrix44I": [
+"ND_ifgreater_matrix44I"
+],
+"ND_switch_vector2": [
+"ND_ifgreater_vector2"
+],
+"ND_switch_vector2I": [
+"ND_ifgreater_vector2I"
+],
+"ND_switch_vector3": [
+"ND_ifgreater_vector3"
+],
+"ND_switch_vector3I": [
+"ND_ifgreater_vector3I"
+],
+"ND_switch_vector4": [
+"ND_ifgreater_vector4"
+],
+"ND_switch_vector4I": [
+"ND_ifgreater_vector4I"
+],
+"ND_tiledcircles_color3": [
+"ND_add_float",
+"ND_circle_float",
+"ND_combine2_vector2",
+"ND_convert_float_color3",
+"ND_divide_float",
+"ND_ifequal_floatB",
+"ND_ifgreater_float",
+"ND_max_float",
+"ND_modulo_float",
+"ND_modulo_vector2",
+"ND_multiply_vector2",
+"ND_multiply_vector2FA",
+"ND_separate2_multioutput",
+"ND_subtract_float",
+"ND_subtract_vector2",
+"ND_subtract_vector2FA"
+],
+"ND_tiledcloverleafs_color3": [
+"ND_add_float",
+"ND_cloverleaf_float",
+"ND_combine2_vector2",
+"ND_convert_float_color3",
+"ND_divide_float",
+"ND_ifequal_floatB",
+"ND_ifgreater_float",
+"ND_max_float",
+"ND_modulo_float",
+"ND_modulo_vector2",
+"ND_multiply_vector2",
+"ND_multiply_vector2FA",
+"ND_separate2_multioutput",
+"ND_subtract_float",
+"ND_subtract_vector2",
+"ND_subtract_vector2FA"
+],
+"ND_tiledhexagons_color3": [
+"ND_add_float",
+"ND_combine2_vector2",
+"ND_convert_float_color3",
+"ND_divide_float",
+"ND_hexagon_float",
+"ND_ifequal_floatB",
+"ND_ifgreater_float",
+"ND_max_float",
+"ND_modulo_float",
+"ND_modulo_vector2",
+"ND_multiply_vector2",
+"ND_multiply_vector2FA",
+"ND_separate2_multioutput",
+"ND_subtract_float",
+"ND_subtract_vector2",
+"ND_subtract_vector2FA"
+],
+"ND_tiledimage_color3": [
+"ND_divide_vector2",
+"ND_image_color3",
+"ND_multiply_vector2",
+"ND_subtract_vector2"
+],
+"ND_tiledimage_color4": [
+"ND_divide_vector2",
+"ND_image_color4",
+"ND_multiply_vector2",
+"ND_subtract_vector2"
+],
+"ND_tiledimage_float": [
+"ND_divide_vector2",
+"ND_image_float",
+"ND_multiply_vector2",
+"ND_subtract_vector2"
+],
+"ND_tiledimage_vector2": [
+"ND_divide_vector2",
+"ND_image_vector2",
+"ND_multiply_vector2",
+"ND_subtract_vector2"
+],
+"ND_tiledimage_vector3": [
+"ND_divide_vector2",
+"ND_image_vector3",
+"ND_multiply_vector2",
+"ND_subtract_vector2"
+],
+"ND_tiledimage_vector4": [
+"ND_divide_vector2",
+"ND_image_vector4",
+"ND_multiply_vector2",
+"ND_subtract_vector2"
+],
+"ND_trianglewave_float": [
+"ND_absval_float",
+"ND_modulo_float",
+"ND_subtract_float"
+],
+"ND_triplanarprojection_color3": [
+"ND_absval_vector3",
+"ND_add_color3",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_divide_float",
+"ND_divide_vector3FA",
+"ND_dotproduct_vector3",
+"ND_extract_vector3",
+"ND_image_color3",
+"ND_multiply_color3FA",
+"ND_multiply_float",
+"ND_normalize_vector3",
+"ND_power_vector3FA",
+"ND_separate3_multioutput",
+"ND_switch_vector2I"
+],
+"ND_triplanarprojection_color4": [
+"ND_absval_vector3",
+"ND_add_color4",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_divide_float",
+"ND_divide_vector3FA",
+"ND_dotproduct_vector3",
+"ND_extract_vector3",
+"ND_image_color4",
+"ND_multiply_color4FA",
+"ND_multiply_float",
+"ND_normalize_vector3",
+"ND_power_vector3FA",
+"ND_separate3_multioutput",
+"ND_switch_vector2I"
+],
+"ND_triplanarprojection_float": [
+"ND_absval_vector3",
+"ND_add_float",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_divide_float",
+"ND_divide_vector3FA",
+"ND_dotproduct_vector3",
+"ND_extract_vector3",
+"ND_image_float",
+"ND_multiply_float",
+"ND_normalize_vector3",
+"ND_power_vector3FA",
+"ND_separate3_multioutput",
+"ND_switch_vector2I"
+],
+"ND_triplanarprojection_vector2": [
+"ND_absval_vector3",
+"ND_add_vector2",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_divide_float",
+"ND_divide_vector3FA",
+"ND_dotproduct_vector3",
+"ND_extract_vector3",
+"ND_image_vector2",
+"ND_multiply_float",
+"ND_multiply_vector2FA",
+"ND_normalize_vector3",
+"ND_power_vector3FA",
+"ND_separate3_multioutput",
+"ND_switch_vector2I"
+],
+"ND_triplanarprojection_vector3": [
+"ND_absval_vector3",
+"ND_add_vector3",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_divide_float",
+"ND_divide_vector3FA",
+"ND_dotproduct_vector3",
+"ND_extract_vector3",
+"ND_image_vector3",
+"ND_multiply_float",
+"ND_multiply_vector3FA",
+"ND_normalize_vector3",
+"ND_power_vector3FA",
+"ND_separate3_multioutput",
+"ND_switch_vector2I"
+],
+"ND_triplanarprojection_vector4": [
+"ND_absval_vector3",
+"ND_add_vector4",
+"ND_clamp_float",
+"ND_combine2_vector2",
+"ND_divide_float",
+"ND_divide_vector3FA",
+"ND_dotproduct_vector3",
+"ND_extract_vector3",
+"ND_image_vector4",
+"ND_multiply_float",
+"ND_multiply_vector4FA",
+"ND_normalize_vector3",
+"ND_power_vector3FA",
+"ND_separate3_multioutput",
+"ND_switch_vector2I"
+],
+"ND_unifiednoise2d_float": [
+"ND_add_vector2",
+"ND_cellnoise2d_float",
+"ND_combine3_vector3",
+"ND_fractal3d_float",
+"ND_multiply_float",
+"ND_multiply_vector2",
+"ND_noise2d_float",
+"ND_range_float",
+"ND_rotate2d_vector2",
+"ND_separate2_multioutput",
+"ND_subtract_float",
+"ND_switch_floatI",
+"ND_worleynoise2d_float"
+],
+"ND_unifiednoise3d_float": [
+"ND_add_vector3",
+"ND_cellnoise3d_float",
+"ND_fractal3d_float",
+"ND_multiply_float",
+"ND_multiply_vector3",
+"ND_noise3d_float",
+"ND_range_float",
+"ND_rotate3d_vector3",
+"ND_subtract_float",
+"ND_switch_floatI",
+"ND_worleynoise3d_float"
+]
+}

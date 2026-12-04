@@ -1,0 +1,215 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Primvars read by material nodes under a dome of 1 (pixel = value). Left to right: constant float,
+# uniform, vertex and faceVarying colours, a float2 without a role, a Catmull-Clark mesh read by
+# ND_geompropvalue, then curves and points.
+def Xform "World"
+{
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 40
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "f"
+        {
+            token outputs:surface.connect = </World/Materials/f/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </World/Materials/f/read.outputs:result>
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+            def Shader "read"
+            {
+                uniform token info:id = "UsdPrimvarReader_float"
+                string inputs:varname = "myfloat"
+                float outputs:result
+            }
+        }
+        def Material "c"
+        {
+            token outputs:surface.connect = </World/Materials/c/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </World/Materials/c/read.outputs:result>
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+            def Shader "read"
+            {
+                uniform token info:id = "UsdPrimvarReader_float3"
+                string inputs:varname = "mycolor"
+                color3f outputs:result
+            }
+        }
+        def Material "uv"
+        {
+            token outputs:surface.connect = </World/Materials/uv/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </World/Materials/uv/read.outputs:result>
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+            def Shader "read"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                string inputs:varname = "myuv"
+                float2 outputs:result
+            }
+        }
+        def Material "geomprop"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/geomprop/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/geomprop/read.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "read"
+            {
+                uniform token info:id = "ND_geompropvalue_color3"
+                string inputs:geomprop = "mycolor"
+                color3f outputs:out
+            }
+        }
+    }
+
+    def Mesh "constant" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-5.85, -.6, 0), (-4.65, -.6, 0), (-4.65, .6, 0), (-5.85, .6, 0)]
+        float primvars:myfloat = 0.6 (interpolation = "constant")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/f>
+    }
+    def Mesh "uniform" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 4, 5, 1, 2, 3, 4]
+        point3f[] points = [(-4.35, -.6, 0), (-3.75, -.6, 0), (-3.15, -.6, 0), (-3.15, .6, 0), (-3.75, .6, 0), (-4.35, .6, 0)]
+        color3f[] primvars:mycolor = [(1, 0, 0), (0, 0, 1)] (interpolation = "uniform")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/c>
+    }
+    def Mesh "vertex" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-2.85, -.6, 0), (-1.65, -.6, 0), (-1.65, .6, 0), (-2.85, .6, 0)]
+        color3f[] primvars:mycolor = [(0, 0, 0), (1, 0, 0), (1, 0, 0), (0, 0, 0)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/c>
+    }
+    def Mesh "facevarying" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 4, 5, 1, 2, 3, 4]
+        point3f[] points = [(-1.35, -.6, 0), (-0.75, -.6, 0), (-0.15000000000000002, -.6, 0), (-0.15000000000000002, .6, 0), (-0.75, .6, 0), (-1.35, .6, 0)]
+        color3f[] primvars:mycolor = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (1, 1, 0), (1, 1, 0), (1, 1, 0), (1, 1, 0)] (interpolation = "faceVarying")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/c>
+    }
+    def Mesh "no_role" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0.15000000000000002, -.6, 0), (1.35, -.6, 0), (1.35, .6, 0), (0.15000000000000002, .6, 0)]
+        float2[] primvars:myuv = [(0, 0), (1, 0), (1, 0), (0, 0)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/uv>
+    }
+    def Mesh "subdivided" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(1.65, -.6, 0), (2.85, -.6, 0), (2.85, .6, 0), (1.65, .6, 0)]
+        color3f[] primvars:mycolor = [(0.2, 0.4, 0.8), (0.2, 0.4, 0.8), (0.2, 0.4, 0.8), (0.2, 0.4, 0.8)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "catmullClark"
+        rel material:binding = </World/Materials/geomprop>
+    }
+    def BasisCurves "curves" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token type = "linear"
+        int[] curveVertexCounts = [2]
+        point3f[] points = [(3.15, 0, 0), (4.35, 0, 0)]
+        float[] widths = [1] (interpolation = "constant")
+        color3f[] primvars:mycolor = [(1, 0, 0), (0, 0, 1)] (interpolation = "vertex")
+        rel material:binding = </World/Materials/c>
+    }
+    def Points "points" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        point3f[] points = [(5.25, 0, 0)]
+        float[] widths = [1.2] (interpolation = "constant")
+        float primvars:myfloat = 0.3 (interpolation = "constant")
+        rel material:binding = </World/Materials/f>
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int karma:global:samplesperpixel = 64
+        int2 resolution = (192, 64)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M02_primvars.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

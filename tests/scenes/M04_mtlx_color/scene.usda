@@ -1,0 +1,858 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# MaterialX colour adjustments (contrast, range, saturate, hsvadjust, rgbtohsv, hsvtorgb, screen), conditionals
+# on colours (ifgreater, ifgreatereq, ifequal, switch) and the one-input maths (sin, sqrt, ln, exp, fract, atan2,
+# round, safepower), with constant inputs; each quad shows the result as a diffuse base colour under a dome of 1
+# (analytic values from the MaterialX definitions, luminance weights 0.2722/0.6741/0.0537).
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 100
+        float verticalAperture = 100
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "contrast_color3"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/contrast_color3/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/contrast_color3/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.2, 0.5, 0.8)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_contrast_color3FA"
+                color3f inputs:in.connect = </World/Materials/contrast_color3/c.outputs:out>
+                float inputs:amount = 0.5
+                float inputs:pivot = 0.5
+                color3f outputs:out
+            }
+        }
+        def Material "contrast_float"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/contrast_float/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/contrast_float/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_contrast_float"
+                float inputs:in = 0.7
+                float inputs:amount = 2.0
+                float inputs:pivot = 0.5
+                float outputs:out
+            }
+        }
+        def Material "range_gamma"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/range_gamma/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/range_gamma/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_range_float"
+                float inputs:in = 0.5
+                float inputs:gamma = 2.0
+                float inputs:outlow = 0.2
+                float inputs:outhigh = 0.8
+                bool inputs:doclamp = true
+                float outputs:out
+            }
+        }
+        def Material "range_color3"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/range_color3/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/range_color3/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.25, 0.5, 0.75)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_range_color3FA"
+                color3f inputs:in.connect = </World/Materials/range_color3/c.outputs:out>
+                float inputs:inlow = 0.25
+                float inputs:inhigh = 0.75
+                float inputs:outlow = 0.1
+                float inputs:outhigh = 0.9
+                color3f outputs:out
+            }
+        }
+        def Material "saturate"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/saturate/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/saturate/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.8, 0.2, 0.2)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_saturate_color3"
+                color3f inputs:in.connect = </World/Materials/saturate/c.outputs:out>
+                float inputs:amount = 0.5
+                color3f outputs:out
+            }
+        }
+        def Material "hsvadjust"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/hsvadjust/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/hsvadjust/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.8, 0.2, 0.2)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_hsvadjust_color3"
+                color3f inputs:in.connect = </World/Materials/hsvadjust/c.outputs:out>
+                float3 inputs:amount = (0.0, 0.5, 1.0)
+                color3f outputs:out
+            }
+        }
+        def Material "hsv_hue_shift"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/hsv_hue_shift/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/hsv_hue_shift/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.8, 0.2, 0.2)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_hsvadjust_color3"
+                color3f inputs:in.connect = </World/Materials/hsv_hue_shift/c.outputs:out>
+                float3 inputs:amount = (0.333333, 1.0, 1.0)
+                color3f outputs:out
+            }
+        }
+        def Material "rgbtohsv"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/rgbtohsv/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/rgbtohsv/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.2, 0.8, 0.2)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_rgbtohsv_color3"
+                color3f inputs:in.connect = </World/Materials/rgbtohsv/c.outputs:out>
+                color3f outputs:out
+            }
+        }
+        def Material "hsvtorgb"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/hsvtorgb/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/hsvtorgb/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.333333, 0.75, 0.8)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_hsvtorgb_color3"
+                color3f inputs:in.connect = </World/Materials/hsvtorgb/c.outputs:out>
+                color3f outputs:out
+            }
+        }
+        def Material "screen"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/screen/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/screen/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_screen_color3"
+                color3f inputs:fg = (0.5, 0.2, 0.8)
+                color3f inputs:bg = (0.4, 0.6, 0.1)
+                float inputs:mix = 1.0
+                color3f outputs:out
+            }
+        }
+        def Material "ifgreater_color"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ifgreater_color/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ifgreater_color/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_ifgreater_color3"
+                float inputs:value1 = 0.6
+                float inputs:value2 = 0.5
+                color3f inputs:in1 = (0.2, 0.4, 0.6)
+                color3f inputs:in2 = (0.9, 0.1, 0.1)
+                color3f outputs:out
+            }
+        }
+        def Material "ifgreatereq_color"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ifgreatereq_color/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ifgreatereq_color/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_ifgreatereq_color3"
+                float inputs:value1 = 0.5
+                float inputs:value2 = 0.5
+                color3f inputs:in1 = (0.2, 0.4, 0.6)
+                color3f inputs:in2 = (0.9, 0.1, 0.1)
+                color3f outputs:out
+            }
+        }
+        def Material "ifequal_false"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ifequal_false/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ifequal_false/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_ifequal_color3"
+                float inputs:value1 = 0.4
+                float inputs:value2 = 0.5
+                color3f inputs:in1 = (0.2, 0.4, 0.6)
+                color3f inputs:in2 = (0.9, 0.1, 0.1)
+                color3f outputs:out
+            }
+        }
+        def Material "switch"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/switch/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/switch/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_switch_color3"
+                color3f inputs:in1 = (0.1, 0.1, 0.1)
+                color3f inputs:in2 = (0.2, 0.2, 0.2)
+                color3f inputs:in3 = (0.3, 0.6, 0.9)
+                float inputs:which = 2.0
+                color3f outputs:out
+            }
+        }
+        def Material "sin"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/sin/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/sin/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_sin_float"
+                float inputs:in = 0.5
+                float outputs:out
+            }
+        }
+        def Material "sqrt_color"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/sqrt_color/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/sqrt_color/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_sqrt_color3"
+                color3f inputs:in = (0.04, 0.25, 0.64)
+                color3f outputs:out
+            }
+        }
+        def Material "ln"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ln/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ln/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_ln_float"
+                float inputs:in = 2.0
+                float outputs:out
+            }
+        }
+        def Material "exp"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/exp/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/exp/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_exp_float"
+                float inputs:in = -0.5
+                float outputs:out
+            }
+        }
+        def Material "fract"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/fract/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/fract/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_fract_float"
+                float inputs:in = 1.3
+                float outputs:out
+            }
+        }
+        def Material "atan2"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/atan2/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/atan2/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_atan2_float"
+                float inputs:iny = 1.0
+                float inputs:inx = 1.0
+                float outputs:out
+            }
+        }
+        def Material "round"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/round/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/round/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_round_float"
+                float inputs:in = 0.6
+                float outputs:out
+            }
+        }
+        def Material "safepower"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/safepower/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/safepower/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_safepower_float"
+                float inputs:in1 = 0.5
+                float inputs:in2 = 2.0
+                float outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_contrast_color3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/contrast_color3>
+        double3 xformOp:translate = (-4, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_contrast_float" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/contrast_float>
+        double3 xformOp:translate = (-2, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_range_gamma" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/range_gamma>
+        double3 xformOp:translate = (0, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_range_color3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/range_color3>
+        double3 xformOp:translate = (2, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_saturate" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/saturate>
+        double3 xformOp:translate = (4, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_hsvadjust" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/hsvadjust>
+        double3 xformOp:translate = (-4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_hsv_hue_shift" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/hsv_hue_shift>
+        double3 xformOp:translate = (-2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_rgbtohsv" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/rgbtohsv>
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_hsvtorgb" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/hsvtorgb>
+        double3 xformOp:translate = (2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_screen" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/screen>
+        double3 xformOp:translate = (4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ifgreater_color" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ifgreater_color>
+        double3 xformOp:translate = (-4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ifgreatereq_color" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ifgreatereq_color>
+        double3 xformOp:translate = (-2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ifequal_false" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ifequal_false>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_switch" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/switch>
+        double3 xformOp:translate = (2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_sin" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/sin>
+        double3 xformOp:translate = (4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_sqrt_color" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/sqrt_color>
+        double3 xformOp:translate = (-4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ln" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ln>
+        double3 xformOp:translate = (-2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_exp" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/exp>
+        double3 xformOp:translate = (0, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_fract" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/fract>
+        double3 xformOp:translate = (2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_atan2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/atan2>
+        double3 xformOp:translate = (4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_round" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/round>
+        double3 xformOp:translate = (-4, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_safepower" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/safepower>
+        double3 xformOp:translate = (-2, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (160, 160)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_mtlx_color.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

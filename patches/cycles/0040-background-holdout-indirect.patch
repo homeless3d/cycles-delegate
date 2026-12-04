@@ -1,0 +1,248 @@
+Karma's background holdout (Holdout Mode Background) and its Illuminate Background Holdout light toggle.
+1. Object::is_background_holdout (off by default) on a shadow catcher sets SD_OBJECT_BACKGROUND_HOLDOUT. A camera ray sees
+   the object as Cycles' shadow catcher, unchanged. An indirect ray (reflection, bounce) sees it as Karma 22 does
+   (measured): the live-action plate, i.e. the surface's diffuse albedo as emission, plus the direct light of the lights
+   that illuminate holdouts (Light::is_shadow_catcher off), with no MIS (no BSDF sample follows), and the path ends
+   there. Without the flag an indirect ray shades the catcher as any object, lit by every light.
+2. A light with Light::is_shadow_catcher off is now no part of a catcher's shadow (Karma: "its contribution to shadow
+   holdout AOVs is omitted"): Cycles left it out of the path that sees the catcher alone only, so it brightened the
+   catcher pass; it is now also left out of the light the shaded path takes at the catcher (bounce 0: light samples) and
+   on the ray that leaves it (bounce 1: lamp, distant light and background hits).
+Kernel change: the GPU kernels have to be rebuilt.
+
+--- a/src/kernel/integrator/shade_background.h
++++ b/src/kernel/integrator/shade_background.h
+@@ -106,6 +106,19 @@
+     }
+   }
+ 
++#ifdef __SHADOW_CATCHER__
++  /* The background light out of the catcher's shadow: also on the path that sees the catcher alone, whose light samples
++   * already leave it out */
++  {
++    const int shader = kernel_data.background.surface_shader;
++    if (((shader & SHADER_EXCLUDE_SHADOW_CATCHER) && kernel_shadow_catcher_is_object_pass(path_flag)) ||
++        kernel_shadow_catcher_light_excluded(shader, path_flag, INTEGRATOR_STATE(state, path, bounce)))
++    {
++      eval_background = false;
++    }
++  }
++#endif
++
+   /* Evaluate background shader. */
+   Spectrum L = zero_spectrum();
+ 
+@@ -146,6 +159,14 @@
+         continue;
+       }
+ #endif
++#ifdef __SHADOW_CATCHER__
++      if (kernel_shadow_catcher_light_excluded(kernel_data_fetch(lights, lamp).shader_id,
++                                               INTEGRATOR_STATE(state, path, flag),
++                                               INTEGRATOR_STATE(state, path, bounce)))
++      {
++        continue;
++      }
++#endif
+ 
+ #ifdef __LIGHT_LINKING__
+       if (!light_link_light_match(kg, light_link_receiver_forward(kg, state), lamp) &&
+--- a/src/kernel/integrator/shade_light.h
++++ b/src/kernel/integrator/shade_light.h
+@@ -6,6 +6,7 @@
+ 
+ #include "kernel/film/light_passes.h"
+ 
++#include "kernel/integrator/shadow_catcher.h"
+ #include "kernel/light/light.h"
+ #include "kernel/light/sample.h"
+ 
+@@ -44,6 +45,14 @@
+     return;
+   }
+ #endif
++#ifdef __SHADOW_CATCHER__
++  if (ls.lamp != LAMP_NONE &&
++      kernel_shadow_catcher_light_excluded(
++          kernel_data_fetch(lights, ls.lamp).shader_id, path_flag, INTEGRATOR_STATE(state, path, bounce)))
++  {
++    return;
++  }
++#endif
+ 
+   /* Evaluate light shader. */
+   /* TODO: does aliasing like this break automatic SoA in CUDA? */
+--- a/src/kernel/integrator/shade_surface.h
++++ b/src/kernel/integrator/shade_surface.h
+@@ -136,6 +136,22 @@
+   return true;
+ }
+ 
++/* Karma's background holdout (a shadow catcher with Object::is_background_holdout) stands for the live-action plate.
++ * A camera ray sees it as Cycles' shadow catcher. An indirect ray sees the plate, i.e. the surface's diffuse albedo as
++ * it is, plus the light of the lights that illuminate holdouts (Light::is_shadow_catcher off, Karma's Illuminate
++ * Background Holdout), and the path ends there: the plate already holds the light of the scene it was shot in. */
++ccl_device_forceinline bool surface_is_indirect_background_holdout(const ccl_private ShaderData *sd,
++                                                                   const uint32_t path_flag)
++{
++#ifdef __SHADOW_CATCHER__
++  return (sd->object_flag & SD_OBJECT_BACKGROUND_HOLDOUT) && !(path_flag & PATH_RAY_CAMERA);
++#else
++  (void)sd;
++  (void)path_flag;
++  return false;
++#endif
++}
++
+ ccl_device_forceinline void integrate_surface_emission(KernelGlobals kg,
+                                                        IntegratorState state,
+                                                        const ccl_private ShaderData *sd,
+@@ -319,6 +335,8 @@
+   if (!(kernel_data.integrator.use_direct_light && (sd->flag & SD_BSDF_HAS_EVAL))) {
+     return;
+   }
++  /* A background holdout seen by an indirect ray takes the lights that illuminate holdouts only, and its path ends here. */
++  const bool background_holdout = surface_is_indirect_background_holdout(sd, INTEGRATOR_STATE(state, path, flag));
+ 
+   /* Sample position on a light. */
+   LightSample ls ccl_optional_struct_init;
+@@ -344,6 +362,19 @@
+ 
+   kernel_assert(ls.pdf != 0.0f);
+ 
++  /* the light's own flags (a background sample carries the world shader's) */
++  const int light_shader = ls.lamp != LAMP_NONE ? kernel_data_fetch(lights, ls.lamp).shader_id : 0;
++  if (background_holdout && !(light_shader & SHADER_EXCLUDE_SHADOW_CATCHER)) {
++    return;
++  }
++#ifdef __SHADOW_CATCHER__
++  if (kernel_shadow_catcher_light_excluded(
++          light_shader, INTEGRATOR_STATE(state, path, flag), INTEGRATOR_STATE(state, path, bounce)))
++  {
++    return;
++  }
++#endif
++
+   const bool is_transmission = dot(ls.D, sd->N) < 0.0f;
+ 
+   if (ls.prim != PRIM_NONE && ls.prim == sd->prim && ls.object == sd->object) {
+@@ -403,7 +434,8 @@
+ 
+     /* Evaluate BSDF. */
+     const float bsdf_pdf = surface_shader_bsdf_eval(kg, state, sd, ls.D, &bsdf_eval, ls.shader);
+-    const float mis_weight = light_sample_mis_weight_nee(kg, ls.pdf, bsdf_pdf);
++    /* no BSDF sample follows on a background holdout: the light sample counts whole */
++    const float mis_weight = background_holdout ? 1.0f : light_sample_mis_weight_nee(kg, ls.pdf, bsdf_pdf);
+     bsdf_eval_mul(&bsdf_eval, light_eval / ls.pdf * mis_weight);
+ 
+     /* Path termination. */
+@@ -835,6 +867,22 @@
+     PROFILING_EVENT(PROFILING_SHADE_SURFACE_DIRECT_LIGHT);
+     integrate_surface_direct_light<node_feature_mask>(kg, state, &sd, &rng_state);
+ 
++    if (surface_is_indirect_background_holdout(&sd, path_flag)) {
++      /* The plate: the diffuse albedo as emission (the lights that illuminate holdouts came above). A constant world
++       * that illuminates holdouts is not sampled as a light: its radiance lights the albedo whole, unoccluded. */
++      const Spectrum albedo = surface_shader_diffuse(kg, &sd);
++      Spectrum plate = albedo;
++      Spectrum world = zero_spectrum();
++      const int world_shader = kernel_data.background.surface_shader;
++      if ((world_shader & SHADER_EXCLUDE_SHADOW_CATCHER) && !kernel_data.background.use_mis &&
++          surface_shader_constant_emission(kg, world_shader, &world))
++      {
++        plate += albedo * world;
++      }
++      film_write_surface_emission(kg, state, plate, 1.0f, render_buffer, object_lightgroup(kg, sd.object));
++      return LABEL_NONE;
++    }
++
+ #if defined(__AO__)
+     /* Ambient occlusion pass. */
+     if (kernel_data.kernel_features & KERNEL_FEATURE_AO) {
+--- a/src/kernel/integrator/shadow_catcher.h
++++ b/src/kernel/integrator/shadow_catcher.h
+@@ -82,6 +82,17 @@
+   return path_flag & PATH_RAY_SHADOW_CATCHER_PASS;
+ }
+ 
++/* A light that illuminates holdouts (Light::is_shadow_catcher off, Karma's Illuminate Background Holdout) is no part of
++ * the catcher's shadow: it is left out of the light the shaded path takes at the catcher (bounce 0) and on the ray that
++ * leaves it (bounce 1), as the path that sees the catcher alone leaves it out everywhere. */
++ccl_device_forceinline bool kernel_shadow_catcher_light_excluded(const int light_shader,
++                                                                 const uint32_t path_flag,
++                                                                 const int bounce)
++{
++  return (light_shader & SHADER_EXCLUDE_SHADOW_CATCHER) && kernel_shadow_catcher_is_shaded_path(path_flag) &&
++         bounce <= 1;
++}
++
+ #endif /* __SHADOW_CATCHER__ */
+ 
+ CCL_NAMESPACE_END
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -1147,6 +1147,8 @@
+   SD_OBJECT_CULL_FRONTFACE = (1 << 17),
+   /* the object's emission is not sampled as a light (Object::is_light_source off) */
+   SD_OBJECT_NOT_LIGHT_SOURCE = (1 << 18),
++  /* a shadow catcher that indirect rays see as Karma's background holdout (Object::is_background_holdout) */
++  SD_OBJECT_BACKGROUND_HOLDOUT = (1 << 19),
+ 
+   /* object is using caustics */
+   SD_OBJECT_CAUSTICS = (SD_OBJECT_CAUSTICS_CASTER | SD_OBJECT_CAUSTICS_RECEIVER),
+@@ -1156,7 +1158,8 @@
+                      SD_OBJECT_INTERSECTS_VOLUME | SD_OBJECT_SHADOW_CATCHER |
+                      SD_OBJECT_HAS_VOLUME_ATTRIBUTES | SD_OBJECT_CAUSTICS |
+                      SD_OBJECT_HAS_VOLUME_MOTION | SD_OBJECT_CULL_BACKFACE |
+-                     SD_OBJECT_CULL_FRONTFACE | SD_OBJECT_NOT_LIGHT_SOURCE)
++                     SD_OBJECT_CULL_FRONTFACE | SD_OBJECT_NOT_LIGHT_SOURCE |
++                     SD_OBJECT_BACKGROUND_HOLDOUT)
+ };
+ 
+ struct ccl_align(16) ShaderData
+--- a/src/scene/background.cpp
++++ b/src/scene/background.cpp
+@@ -70,6 +70,13 @@
+   kbackground->transparent = transparent;
+   kbackground->portal_block = portal_block;
+   kbackground->surface_shader = scene->shader_manager->get_shader_id(bg_shader);
++  /* The world light (a background light) that is no part of the shadow catcher: the kernel finds it here, also when
++   * the background is not sampled as a light. */
++  for (const Light *light : scene->lights) {
++    if (light->get_light_type() == LIGHT_BACKGROUND && !light->get_is_shadow_catcher()) {
++      kbackground->surface_shader |= SHADER_EXCLUDE_SHADOW_CATCHER;
++    }
++  }
+ 
+   if (transparent && transparent_glass) {
+     /* Square twice, once for principled BSDF convention, and once for
+--- a/src/scene/object.cpp
++++ b/src/scene/object.cpp
+@@ -97,6 +97,7 @@
+   SOCKET_BOOLEAN(is_shadow_catcher, "Shadow Catcher", false);
+   SOCKET_INT(face_culling, "Face Culling", 0);
+   SOCKET_BOOLEAN(is_light_source, "Light Source", true);
++  SOCKET_BOOLEAN(is_background_holdout, "Background Holdout", false);
+ 
+   SOCKET_BOOLEAN(is_caustics_caster, "Cast Shadow Caustics", false);
+   SOCKET_BOOLEAN(is_caustics_receiver, "Receive Shadow Caustics", false);
+@@ -634,6 +635,9 @@
+   if (!ob->is_light_source) {
+     flag |= SD_OBJECT_NOT_LIGHT_SOURCE;
+   }
++  if (ob->is_shadow_catcher && ob->is_background_holdout) {
++    flag |= SD_OBJECT_BACKGROUND_HOLDOUT;
++  }
+   state->object_flag[ob->index] = flag;
+   state->object_volume_step[ob->index] = FLT_MAX;
+ 
+--- a/src/scene/object.h
++++ b/src/scene/object.h
+@@ -58,6 +58,7 @@
+   NODE_SOCKET_API(bool, is_shadow_catcher)
+   NODE_SOCKET_API(int, face_culling)
+   NODE_SOCKET_API(bool, is_light_source)
++  NODE_SOCKET_API(bool, is_background_holdout)
+   NODE_SOCKET_API(float, shadow_terminator_shading_offset)
+   NODE_SOCKET_API(float, shadow_terminator_geometry_offset)
+ 

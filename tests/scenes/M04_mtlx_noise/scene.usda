@@ -1,0 +1,587 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Noise nodes (noise2d/3d float and colour, fractal2d/3d, cellnoise2d/3d, worleynoise2d/3d) shown over a quad
+# (texcoord or object position times 8, or 4 for the cell patterns). Cycles has its own noise functions, so the
+# patterns differ from MaterialX's: the check asserts the value range, mean, spread, constancy inside cells
+# and F1 <= F2 statistics instead of pixels.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 80
+        float verticalAperture = 60
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "noise2d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/noise2d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/noise2d/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Materials/noise2d/uv.outputs:out>
+                float inputs:in2 = 8.0
+                float2 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_noise2d_float"
+                float2 inputs:texcoord.connect = </World/Materials/noise2d/s.outputs:out>
+                float inputs:amplitude = 0.5
+                float inputs:pivot = 0.5
+                float outputs:out
+            }
+        }
+        def Material "noise3d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/noise3d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/noise3d/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "p"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </World/Materials/noise3d/p.outputs:out>
+                float inputs:in2 = 8.0
+                float3 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_noise3d_float"
+                float3 inputs:position.connect = </World/Materials/noise3d/s.outputs:out>
+                float inputs:amplitude = 0.5
+                float inputs:pivot = 0.5
+                float outputs:out
+            }
+        }
+        def Material "noise3d_color"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/noise3d_color/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/noise3d_color/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "p"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </World/Materials/noise3d_color/p.outputs:out>
+                float inputs:in2 = 8.0
+                float3 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_noise3d_color3"
+                float3 inputs:position.connect = </World/Materials/noise3d_color/s.outputs:out>
+                float inputs:amplitude = 0.5
+                float inputs:pivot = 0.5
+                color3f outputs:out
+            }
+        }
+        def Material "fractal3d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/fractal3d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/fractal3d/f.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "p"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </World/Materials/fractal3d/p.outputs:out>
+                float inputs:in2 = 8.0
+                float3 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_fractal3d_float"
+                float3 inputs:position.connect = </World/Materials/fractal3d/s.outputs:out>
+                float inputs:amplitude = 0.5
+                int inputs:octaves = 4
+                float outputs:out
+            }
+            def Shader "f"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Materials/fractal3d/op.outputs:out>
+                float inputs:in2 = 0.5
+                float outputs:out
+            }
+        }
+        def Material "fractal2d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/fractal2d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/fractal2d/f.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Materials/fractal2d/uv.outputs:out>
+                float inputs:in2 = 8.0
+                float2 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_fractal2d_float"
+                float2 inputs:texcoord.connect = </World/Materials/fractal2d/s.outputs:out>
+                float inputs:amplitude = 0.5
+                int inputs:octaves = 3
+                float outputs:out
+            }
+            def Shader "f"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Materials/fractal2d/op.outputs:out>
+                float inputs:in2 = 0.5
+                float outputs:out
+            }
+        }
+        def Material "cellnoise2d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/cellnoise2d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/cellnoise2d/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Materials/cellnoise2d/uv.outputs:out>
+                float inputs:in2 = 4.0
+                float2 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_cellnoise2d_float"
+                float2 inputs:texcoord.connect = </World/Materials/cellnoise2d/s.outputs:out>
+                float outputs:out
+            }
+        }
+        def Material "cellnoise3d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/cellnoise3d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/cellnoise3d/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "p"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </World/Materials/cellnoise3d/p.outputs:out>
+                float inputs:in2 = 4.0
+                float3 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_cellnoise3d_float"
+                float3 inputs:position.connect = </World/Materials/cellnoise3d/s.outputs:out>
+                float outputs:out
+            }
+        }
+        def Material "worleynoise2d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/worleynoise2d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/worleynoise2d/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Materials/worleynoise2d/uv.outputs:out>
+                float inputs:in2 = 4.0
+                float2 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_worleynoise2d_float"
+                float2 inputs:texcoord.connect = </World/Materials/worleynoise2d/s.outputs:out>
+                float inputs:jitter = 1.0
+                float outputs:out
+            }
+        }
+        def Material "worleynoise3d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/worleynoise3d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/worleynoise3d/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "p"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </World/Materials/worleynoise3d/p.outputs:out>
+                float inputs:in2 = 4.0
+                float3 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_worleynoise3d_float"
+                float3 inputs:position.connect = </World/Materials/worleynoise3d/s.outputs:out>
+                float inputs:jitter = 1.0
+                float outputs:out
+            }
+        }
+        def Material "worleynoise2d_f2"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/worleynoise2d_f2/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/worleynoise2d_f2/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Materials/worleynoise2d_f2/uv.outputs:out>
+                float inputs:in2 = 4.0
+                float2 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_worleynoise2d_vector2"
+                float2 inputs:texcoord.connect = </World/Materials/worleynoise2d_f2/s.outputs:out>
+                float inputs:jitter = 1.0
+                float2 outputs:out
+            }
+        }
+        def Material "worley_nojitter"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/worley_nojitter/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/worley_nojitter/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Materials/worley_nojitter/uv.outputs:out>
+                float inputs:in2 = 4.0
+                float2 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_worleynoise2d_float"
+                float2 inputs:texcoord.connect = </World/Materials/worley_nojitter/s.outputs:out>
+                float inputs:jitter = 0.0
+                float outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_noise2d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/noise2d>
+        double3 xformOp:translate = (-3, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_noise3d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/noise3d>
+        double3 xformOp:translate = (-1, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_noise3d_color" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/noise3d_color>
+        double3 xformOp:translate = (1, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_fractal3d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/fractal3d>
+        double3 xformOp:translate = (3, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_fractal2d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/fractal2d>
+        double3 xformOp:translate = (-3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_cellnoise2d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/cellnoise2d>
+        double3 xformOp:translate = (-1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_cellnoise3d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/cellnoise3d>
+        double3 xformOp:translate = (1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_worleynoise2d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/worleynoise2d>
+        double3 xformOp:translate = (3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_worleynoise3d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/worleynoise3d>
+        double3 xformOp:translate = (-3, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_worleynoise2d_f2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/worleynoise2d_f2>
+        double3 xformOp:translate = (-1, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_worley_nojitter" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/worley_nojitter>
+        double3 xformOp:translate = (1, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (128, 96)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_mtlx_noise.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

@@ -1,0 +1,185 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Displacement from a texture: three planes seen almost edge-on (the camera looks 10 degrees down). The texture
+# is a plateau (1 for the middle half of u, 0 outside), the displacement scale 0.5 along the normal (+Y). Left:
+# true displacement (the default of Karma and the delegate): the middle of the band rises by 0.5 cos 10 =
+# (shared material: the plane in the middle uses the SAME material as the left one, only its displacement_method differs)
+# 0.49 units (7.9 px). Middle: displacement as bump (Karma `truedisplace` 0, Cycles `displacement_method`
+# "bump"): the silhouette stays flat. Right: true displacement with dicing quality 4 (finer). The plane has four
+# corners only: the plateau needs dicing.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 40
+        float focalLength = 50
+        double3 xformOp:translate = (0, 3.4730, 19.696)
+        float xformOp:rotateX = -10
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "true"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/true/ss.outputs:out>
+            token outputs:mtlx:displacement.connect = </World/Materials/true/disp.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.8, 0.8, 0.8)
+                token outputs:out
+            }
+            def Shader "disp"
+            {
+                uniform token info:id = "ND_displacement_float"
+                float inputs:displacement.connect = </World/Materials/true/tex.outputs:out>
+                float inputs:scale = 0.5
+                token outputs:out
+            }
+            def Shader "tex"
+            {
+                uniform token info:id = "ND_image_float"
+                asset inputs:file = @./plateau.png@
+                string inputs:uaddressmode = "clamp"
+                float outputs:out
+            }
+        }
+        def Material "bump"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/bump/ss.outputs:out>
+            token outputs:mtlx:displacement.connect = </World/Materials/bump/disp.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.8, 0.8, 0.8)
+                token outputs:out
+            }
+            def Shader "disp"
+            {
+                uniform token info:id = "ND_displacement_float"
+                float inputs:displacement.connect = </World/Materials/bump/tex.outputs:out>
+                float inputs:scale = 0.5
+                token outputs:out
+            }
+            def Shader "tex"
+            {
+                uniform token info:id = "ND_image_float"
+                asset inputs:file = @./plateau.png@
+                string inputs:uaddressmode = "clamp"
+                float outputs:out
+            }
+        }
+        def Material "fine"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/fine/ss.outputs:out>
+            token outputs:mtlx:displacement.connect = </World/Materials/fine/disp.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.8, 0.8, 0.8)
+                token outputs:out
+            }
+            def Shader "disp"
+            {
+                uniform token info:id = "ND_displacement_float"
+                float inputs:displacement.connect = </World/Materials/fine/tex.outputs:out>
+                float inputs:scale = 0.5
+                token outputs:out
+            }
+            def Shader "tex"
+            {
+                uniform token info:id = "ND_image_float"
+                asset inputs:file = @./plateau.png@
+                string inputs:uaddressmode = "clamp"
+                float outputs:out
+            }
+        }
+    }
+
+    def Mesh "p_true" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-2, 0, 1), (2, 0, 1), (2, 0, -1), (-2, 0, -1)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/true>
+        double3 xformOp:translate = (-4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "p_bump" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-2, 0, 1), (2, 0, 1), (2, 0, -1), (-2, 0, -1)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        int primvars:karma:object:truedisplace = 0
+        string primvars:cycles:object:displacement_method = "bump"
+        rel material:binding = </World/Materials/true>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "p_fine" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-2, 0, 1), (2, 0, 1), (2, 0, -1), (-2, 0, -1)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        float primvars:karma:object:dicingquality = 4
+        rel material:binding = </World/Materials/fine>
+        double3 xformOp:translate = (4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 64)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_displacement_shared.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

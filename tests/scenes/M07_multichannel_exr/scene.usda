@@ -1,0 +1,161 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 80
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Materials"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/Materials/grey/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "left" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-4, -4, 0), (0, -4, 0), (0, 4, 0), (-4, 4, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/grey>
+    }
+    def Mesh "right" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, -4, -1), (4, -4, -3), (4, 4, -3), (0, 4, -1)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/grey>
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (32, 32)
+        rel products = </Render/product>
+        int cycles:samples = 16
+        bool cycles:adaptive_sampling = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M07_multichannel_exr.exr"
+        rel orderedVars = [</Render/C>, </Render/depth>, </Render/P>, </Render/N>, </Render/UV>, </Render/primid>, </Render/samples>, </Render/albedo>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4h"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "depth" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "depth"
+        uniform string sourceName = "ray:hitPz"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "P" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "point3f"
+        custom token driver:parameters:aov:format = "point3f"
+        custom string driver:parameters:aov:name = "P"
+        uniform string sourceName = "ray:hitP"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "N" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "normal3f"
+        custom token driver:parameters:aov:format = "normal3h"
+        custom string driver:parameters:aov:name = "N"
+        uniform string sourceName = "ray:hitN"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "UV" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float3"
+        custom token driver:parameters:aov:format = "half3"
+        custom string driver:parameters:aov:name = "UV"
+        uniform string sourceName = "ray:hituv"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "primid" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "int"
+        custom token driver:parameters:aov:format = "int"
+        custom string driver:parameters:aov:name = "primid"
+        uniform string sourceName = "ray:hdprim"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "samples" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "int"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "samples"
+        uniform string sourceName = "ray:pixelsamples"
+        uniform token sourceType = "intrinsic"
+    }
+    def RenderVar "albedo" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "albedo"
+        uniform string sourceName = "CDA"
+        uniform token sourceType = "lpe"
+        custom string driver:parameters:aov:husk:channel_prefix = "alb"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+}

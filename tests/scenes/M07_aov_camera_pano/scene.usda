@@ -1,0 +1,185 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Karma's camera-derived AOVs (P_camera, hitdist, rayorigin, raydirection) through a fisheye lens (Karma's polar_equidistant lens shader, see
+# M06_fisheye_pano): the ray of a panoramic camera starts at the eye, so the direction is the one from the eye to the hit
+def Xform "World"
+{
+    # Karma lens 'polar_equidistant' (r = f theta, 180 degrees across the width): spheres at 0, 30 (45 deg round), 45 (right), 45 (up), 80 (left), 60 (down) degrees off the axis
+    def Camera "cam" (
+        prepend apiSchemas = ["MaterialBindingAPI", "KarmaCameraAPI"]
+    )
+    {
+        float2 clippingRange = (0.1, 1000)
+        float focalLength = 6.67
+        float horizontalAperture = 20.955
+        float verticalAperture = 20.9550
+        bool karma:camera:use_lensshader = 1
+        rel material:binding = </World/lens>
+        float3 xformOp:rotateXYZ = (0, 20, 0)
+        double3 xformOp:translate = (0.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Sphere "axis" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        double radius = 0.3
+        double3 xformOp:translate = (0.0000, 0.0000, -10.0000)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Sphere "diag30" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        double radius = 0.3
+        double3 xformOp:translate = (3.5355, 3.5355, -8.6603)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Sphere "right45" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        double radius = 0.3
+        double3 xformOp:translate = (7.0711, 0.0000, -7.0711)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Sphere "up45" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        double radius = 0.3
+        double3 xformOp:translate = (0.0000, 7.0711, -7.0711)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Sphere "left80" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        double radius = 0.3
+        double3 xformOp:translate = (-9.8481, 0.0000, -1.7365)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Sphere "down60" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        double radius = 0.3
+        double3 xformOp:translate = (-0.0000, -8.6603, -5.0000)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Material "lens"
+    {
+        token outputs:kma:surface.connect = </World/lens/shader.outputs:surface>
+        def Shader "shader"
+        {
+            uniform token info:id = "kma_physicallens"
+            string inputs:lens_projection = "polar_equidistant"
+            token outputs:surface
+        }
+    }
+
+    # An explicit material: Karma shades geometry without one at about half the brightness Cycles does
+    def Material "grey"
+    {
+        token outputs:surface.connect = </World/grey/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (256, 256)
+        rel products = </Render/product>
+        int karma:global:randomseed = 1
+        int cycles:samples = 64
+        bool cycles:adaptive_sampling = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M07_aov_camera_pano.exr"
+        rel orderedVars = [</Render/C>, </Render/P>, </Render/P_camera>, </Render/hitdist>, </Render/rayorigin>, </Render/raydirection>]
+    }
+    def RenderVar "C" (prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"])
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4h"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "P" (prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"])
+    {
+        uniform token dataType = "point3f"
+        custom token driver:parameters:aov:format = "point3f"
+        custom string driver:parameters:aov:name = "P"
+        uniform string sourceName = "ray:hitP"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "P_camera" (prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"])
+    {
+        uniform token dataType = "point3f"
+        custom token driver:parameters:aov:format = "point3f"
+        custom string driver:parameters:aov:name = "P_camera"
+        uniform string sourceName = "ray:hitP_camera"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "hitdist" (prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"])
+    {
+        uniform token dataType = "float"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "hitdist"
+        uniform string sourceName = "ray:hitdist"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "rayorigin" (prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"])
+    {
+        uniform token dataType = "point3f"
+        custom token driver:parameters:aov:format = "point3f"
+        custom string driver:parameters:aov:name = "rayorigin"
+        uniform string sourceName = "ray:origin"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "raydirection" (prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"])
+    {
+        uniform token dataType = "vector3f"
+        custom token driver:parameters:aov:format = "vector3f"
+        custom string driver:parameters:aov:name = "raydirection"
+        uniform string sourceName = "ray:direction"
+        uniform token sourceType = "raw"
+    }
+}

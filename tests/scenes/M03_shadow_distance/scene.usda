@@ -1,0 +1,112 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# UsdLux shadow:distance: occluders farther than this from the lit point cast no shadow.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 160
+        float verticalAperture = 160
+        float focalLength = 50
+        double3 xformOp:translate = (0, 20, 0)
+        float3 xformOp:rotateXYZ = (-90, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Material "grey"
+    {
+        token outputs:surface.connect = </World/grey/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+
+    def Mesh "floor" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-40, 0, 40), (40, 0, 40), (40, 0, -40), (-40, 0, -40)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/grey>
+    }
+
+    # One 1 above the floor, one 4 above it. The sun is 45 degrees off vertical, so their shadows fall beside them and
+    # shadow rays reach them after 1.41 and 5.66.
+    def Mesh "near" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-6, 1, 2), (-4, 1, 2), (-4, 1, -2), (-6, 1, -2)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/grey>
+    }
+
+    def Mesh "far" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, 4, 2), (1, 4, 2), (1, 4, -2), (-1, 4, -2)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/grey>
+    }
+
+    def DistantLight "light" (
+        prepend apiSchemas = ["ShadowAPI"]
+    )
+    {
+        float inputs:angle = 0.5
+        float inputs:intensity = 50000
+        float inputs:shadow:distance = 3
+        float3 xformOp:rotateXYZ = (-90, 0, 45)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int karma:global:pathtracedsamples = 64
+        int karma:global:samplesperpixel = 64
+        int cycles:samples = 64
+        int2 resolution = (64, 64)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M03_shadow_distance.exr"
+        rel orderedVars = [</Render/C>]
+    }
+
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+
+}

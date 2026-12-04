@@ -1,0 +1,50 @@
+#type: node
+#context: vop
+#internal: cycles_hair_info
+
+= Cycles Curves Info =
+
+"""Information about the strand being shaded."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:hair_info`.
+
+For curves: whether it is a strand, where along it the point is, its thickness and tangent normal.
+
+@parameters
+
+@outputs
+
+Is Strand:
+    #id: is_strand
+
+    1 on curves. (float)
+
+Intercept:
+    #id: intercept
+
+    Position along the strand, 0 at the root and 1 at the tip. (float)
+
+Length:
+    #id: size
+
+    Thickness of the strand. (float)
+
+Thickness:
+    #id: thickness
+
+    Thickness at the point. (float)
+
+Tangent Normal:
+    #id: tangent_normal
+
+    Normal across the strand. (normal)
+
+Random:
+    #id: index
+
+    Index of the strand. (float)
+
+@related
+
+* [Cycles Principled Hair BSDF|Node:vop/cycles_principled_hair_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

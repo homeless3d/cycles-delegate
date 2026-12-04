@@ -1,0 +1,143 @@
+#type: node
+#context: vop
+#internal: cycles_voronoi_texture
+
+= Cycles Voronoi Texture =
+
+"""Cellular noise: distance to random points, cell colors and positions."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:voronoi_texture`.
+
+:fig: [Image:/images/cycles/voronoi_texture.jpg]
+    """Voronoi Texture. Nodes: Cycles Voronoi Texture: `dimensions` "3D", `feature` "f1", `metric` "euclidean", `scale` 8, `randomness` 1; Cycles Principled BSDF: `base_color` from Cycles Voronoi Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Scatters a random point in each cell of a grid and measures distances to them. __Feature__ chooses what is measured; the outputs give distance, cell color, point position and radius. Not wired, the __Vector__ input is the mesh's __Generated__ coordinate (0 to 1 across the bounding box, plain and subdivided meshes).
+
+:fig: [Image:/images/cycles/voronoi_edge.jpg]
+    """Voronoi Texture: Distance To Edge. Nodes: Cycles Voronoi Texture: `dimensions` "3D", `feature` "distance_to_edge", `scale` 8, `randomness` 1; Cycles Principled BSDF: `base_color` from Cycles Voronoi Texture `distance`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+@parameters
+
+Dimensions:
+    #id: dimensions
+
+    `1D` to `4D`.
+
+    Type: menu. Default: `3D`. Values: `1D`, `2D`, `3D`, `4D`.
+
+Distance Metric:
+    #id: metric
+
+    Distance function: `euclidean`, `manhattan`, `chebychev`, `minkowski`.
+
+    Type: menu. Default: `euclidean`. Values: `euclidean`, `manhattan`, `chebychev`, `minkowski`.
+
+Feature:
+    #id: feature
+
+    What to measure: `f1` (nearest point), `f2` (second nearest), `smooth_f1`, `distance_to_edge`, `n_sphere_radius`.
+
+    Type: menu. Default: `f1`. Values: `f1`, `f2`, `smooth_f1`, `distance_to_edge`, `n_sphere_radius`.
+
+Normalize:
+    #id: use_normalize
+
+    Normalizes the distance to 0..1 for `f1`, `f2`, `smooth_f1`.
+
+    Type: toggle. Default: off.
+
+W:
+    #id: w
+
+    4th coordinate (`4D`).
+
+    Type: float. Default: `0`. Can be wired.
+
+Scale:
+    #id: scale
+
+    Cells per unit.
+
+    Type: float. Default: `5`. Can be wired.
+
+Detail:
+    #id: detail
+
+    Octaves of the fractal (needs __Roughness__).
+
+    Type: float. Default: `0`. Can be wired.
+
+Roughness:
+    #id: roughness
+
+    Contribution of higher octaves.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Lacunarity:
+    #id: lacunarity
+
+    Frequency factor between octaves.
+
+    Type: float. Default: `2`. Can be wired.
+
+Smoothness:
+    #id: smoothness
+
+    Smoothing of `smooth_f1` cells.
+
+    Type: float. Default: `5`. Can be wired.
+
+Exponent:
+    #id: exponent
+
+    Exponent of the `minkowski` metric.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Randomness:
+    #id: randomness
+
+    How much the points move inside their cells: 0 is a regular grid, 1 random.
+
+    Type: float. Default: `1`. Can be wired.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Distance:
+    #id: distance
+
+    The distance to the feature. (float)
+
+Color:
+    #id: color
+
+    A random color per cell. (color)
+
+Position:
+    #id: position
+
+    The position of the nearest point. (point)
+
+W:
+    #id: w
+
+    The `w` of the nearest point (`4D`). (float)
+
+Radius:
+    #id: radius
+
+    The radius of the `n_sphere_radius` feature. (float)
+
+@related
+
+* [Cycles Noise Texture|Node:vop/cycles_noise_texture]
+* [Cycles Checker Texture|Node:vop/cycles_checker_texture]
+* [Cycles native nodes|/cycles/native_nodes]

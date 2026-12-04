@@ -1,0 +1,48 @@
+#type: node
+#context: vop
+#internal: cycles_light_falloff
+
+= Cycles Light Falloff =
+
+"""Changes how the light of a light shader falls off with distance."""
+
+Tab menu: __Cycles / Color__. USD shader id: `cycles:light_falloff`.
+
+Gives the quadratic, linear and constant falloff of a light's intensity, to rework it with __Smooth__.
+
+@parameters
+
+Strength:
+    #id: strength
+
+    Light strength in.
+
+    Type: float. Default: `100`. Can be wired.
+
+Smooth:
+    #id: smooth
+
+    Smooths the falloff close to the light.
+
+    Type: float. Default: `0`. Can be wired.
+
+@outputs
+
+Quadratic:
+    #id: quadratic
+
+    Inverse-square falloff (physical). (float)
+
+Linear:
+    #id: linear
+
+    Linear falloff. (float)
+
+Constant:
+    #id: constant
+
+    No falloff. (float)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

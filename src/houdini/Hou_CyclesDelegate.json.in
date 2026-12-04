@@ -1,0 +1,6 @@
+{
+    "env": [
+        { "HOU_CYCLES_DELEGATE_VERSION": "@PROJECT_VERSION@" },
+        { "HOUDINI_PATH": "@CMAKE_INSTALL_PREFIX@/houdini;&" }
+    ]
+}

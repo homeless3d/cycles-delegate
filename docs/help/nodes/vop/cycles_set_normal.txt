@@ -1,0 +1,31 @@
+#type: node
+#context: vop
+#internal: cycles_set_normal
+
+= Cycles Set Normal =
+
+"""Replaces the shading normal by a vector."""
+
+Tab menu: __Cycles / Vector__. USD shader id: `cycles:set_normal`.
+
+Outputs a normal made from __Direction__, to override the normal of the shaders it is wired to.
+
+@parameters
+
+Direction:
+    #id: direction
+
+    The new normal.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+Normal:
+    #id: normal
+
+    The normal. (normal)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

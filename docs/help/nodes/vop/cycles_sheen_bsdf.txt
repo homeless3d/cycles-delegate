@@ -1,0 +1,57 @@
+#type: node
+#context: vop
+#internal: cycles_sheen_bsdf
+
+= Cycles Sheen BSDF =
+
+"""The soft rim of light of cloth and dust."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:sheen_bsdf`.
+
+:fig: [Image:/images/cycles/sheen_bsdf.jpg]
+    """Sheen BSDF. Parameters: `color` (0.8, 0.5, 0.9), `roughness` 0.4, `distribution` "microfiber"."""
+
+A grazing-angle layer of light that fabrics show where fibres stick out. Add it over a diffuse with an [Add Shader|Node:vop/cycles_add_closure], or use the Principled BSDF's sheen.
+
+@parameters
+
+Color:
+    #id: color
+
+    Color of the sheen.
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Roughness:
+    #id: roughness
+
+    Roughness of the sheen: low is a tight rim, high a broad one.
+
+    Type: float. Default: `1`. Can be wired.
+
+Distribution:
+    #id: distribution
+
+    `microfiber` is the newer model (soft, cloth-like), `ashikhmin` the older Ashikhmin velvet.
+
+    Type: menu. Default: `microfiber`. Values: `microfiber`, `ashikhmin`.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Principled BSDF|Node:vop/cycles_principled_bsdf]
+* [Cycles Diffuse BSDF|Node:vop/cycles_diffuse_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

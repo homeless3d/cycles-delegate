@@ -1,0 +1,14 @@
+OpenShadingLanguage 1.00
+# Compiled by oslc 1.13.12.0
+# options: -q -I<repo>/third_party/osl-1.13.12-hfs21/share/OSL/shaders -o compiled.oso
+surface compiled
+param	color	tint	1 0 1		%read{1,1} %write{2147483647,-1}
+global	closure color	Ci	%read{2147483647,-1} %write{1,1}
+temp	closure color	$tmp1	%read{1,1} %write{0,0}
+const	string	$const1	"emission"		%read{0,0} %write{2147483647,-1}
+code ___main___
+# compiled.osl:3
+#     Ci = tint * emission();
+	closure		$tmp1 $const1 	%filename{"compiled.osl"} %line{3} %argrw{"wr"}
+	mul		Ci $tmp1 tint 	%argrw{"wrr"}
+	end

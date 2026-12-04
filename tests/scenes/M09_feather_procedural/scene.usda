@@ -1,0 +1,92 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 1
+    metersPerUnit = 1
+    renderSettingsPrimPath = "/Render/settings"
+    startTimeCode = 1
+    subLayers = [
+        @./feather.usdc@
+    ]
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        float focalLength = 50
+        float horizontalAperture = 120
+        token projection = "orthographic"
+        float verticalAperture = 80
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+
+    def Xform "feather" (
+        kind = "group"
+    )
+    {
+        def BasisCurves "procedural" (
+            apiSchemas = ["HoudiniProceduralAPI:feather"]
+            customData = {
+                int[] HoudiniPrimEditorNodes = [26]
+                string icon = "LOP_houdinihairprocedural"
+            }
+        )
+        {
+            custom rel deformeranimprims:input_2 = </World/feather/deformer_anim/mesh_0>
+            custom rel deformerrestprims:input_1 = </World/feather/deformer_rest/mesh_0>
+            custom rel groomprims:input_0 = </World/feather/groom/curve_0>
+            uniform bool houdiniProcedural:feather:houdini:animated = 1
+            string houdiniProcedural:feather:houdini:procedural:args = "{'graph': 'opdef:/Lop/houdinifeatherprocedural?feather_deform_graph.geo', 'non_primvar_attrs': 'type wrap basis', 'inputs': ['groomprims:input_0', 'deformerrestprims:input_1', 'deformeranimprims:input_2'], 'overrides': {'treatdeformerassubd': 'define_and_setup_hair_deform_procedural:treatdeformerassubd', 'transfervel': 'define_and_setup_hair_deform_procedural:transfervel', 'vexsnippet': 'define_and_setup_hair_deform_procedural:vexsnippet', 'createcubiccurves': 'define_and_setup_hair_deform_procedural:createcubiccurves', 'primattribs': 'define_and_setup_hair_deform_procedural:primattribs', 'pointattribs': 'define_and_setup_hair_deform_procedural:pointattribs', 'barbattribsets': 'define_and_setup_hair_deform_procedural:barbattribsets'}}"
+            asset houdiniProcedural:feather:houdini:procedural:path = @invokegraph.py@
+            string primvars:define_and_setup_hair_deform_procedural:barbattribsets = "uv width"
+            int primvars:define_and_setup_hair_deform_procedural:createcubiccurves = 1
+            string primvars:define_and_setup_hair_deform_procedural:pointattribs = "width"
+            string primvars:define_and_setup_hair_deform_procedural:primattribs = "id"
+            int primvars:define_and_setup_hair_deform_procedural:transfervel = 1
+            int primvars:define_and_setup_hair_deform_procedural:treatdeformerassubd = 1
+            string primvars:define_and_setup_hair_deform_procedural:vexsnippet = ""
+            int primvars:karma:object:vblur = 1 (
+                customData = {
+                    int[] HoudiniPrimEditorNodes = [26]
+                }
+                interpolation = "constant"
+            )
+        }
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        bool cycles:adaptive_sampling = 0
+        int cycles:samples = 16
+        rel products = </Render/product>
+        int2 resolution = (192, 128)
+    }
+
+    def RenderProduct "product"
+    {
+        rel orderedVars = </Render/color>
+        token productName = "M09_feather_procedural.exr"
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        string driver:parameters:aov:husk:name = "color"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+    }
+}
+

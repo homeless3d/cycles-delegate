@@ -1,0 +1,37 @@
+#type: node
+#context: vop
+#internal: cycles_transparent_bsdf
+
+= Cycles Transparent BSDF =
+
+"""A surface that is not there: rays pass straight through, tinted by __Color__."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:transparent_bsdf`.
+
+:fig: [Image:/images/cycles/transparent_bsdf.jpg]
+    """Transparent BSDF. Parameters: `color` (0.7, 0.9, 1)."""
+
+Lets rays continue in a straight line, multiplied by __Color__. Use it in a [Mix Shader|Node:vop/cycles_mix_closure] to cut holes, or alone for a see-through tinted film. It does not bend the view as glass does.
+
+@parameters
+
+Color:
+    #id: color
+
+    Color the transmitted light is multiplied by.
+
+    Type: color. Default: `(1, 1, 1)`. Can be wired.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Holdout|Node:vop/cycles_holdout]
+* [Cycles Glass BSDF|Node:vop/cycles_glass_bsdf]
+* [Cycles Mix Shader|Node:vop/cycles_mix_closure]
+* [Cycles native nodes|/cycles/native_nodes]

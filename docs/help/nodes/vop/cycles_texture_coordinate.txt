@@ -1,0 +1,73 @@
+#type: node
+#context: vop
+#internal: cycles_texture_coordinate
+
+= Cycles Texture Coordinate =
+
+"""All the texture coordinates of the point."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:texture_coordinate`.
+
+:fig: [Image:/images/cycles/texture_coordinate.jpg]
+    """Texture Coordinate Generated shown through an Emission. Nodes: Cycles Texture Coordinate: ; Cycles Emission: `color` from Cycles Texture Coordinate `generated`, `strength` 1."""
+
+The coordinates textures can be driven by: __Generated__ (0 to 1 across the bounding box), the surface normal, the UV, the object, camera and window space, and the reflection vector.
+
+@parameters
+
+From Dupli:
+    #id: from_dupli
+
+    Uses the instancer's coordinate for instances.
+
+    Type: toggle. Default: off.
+
+Use Transform:
+    #id: use_transform
+
+    Transforms by the object's transform (object output).
+
+    Type: toggle. Default: off.
+
+@outputs
+
+Generated:
+    #id: generated
+
+    Generated coordinate, 0 to 1 across the bounding box. (point)
+
+Normal:
+    #id: normal
+
+    Normal in object space. (normal)
+
+UV:
+    #id: UV
+
+    The UV map. (point)
+
+Object:
+    #id: object
+
+    Position in object space. (point)
+
+Camera:
+    #id: camera
+
+    Position in camera space. (point)
+
+Window:
+    #id: window
+
+    Screen position, 0 to 1. (point)
+
+Reflection:
+    #id: reflection
+
+    Reflection vector. (normal)
+
+@related
+
+* [Cycles UV Map|Node:vop/cycles_uvmap]
+* [Cycles Mapping|Node:vop/cycles_mapping]
+* [Cycles native nodes|/cycles/native_nodes]

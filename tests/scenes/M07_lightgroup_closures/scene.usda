@@ -1,0 +1,235 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 80
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Materials"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/Materials/grey/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                float inputs:roughness = 1
+                float inputs:ior = 1.5
+                token outputs:surface
+            }
+        }
+        def Material "glow"
+        {
+            token outputs:surface.connect = </World/Materials/glow/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:emissiveColor = (1.0, 0.5, 0.25)
+                float inputs:metallic = 0
+                float inputs:roughness = 1
+                float inputs:ior = 1.5
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "floor" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-4, -4, 0), (4, -4, 0), (4, 4, 0), (-4, 4, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/grey>
+    }
+    def Mesh "glow" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0, -4, 1), (4, -4, 1), (4, 0, 1), (0, 0, 1)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/glow>
+        string primvars:karma:object:lpetag = "glow" (interpolation = "constant")
+    }
+    # Lit by the dome, it bounces light onto the floor: indirect light for a light group
+    def Mesh "wall" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, 0.5, 0), (-1, 4, 0), (-1, 4, 3), (-1, 0.5, 3)]
+        uniform token subdivisionScheme = "none"
+        bool doubleSided = 1
+        rel material:binding = </World/Materials/grey>
+    }
+    def DistantLight "key"
+    {
+        float inputs:intensity = 10000
+        string inputs:karma:light:lpetag = "key"
+    }
+    def DomeLight "fill"
+    {
+        float inputs:intensity = 0.5
+        string inputs:karma:light:lpetag = "fill"
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (32, 32)
+        rel products = </Render/product>
+        int cycles:samples = 256
+        int karma:global:pathtracedsamples = 256
+        int karma:global:samplesperpixel = 256
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M07_lightgroup_closures.exr"
+        rel orderedVars = [</Render/C>, </Render/diffuse>, </Render/diffuse_key>, </Render/diffuse_fill>, </Render/glossy>, </Render/glossy_key>, </Render/glossy_fill>, </Render/indirect>, </Render/indirect_key>, </Render/indirect_fill>, </Render/diffuse_glow>, </Render/combined_fill>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "diffuse" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "diffuse"
+        uniform string sourceName = "C<RD>L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "diffuse_key" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "diffuse_key"
+        uniform string sourceName = "C<RD><L.'key'>"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "diffuse_fill" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "diffuse_fill"
+        uniform string sourceName = "C<RD><L.'fill'>"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "glossy" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "glossy"
+        uniform string sourceName = "C<RG>L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "glossy_key" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "glossy_key"
+        uniform string sourceName = "C<RG><L.'key'>"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "glossy_fill" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "glossy_fill"
+        uniform string sourceName = "C<RG><L.'fill'>"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "indirect" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "indirect"
+        uniform string sourceName = "C<RD>.+L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "indirect_key" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "indirect_key"
+        uniform string sourceName = "C<RD>.+<L.'key'>"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "indirect_fill" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "indirect_fill"
+        uniform string sourceName = "C<RD>.+<L.'fill'>"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "diffuse_glow" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "diffuse_glow"
+        uniform string sourceName = "C<RD><L.'glow'>"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "combined_fill" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "combined_fill"
+        uniform string sourceName = "C.*<L.'fill'>"
+        uniform token sourceType = "lpe"
+    }
+}

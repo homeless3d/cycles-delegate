@@ -1,0 +1,126 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    framesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+# Velocity and acceleration blur as Karma 22 makes them (cycles:motion_blur_karma, on by default). Unit emissive prims in rows
+# (y = 4 .. -4), 20 px per unit, shutter of one frame centred on frame 2 (+-1/48 s at 24 fps). Velocities 48 u/s are 1 unit
+# per half shutter, accelerations 6912 u/s^2 add 1.5 units at both ends: x(t) = t + 1.5 t^2 for t in [-1, 1].
+#  y=4  points samples x -8 .. 8 at frames 1 and 3 (-4 .. 4 over the shutter) and velocities -48 u/s with vblur 1:
+#       Karma ignores the samples (x 1 .. -1)
+#  y=2  vblur 2, geosamples unauthored (2): Karma joins x(-1) = 0.5 and x(1) = 2.5 with a straight segment
+#  y=0  geosamples 3: 0.5 -> 0 -> 2.5;  y=-2  geosamples 5;  y=-4  a point (sphere), 2 samples
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 200
+        float verticalAperture = 100
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Material "emit"
+    {
+        token outputs:surface.connect = </World/emit/s.outputs:surface>
+        def Shader "s"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0, 0, 0)
+            color3f inputs:emissiveColor = (1, 1, 1)
+            float inputs:specular = 0
+            token outputs:surface
+        }
+    }
+    def Material "emitcd"
+    {
+        token outputs:surface.connect = </World/emitcd/s.outputs:surface>
+        def Shader "s"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0, 0, 0)
+            color3f inputs:emissiveColor.connect = </World/emitcd/cd.outputs:result>
+            float inputs:specular = 0
+            token outputs:surface
+        }
+        def Shader "cd"
+        {
+            uniform token info:id = "UsdPrimvarReader_float3"
+            string inputs:varname = "displayColor"
+            float3 outputs:result
+        }
+    }
+    def Mesh "samplesandvelocity" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/emit>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        uniform token subdivisionScheme = "none"
+        point3f[] points.timeSamples = { 1: [(-8.5, 3.5, 0), (-7.5, 3.5, 0), (-7.5, 4.5, 0), (-8.5, 4.5, 0)], 3: [(7.5, 3.5, 0), (8.5, 3.5, 0), (8.5, 4.5, 0), (7.5, 4.5, 0)] }
+        int primvars:karma:object:vblur = 1
+        vector3f[] velocities = [(-48, 0, 0), (-48, 0, 0), (-48, 0, 0), (-48, 0, 0)] (interpolation = "vertex")
+    }
+    def Mesh "accel2" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/emit>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(-0.5, 1.5, 0), (0.5, 1.5, 0), (0.5, 2.5, 0), (-0.5, 2.5, 0)]
+        int primvars:karma:object:vblur = 2
+        vector3f[] velocities = [(48, 0, 0), (48, 0, 0), (48, 0, 0), (48, 0, 0)] (interpolation = "vertex")
+        vector3f[] accelerations = [(6912, 0, 0), (6912, 0, 0), (6912, 0, 0), (6912, 0, 0)] (interpolation = "vertex")
+    }
+    def Mesh "accel3" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/emit>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        int primvars:karma:object:vblur = 2
+        int primvars:karma:object:geosamples = 3
+        vector3f[] velocities = [(48, 0, 0), (48, 0, 0), (48, 0, 0), (48, 0, 0)] (interpolation = "vertex")
+        vector3f[] accelerations = [(6912, 0, 0), (6912, 0, 0), (6912, 0, 0), (6912, 0, 0)] (interpolation = "vertex")
+    }
+    def Mesh "accel5" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/emit>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(-0.5, -2.5, 0), (0.5, -2.5, 0), (0.5, -1.5, 0), (-0.5, -1.5, 0)]
+        int primvars:karma:object:vblur = 2
+        int primvars:karma:object:geosamples = 5
+        vector3f[] velocities = [(48, 0, 0), (48, 0, 0), (48, 0, 0), (48, 0, 0)] (interpolation = "vertex")
+        vector3f[] accelerations = [(6912, 0, 0), (6912, 0, 0), (6912, 0, 0), (6912, 0, 0)] (interpolation = "vertex")
+    }
+    def Points "pointaccel" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/emit>
+        point3f[] points = [(0, -4, 0)]
+        float[] widths = [1.0] (interpolation = "vertex")
+        int primvars:karma:object:vblur = 2
+        vector3f[] velocities = [(48, 0, 0)] (interpolation = "vertex")
+        vector3f[] accelerations = [(6912, 0, 0)] (interpolation = "vertex")
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (400, 200)
+        int karma:global:samplesperpixel = 256
+        int karma:global:pathtracedsamples = 256
+        int cycles:samples = 256
+    }
+}

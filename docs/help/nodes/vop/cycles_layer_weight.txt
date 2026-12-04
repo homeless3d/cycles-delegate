@@ -1,0 +1,47 @@
+#type: node
+#context: vop
+#internal: cycles_layer_weight
+
+= Cycles Layer Weight =
+
+"""Fresnel and facing weights for layering shaders."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:layer_weight`.
+
+:fig: [Image:/images/cycles/layer_weight.jpg]
+    """Layer Weight Facing mixes two colors. Nodes: Cycles Layer Weight: `blend` 0.5; Cycles Diffuse BSDF: `color` (0.05, 0.1, 0.4); Cycles Diffuse BSDF: `color` (1, 0.6, 0.1); Cycles Mix Shader: `fac` from Cycles Layer Weight `facing`, `closure1` from Cycles Diffuse BSDF `BSDF`, `closure2` from Cycles Diffuse BSDF `BSDF`."""
+
+__Fresnel__ is the dielectric reflection factor of __Blend__; __Facing__ goes from 1 at the edge to 0 facing the viewer. Use them as the __Fac__ of a Mix Shader.
+
+@parameters
+
+Blend:
+    #id: blend
+
+    Controls the transition of both outputs; 0.5 is the balanced default.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+@outputs
+
+Fresnel:
+    #id: fresnel
+
+    The Fresnel weight. (float)
+
+Facing:
+    #id: facing
+
+    The facing weight. (float)
+
+@related
+
+* [Cycles Fresnel|Node:vop/cycles_fresnel]
+* [Cycles native nodes|/cycles/native_nodes]

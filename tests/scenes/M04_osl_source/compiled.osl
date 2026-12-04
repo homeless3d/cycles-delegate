@@ -1,0 +1,4 @@
+surface compiled(color tint = color(1, 0, 1))
+{
+    Ci = tint * emission();
+}

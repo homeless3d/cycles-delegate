@@ -1,0 +1,127 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+    startTimeCode = 1
+    endTimeCode = 1
+    subLayers = [@./settings_karma.usda@]
+)
+def Xform "World"
+{
+    # The RenderSettings prim composed from two layers, and a second RenderSettings prim that is not the stage's. Sublayer (weaker): the Karma Render Settings LOP defaults, plus holdout Matte, width scale 3 and overrideobject `*`. Scene layer (stronger): overrideobject `width_scale` and point style Discs. Result: holdout is a fallback again (s0 a matte, s1 with its own 1 also a matte, every other object with its own 0 visible), every curve 3 times as wide (c1's own 1 is overridden), p0 a disc (fallback) and p1 a sphere (its own 1, no override). /Render/other (holdout Matte, override `*`, width scale 0.5) is not the stage's render settings and changes nothing. Values measured with Karma 22 are in check.py.
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.2
+    }
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 15000
+        float inputs:angle = 1
+        double3 xformOp:rotateXYZ = (0, 45, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def Sphere "s0"
+    {
+        double radius = 1
+        double3 xformOp:translate = (-4.5, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Sphere "s1"
+    {
+        double radius = 1
+        double3 xformOp:translate = (-1.5, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        int primvars:karma:object:holdoutmode = 1 (interpolation = "constant")
+    }
+    def BasisCurves "c0"
+    {
+        uniform token type = "linear"
+        int[] curveVertexCounts = [2]
+        point3f[] points = [(1.5, 1, 0), (1.5, 3, 0)]
+        float[] widths = [0.25] (interpolation = "constant")
+        int primvars:karma:object:holdoutmode = 0 (interpolation = "constant")
+    }
+    def BasisCurves "c1"
+    {
+        uniform token type = "linear"
+        int[] curveVertexCounts = [2]
+        point3f[] points = [(4.5, 1, 0), (4.5, 3, 0)]
+        float[] widths = [0.25] (interpolation = "constant")
+        int primvars:karma:object:holdoutmode = 0 (interpolation = "constant")
+        float primvars:karma:object:width_scale = 1 (interpolation = "constant")
+    }
+    def Points "p0"
+    {
+        point3f[] points = [(-4.5, -2, 0)]
+        float[] widths = [0.5] (interpolation = "constant")
+        int primvars:karma:object:holdoutmode = 0 (interpolation = "constant")
+    }
+    def Points "p1"
+    {
+        point3f[] points = [(-1.5, -2, 0)]
+        float[] widths = [0.5] (interpolation = "constant")
+        int primvars:karma:object:holdoutmode = 0 (interpolation = "constant")
+        int primvars:karma:object:point_style = 1 (interpolation = "constant")
+    }
+    def Sphere "s3"
+    {
+        double radius = 1
+        double3 xformOp:translate = (1.5, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        int primvars:karma:object:holdoutmode = 0 (interpolation = "constant")
+    }
+    def Sphere "s4"
+    {
+        double radius = 1
+        double3 xformOp:translate = (4.5, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        int primvars:karma:object:holdoutmode = 0 (interpolation = "constant")
+        string primvars:karma:object:rendervisibility = "-primary" (interpolation = "constant")
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+        int karma:global:pathtracedsamples = 32
+        int cycles:samples = 32
+        string karma:global:overrideobject = "width_scale"
+        token karma:object:point_style = "Discs"
+    }
+    def RenderSettings "other"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+        token karma:object:holdoutmode = "Matte"
+        float karma:object:width_scale = 0.5
+        string karma:global:overrideobject = "*"
+    }
+    def RenderProduct "product"
+    {
+        rel orderedVars = [</Render/C>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+        uniform token dataType = "color4f"
+        token driver:parameters:aov:format = "color4h"
+        string driver:parameters:aov:name = "C"
+    }
+}

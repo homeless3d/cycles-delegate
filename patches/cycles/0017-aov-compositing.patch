@@ -1,0 +1,639 @@
+AOVs composited by opacity along the camera ray, as Karma writes them:
+- AOV Output nodes with Composite on (OutputAOVNode::composite, Karma's material AOVs) write on surfaces the value times
+  their opacity times the camera ray's throughput, and the camera ray goes on writing through transparent surfaces (a
+  refraction or a reflection ends it); other surface AOVs keep Cycles' value of the first hit; the shadow catcher's
+  second path writes none;
+- overlapping volumes: each volume shader's AOV takes its own share of the step's opacity, in proportion to its extinction
+  (when more than one volume is at the point, the stack is shaded once without the AOVs to know the total);
+- AOV Output nodes with OSL: a layer node_output_aov whose outputs are the group's renderer outputs (never run lazily),
+  read by the kernel with symbol_address after the group ran and written with the same weights (CPU, as OSL);
+- the film marks the AOV passes unused when there are none (they were left at 0, so the volume march of 0014 went on for
+  AOVs in every scene with a volume).
+
+diff --git a/src/kernel/integrator/shade_volume.h b/src/kernel/integrator/shade_volume.h
+index 796cec8..fe921e8 100644
+--- a/src/kernel/integrator/shade_volume.h
++++ b/src/kernel/integrator/shade_volume.h
+@@ -627,7 +627,7 @@ ccl_device_forceinline void volume_integrate_heterogeneous(
+                           (kernel_data.film.pass_aov_color != PASS_UNUSED ||
+                            kernel_data.film.pass_aov_value != PASS_UNUSED) &&
+                           (aov_path_flag & PATH_RAY_TRANSPARENT_BACKGROUND) &&
+-                          !(aov_path_flag & PATH_RAY_SINGLE_PASS_DONE);
++                          !(aov_path_flag & PATH_RAY_SHADOW_CATCHER_PASS);
+   sd->volume_aov_transmittance = throughput;
+   bool aovs_only = false;
+ 
+diff --git a/src/kernel/integrator/surface_shader.h b/src/kernel/integrator/surface_shader.h
+index f2b5ac2..15e5487 100644
+--- a/src/kernel/integrator/surface_shader.h
++++ b/src/kernel/integrator/surface_shader.h
+@@ -1176,7 +1176,7 @@ ccl_device void surface_shader_eval(KernelGlobals kg,
+ 
+ #ifdef __OSL__
+   if (kernel_data.kernel_features & KERNEL_FEATURE_OSL) {
+-    osl_eval_nodes<SHADER_TYPE_SURFACE>(kg, state, sd, path_flag);
++    osl_eval_nodes<SHADER_TYPE_SURFACE>(kg, state, sd, path_flag, buffer);
+   }
+   else
+ #endif
+diff --git a/src/kernel/integrator/volume_shader.h b/src/kernel/integrator/volume_shader.h
+index eb6620b..4c1d9e5 100644
+--- a/src/kernel/integrator/volume_shader.h
++++ b/src/kernel/integrator/volume_shader.h
+@@ -469,10 +469,14 @@ ccl_device_inline bool volume_shader_eval_entry(KernelGlobals kg,
+ #  endif
+   }
+ 
++  /* Volume AOVs weigh by this entry's own extinction: remember what the entries before it gave. */
++  sd->volume_aov_extinction_base = (sd->flag & SD_EXTINCTION) ? sd->closure_transparent_extinction :
++                                                                zero_spectrum();
++
+   /* Evaluate shader. */
+ #  ifdef __OSL__
+   if (kernel_data.kernel_features & KERNEL_FEATURE_OSL) {
+-    osl_eval_nodes<SHADER_TYPE_VOLUME>(kg, state, sd, path_flag);
++    osl_eval_nodes<SHADER_TYPE_VOLUME>(kg, state, sd, path_flag, render_buffer);
+   }
+   else
+ #  endif
+@@ -487,12 +491,12 @@ ccl_device_inline bool volume_shader_eval_entry(KernelGlobals kg,
+ }
+ 
+ template<const bool shadow, typename StackReadOp, typename ConstIntegratorGenericState>
+-ccl_device_inline void volume_shader_eval(KernelGlobals kg,
+-                                          ConstIntegratorGenericState state,
+-                                          ccl_private ShaderData *ccl_restrict sd,
+-                                          const uint32_t path_flag,
+-                                          StackReadOp stack_read,
+-                                          ccl_global float *ccl_restrict render_buffer = nullptr)
++ccl_device_inline void volume_shader_eval_stack(KernelGlobals kg,
++                                                ConstIntegratorGenericState state,
++                                                ccl_private ShaderData *ccl_restrict sd,
++                                                const uint32_t path_flag,
++                                                StackReadOp stack_read,
++                                                ccl_global float *ccl_restrict render_buffer)
+ {
+   /* If path is being terminated, we are tracing a shadow ray or evaluating
+    * emission, then we don't need to store closures. The emission and shadow
+@@ -533,6 +537,33 @@ ccl_device_inline void volume_shader_eval(KernelGlobals kg,
+   }
+ }
+ 
++template<const bool shadow, typename StackReadOp, typename ConstIntegratorGenericState>
++ccl_device_inline void volume_shader_eval(KernelGlobals kg,
++                                          ConstIntegratorGenericState state,
++                                          ccl_private ShaderData *ccl_restrict sd,
++                                          const uint32_t path_flag,
++                                          StackReadOp stack_read,
++                                          ccl_global float *ccl_restrict render_buffer = nullptr)
++{
++  if (!shadow) {
++    sd->volume_aov_extinction_total = zero_spectrum();
++    if (render_buffer && stack_read(0).shader != SHADER_NONE &&
++        stack_read(1).shader != SHADER_NONE)
++    {
++      /* Overlapping volumes write AOVs: their share of the step's opacity needs the extinction of
++       * all of them, so they are shaded once without the AOVs first. Velocity blur moves sd->P:
++       * the second pass starts from the step's own position again. */
++      const float3 P = sd->P;
++      volume_shader_eval_stack<shadow>(kg, state, sd, path_flag, stack_read, nullptr);
++      if (sd->flag & SD_EXTINCTION) {
++        sd->volume_aov_extinction_total = sd->closure_transparent_extinction;
++      }
++      sd->P = P;
++    }
++  }
++  volume_shader_eval_stack<shadow>(kg, state, sd, path_flag, stack_read, render_buffer);
++}
++
+ #endif /* __VOLUME__ */
+ 
+ CCL_NAMESPACE_END
+diff --git a/src/kernel/osl/closures.cpp b/src/kernel/osl/closures.cpp
+index e01effe..8c6d1de 100644
+--- a/src/kernel/osl/closures.cpp
++++ b/src/kernel/osl/closures.cpp
+@@ -23,6 +23,8 @@
+ 
+ #include "kernel/osl/osl.h"
+ 
++#include "kernel/svm/aov.h"
++
+ #define TO_VEC3(v) OSL::Vec3(v.x, v.y, v.z)
+ #define TO_FLOAT3(v) make_float3(v[0], v[1], v[2])
+ 
+@@ -73,13 +75,53 @@ void OSLRenderServices::register_closures(OSL::ShadingSystem *ss)
+       "layer", OSL_CLOSURE_LAYER_ID, osl_closure_layer_params(), nullptr, nullptr);
+ }
+ 
++/* AOV Output layers of the group that just ran: their values written as the SVM AOV nodes write
++ * them (composited by opacity along camera rays, kernel/svm/aov.h). */
++static void osl_write_aovs(const ThreadKernelGlobalsCPU *kg,
++                           const void *state,
++                           ShaderData *sd,
++                           const uint32_t path_flag,
++                           ccl_global float *render_buffer,
++                           const vector<OSLAOVSymbol> &aovs)
++{
++  if (aovs.empty() || (path_flag & PATH_RAY_SHADOW) || !svm_node_aov_check(path_flag, render_buffer))
++  {
++    return;
++  }
++  const IntegratorStateCPU *istate = (const IntegratorStateCPU *)state;
++  const float composited = svm_node_aov_weight(kg, istate, sd, true);
++  const float first_hit = svm_node_aov_weight(kg, istate, sd, false);
++  const OSL::ShadingSystem *ss = (const OSL::ShadingSystem *)kg->osl.ss;
++  ccl_global float *buffer = film_pass_pixel_render_buffer(kg, istate, render_buffer);
++  for (const OSLAOVSymbol &aov : aovs) {
++    const float weight = aov.composite ? composited : first_hit;
++    if (weight == 0.0f) {
++      continue;
++    }
++    const float *value = (const float *)ss->symbol_address(*kg->osl.context, aov.symbol);
++    if (value == nullptr) {
++      continue;
++    }
++    if (aov.is_color) {
++      film_write_pass_float4(
++          buffer + kernel_data.film.pass_aov_color + aov.offset,
++          make_float4(value[0] * weight, value[1] * weight, value[2] * weight, weight));
++    }
++    else {
++      film_write_pass_float(buffer + kernel_data.film.pass_aov_value + aov.offset,
++                            value[0] * weight);
++    }
++  }
++}
++
+ /* Surface & Background */
+ 
+ template<>
+ void osl_eval_nodes<SHADER_TYPE_SURFACE>(const ThreadKernelGlobalsCPU *kg,
+                                          const void *state,
+                                          ShaderData *sd,
+-                                         const uint32_t path_flag)
++                                         const uint32_t path_flag,
++                                         ccl_global float *render_buffer)
+ {
+   /* setup shader globals from shader data */
+   shaderdata_to_shaderglobals(kg, sd, path_flag, &kg->osl.shader_globals);
+@@ -188,6 +230,12 @@ void osl_eval_nodes<SHADER_TYPE_SURFACE>(const ThreadKernelGlobalsCPU *kg,
+   if (kg->osl.shader_globals.Ci) {
+     flatten_closure_tree(kg, sd, path_flag, kg->osl.shader_globals.Ci);
+   }
++
++  /* AOVs, weighted by the closures just flattened */
++  if (sd->object != OBJECT_NONE && kg->osl.globals->surface_state[shader]) {
++    osl_write_aovs(
++        kg, state, sd, path_flag, render_buffer, kg->osl.globals->surface_aovs[shader]);
++  }
+ }
+ 
+ /* Volume */
+@@ -196,7 +244,8 @@ template<>
+ void osl_eval_nodes<SHADER_TYPE_VOLUME>(const ThreadKernelGlobalsCPU *kg,
+                                         const void *state,
+                                         ShaderData *sd,
+-                                        const uint32_t path_flag)
++                                        const uint32_t path_flag,
++                                        ccl_global float *render_buffer)
+ {
+   /* setup shader globals from shader data */
+   shaderdata_to_shaderglobals(kg, sd, path_flag, &kg->osl.shader_globals);
+@@ -235,6 +284,12 @@ void osl_eval_nodes<SHADER_TYPE_VOLUME>(const ThreadKernelGlobalsCPU *kg,
+   if (kg->osl.shader_globals.Ci) {
+     flatten_closure_tree(kg, sd, path_flag, kg->osl.shader_globals.Ci);
+   }
++
++  /* AOVs, weighted by the extinction just added */
++  if (kg->osl.globals->volume_state[shader]) {
++    osl_write_aovs(
++        kg, state, sd, path_flag, render_buffer, kg->osl.globals->volume_aovs[shader]);
++  }
+ }
+ 
+ /* Displacement */
+@@ -243,7 +298,8 @@ template<>
+ void osl_eval_nodes<SHADER_TYPE_DISPLACEMENT>(const ThreadKernelGlobalsCPU *kg,
+                                               const void *state,
+                                               ShaderData *sd,
+-                                              const uint32_t path_flag)
++                                              const uint32_t path_flag,
++                                              ccl_global float * /*render_buffer*/)
+ {
+   /* setup shader globals from shader data */
+   shaderdata_to_shaderglobals(kg, sd, path_flag, &kg->osl.shader_globals);
+diff --git a/src/kernel/osl/globals.h b/src/kernel/osl/globals.h
+index bf63c5e..eabc1e7 100644
+--- a/src/kernel/osl/globals.h
++++ b/src/kernel/osl/globals.h
+@@ -33,6 +33,14 @@ struct ThreadKernelGlobalsCPU;
+  * This includes all OSL shaders, name to attribute mapping and texture handles.
+  */
+ 
++/* An AOV Output layer's output (AOVColor or AOVValue) in an optimized group, and its pass. */
++struct OSLAOVSymbol {
++  const OSL::ShaderSymbol *symbol;
++  int offset;
++  bool is_color;
++  bool composite;
++};
++
+ struct OSLGlobals {
+   OSLGlobals()
+   {
+@@ -55,6 +63,9 @@ struct OSLGlobals {
+   vector<OSL::ShaderGroupRef> displacement_state;
+   vector<OSL::ShaderGroupRef> bump_state;
+   OSL::ShaderGroupRef background_state;
++  /* AOV Output layers of each shader's surface and volume groups. */
++  vector<vector<OSLAOVSymbol>> surface_aovs;
++  vector<vector<OSLAOVSymbol>> volume_aovs;
+ 
+   /* attributes */
+   using ObjectNameMap = unordered_map<OSLUStringHash, int>;
+diff --git a/src/kernel/osl/osl.h b/src/kernel/osl/osl.h
+index 6177955..1cfe456 100644
+--- a/src/kernel/osl/osl.h
++++ b/src/kernel/osl/osl.h
+@@ -173,7 +173,8 @@ template<ShaderType type>
+ void osl_eval_nodes(const ThreadKernelGlobalsCPU *kg,
+                     const void *state,
+                     ShaderData *sd,
+-                    uint32_t path_flag);
++                    uint32_t path_flag,
++                    ccl_global float *render_buffer = nullptr);
+ 
+ #else
+ 
+@@ -181,7 +182,8 @@ template<ShaderType type, typename ConstIntegratorGenericState>
+ ccl_device_inline void osl_eval_nodes(KernelGlobals kg,
+                                       ConstIntegratorGenericState state,
+                                       ccl_private ShaderData *sd,
+-                                      const uint32_t path_flag)
++                                      const uint32_t path_flag,
++                                      ccl_global float * /*render_buffer*/ = nullptr)
+ {
+   ShaderGlobals globals;
+   shaderdata_to_shaderglobals(kg, sd, path_flag, &globals);
+diff --git a/src/kernel/osl/shaders/CMakeLists.txt b/src/kernel/osl/shaders/CMakeLists.txt
+index 51617f1..6342624 100644
+--- a/src/kernel/osl/shaders/CMakeLists.txt
++++ b/src/kernel/osl/shaders/CMakeLists.txt
+@@ -68,6 +68,7 @@ set(SRC_OSL
+   node_normal_map.osl
+   node_object_info.osl
+   node_output_displacement.osl
++  node_output_aov.osl
+   node_output_surface.osl
+   node_output_volume.osl
+   node_particle_info.osl
+diff --git a/src/kernel/osl/shaders/node_output_aov.osl b/src/kernel/osl/shaders/node_output_aov.osl
+new file mode 100644
+index 0000000..35c789d
+--- /dev/null
++++ b/src/kernel/osl/shaders/node_output_aov.osl
+@@ -0,0 +1,16 @@
++/* SPDX-FileCopyrightText: 2026 Hou_CyclesDelegate contributors
++ *
++ * SPDX-License-Identifier: Apache-2.0 */
++
++#include "stdcycles.h"
++
++/* AOV Output: the renderer reads AOVColor / AOVValue (renderer outputs, so this layer always runs)
++ * after the shader group has run, and writes them to the film like the SVM AOV nodes do. */
++shader node_output_aov(color Color = 0.0,
++                       float Value = 0.0,
++                       output color AOVColor = 0.0,
++                       output float AOVValue = 0.0)
++{
++  AOVColor = Color;
++  AOVValue = Value;
++}
+diff --git a/src/kernel/svm/aov.h b/src/kernel/svm/aov.h
+index 3ac5f45..8e0a4ac 100644
+--- a/src/kernel/svm/aov.h
++++ b/src/kernel/svm/aov.h
+@@ -10,25 +10,53 @@
+ 
+ CCL_NAMESPACE_BEGIN
+ 
+-/* Weight of a volume AOV write for the current step (1 outside volume shaders). */
++/* Weight of a volume AOV write for the current step: the luminance of the opacity of the shader's
++ * own extinction over the step, times the transmittance in front of it. */
+ ccl_device_inline float svm_node_aov_volume_weight(KernelGlobals kg, const ccl_private ShaderData *sd)
+ {
+-  if (!(sd->flag & SD_IS_VOLUME_SHADER_EVAL)) {
+-    return 1.0f;
+-  }
+   if (!(sd->flag & SD_EXTINCTION)) {
+     return 0.0f;
+   }
+-  const Spectrum opacity = one_spectrum() -
+-                           exp(-sd->closure_transparent_extinction * sd->volume_aov_step);
++  const Spectrum own = max(sd->closure_transparent_extinction - sd->volume_aov_extinction_base,
++                           zero_spectrum());
++  const Spectrum total = max(sd->volume_aov_extinction_total, own);
++  const Spectrum opacity = (one_spectrum() - exp(-total * sd->volume_aov_step)) *
++                           safe_divide_color(own, total);
+   return spectrum_to_gray(kg, sd->volume_aov_transmittance * opacity);
+ }
+ 
++/* Weight of an AOV write. A composited AOV (Karma's material AOVs) is composited by opacity along
++ * the camera ray: a surface writes with its opacity times the throughput of the camera ray in front
++ * of it, and the ray goes on writing through transparent surfaces (refraction ends it, as an opaque
++ * surface). Any other surface AOV is Cycles' own: the value of the first surface hit whose alpha
++ * passes the threshold (PATH_RAY_SINGLE_PASS_DONE), weight 1. Volume AOVs are always composited. */
++template<typename ConstIntegratorGenericState>
++ccl_device_inline float svm_node_aov_weight(KernelGlobals kg,
++                                            ConstIntegratorGenericState state,
++                                            const ccl_private ShaderData *sd,
++                                            const bool composite)
++{
++  if (sd->flag & SD_IS_VOLUME_SHADER_EVAL) {
++    return svm_node_aov_volume_weight(kg, sd);
++  }
++  if (!composite) {
++    return (INTEGRATOR_STATE(state, path, flag) & PATH_RAY_SINGLE_PASS_DONE) ? 0.0f : 1.0f;
++  }
++  float weight = average(INTEGRATOR_STATE(state, path, throughput));
++  if (sd->flag & SD_TRANSPARENT) {
++    weight *= 1.0f - average(sd->closure_transparent_extinction);
++  }
++  return max(weight, 0.0f);
++}
++
+ ccl_device_inline bool svm_node_aov_check(const uint32_t path_flag,
+                                           const ccl_global float *render_buffer)
+ {
++  /* Camera rays, through transparent surfaces too (composited writes are weighted by opacity, the
++   * others stop at PATH_RAY_SINGLE_PASS_DONE); not the shadow catcher's second path, which goes on
++   * through the catcher. */
+   const bool is_primary = (path_flag & PATH_RAY_TRANSPARENT_BACKGROUND) &&
+-                          (!(path_flag & PATH_RAY_SINGLE_PASS_DONE));
++                          !(path_flag & PATH_RAY_SHADOW_CATCHER_PASS);
+ 
+   return ((render_buffer != nullptr) && is_primary);
+ }
+@@ -44,17 +72,13 @@ ccl_device void svm_node_aov_color(KernelGlobals kg,
+   IF_KERNEL_NODES_FEATURE(AOV)
+   {
+     const float3 val = stack_load_float3(stack, node.y);
+-    if (sd->flag & SD_IS_VOLUME_SHADER_EVAL) {
+-      /* Volume: the value composited by opacity, the weight in alpha. */
+-      const float weight = svm_node_aov_volume_weight(kg, sd);
+-      if (weight != 0.0f) {
+-        ccl_global float *buffer = film_pass_pixel_render_buffer(kg, state, render_buffer);
+-        film_write_pass_float4(buffer + kernel_data.film.pass_aov_color + node.z,
+-                               make_float4(val.x * weight, val.y * weight, val.z * weight, weight));
+-      }
+-      return;
++    /* The value composited by opacity, the weight in alpha (1 for Cycles' own AOVs). */
++    const float weight = svm_node_aov_weight(kg, state, sd, node.w != 0);
++    if (weight != 0.0f) {
++      ccl_global float *buffer = film_pass_pixel_render_buffer(kg, state, render_buffer);
++      film_write_pass_float4(buffer + kernel_data.film.pass_aov_color + node.z,
++                             make_float4(val.x * weight, val.y * weight, val.z * weight, weight));
+     }
+-    film_write_aov_pass_color(kg, state, render_buffer, node.z, val);
+   }
+ }
+ 
+@@ -68,8 +92,11 @@ ccl_device void svm_node_aov_value(KernelGlobals kg,
+ {
+   IF_KERNEL_NODES_FEATURE(AOV)
+   {
+-    const float val = stack_load_float(stack, node.y) * svm_node_aov_volume_weight(kg, sd);
+-    film_write_aov_pass_value(kg, state, render_buffer, node.z, val);
++    const float weight = svm_node_aov_weight(kg, state, sd, node.w != 0);
++    if (weight != 0.0f) {
++      film_write_aov_pass_value(
++          kg, state, render_buffer, node.z, stack_load_float(stack, node.y) * weight);
++    }
+   }
+ }
+ CCL_NAMESPACE_END
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+index 9a540e1..aa4c052 100644
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -1224,6 +1224,12 @@ struct ccl_align(16) ShaderData
+    * transmittance * (1 - exp(-extinction * step)), so a pixel holds the opacity-composited value. */
+   Spectrum volume_aov_transmittance;
+   float volume_aov_step;
++  /* Extinction of the volumes evaluated before the current one at this point: an AOV is weighted
++   * by the extinction of its own volume only (overlapping volumes). */
++  Spectrum volume_aov_extinction_base;
++  /* Extinction of all volumes at the point when more than one overlaps (zero otherwise): the step's
++   * opacity is shared between them in proportion to their extinction. */
++  Spectrum volume_aov_extinction_total;
+ 
+   /* At the end so we can adjust size in ShaderDataTinyStorage. */
+   struct ShaderClosure closure[MAX_CLOSURE];
+diff --git a/src/scene/film.cpp b/src/scene/film.cpp
+index f3a4171..75e9ea9 100644
+--- a/src/scene/film.cpp
++++ b/src/scene/film.cpp
+@@ -228,6 +228,10 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
+   kfilm->pass_guiding_probability = PASS_UNUSED;
+   kfilm->pass_guiding_avg_roughness = PASS_UNUSED;
+ 
++  /* Unused unless an AOV pass sets them: volume AOVs (shade_volume.h) test them. */
++  kfilm->pass_aov_color = PASS_UNUSED;
++  kfilm->pass_aov_value = PASS_UNUSED;
++
+   bool have_cryptomatte = false;
+   bool have_aov_color = false;
+   bool have_aov_value = false;
+diff --git a/src/scene/osl.cpp b/src/scene/osl.cpp
+index 0364393..a813b47 100644
+--- a/src/scene/osl.cpp
++++ b/src/scene/osl.cpp
+@@ -227,6 +227,33 @@ void OSLShaderManager::device_update_specific(Device *device,
+     OSLRenderServices::image_manager = nullptr;
+   }
+ 
++  /* AOV symbols of the optimized groups, read by the kernel after a group ran. */
++  for (Shader *shader : scene->shaders) {
++    device->foreach_device([shader](Device *sub_device) {
++      OSLGlobals *og = sub_device->get_cpu_osl_memory();
++      OSL::ShadingSystem *ss = ss_shared[sub_device->info.type].get();
++      auto resolve = [ss](const OSL::ShaderGroupRef &group, const vector<Shader::OSLAOV> &aovs) {
++        vector<OSLAOVSymbol> symbols;
++        if (group) {
++          for (const Shader::OSLAOV &aov : aovs) {
++            OSLAOVSymbol symbol;
++            symbol.symbol = ss->find_symbol(
++                *group, ustring(aov.layer), ustring(aov.is_color ? "AOVColor" : "AOVValue"));
++            symbol.offset = aov.offset;
++            symbol.is_color = aov.is_color;
++            symbol.composite = aov.composite;
++            if (symbol.symbol) {
++              symbols.push_back(symbol);
++            }
++          }
++        }
++        return symbols;
++      };
++      og->surface_aovs.push_back(resolve(shader->osl_surface_ref, shader->osl_surface_aovs));
++      og->volume_aovs.push_back(resolve(shader->osl_volume_ref, shader->osl_volume_aovs));
++    });
++  }
++
+   /* load kernels */
+   if (!device->load_osl_kernels()) {
+     progress.set_error(device->error_message());
+@@ -247,6 +274,8 @@ void OSLShaderManager::device_free(Device *device, DeviceScene *dscene, Scene *s
+ 
+     og->surface_state.clear();
+     og->volume_state.clear();
++    og->surface_aovs.clear();
++    og->volume_aovs.clear();
+     og->displacement_state.clear();
+     og->bump_state.clear();
+     og->background_state.reset();
+@@ -1315,6 +1344,25 @@ OSL::ShaderGroupRef OSLCompiler::compile_type(Shader *shader, ShaderGraph *graph
+   ShaderNode *output = graph->output();
+   ShaderNodeSet dependencies;
+ 
++  /* AOV Output nodes of this type and what they read are layers of the group too (before the
++   * output layer, which must stay the last one). */
++  vector<Shader::OSLAOV> *aovs = nullptr;
++  if (type == SHADER_TYPE_SURFACE || type == SHADER_TYPE_VOLUME) {
++    aovs = (type == SHADER_TYPE_VOLUME) ? &shader->osl_volume_aovs : &shader->osl_surface_aovs;
++    aovs->clear();
++    for (ShaderNode *node : graph->nodes) {
++      if (node->special_type == SHADER_SPECIAL_TYPE_OUTPUT_AOV) {
++        OutputAOVNode *aov = static_cast<OutputAOVNode *>(node);
++        if (aov->offset >= 0 && aov->get_volume() == (type == SHADER_TYPE_VOLUME)) {
++          for (ShaderInput *input : node->inputs) {
++            find_dependencies(dependencies, input);
++          }
++          dependencies.insert(node);
++        }
++      }
++    }
++  }
++
+   if (type == SHADER_TYPE_SURFACE) {
+     /* generate surface shader */
+     find_dependencies(dependencies, output->input("Surface"));
+@@ -1345,9 +1393,30 @@ OSL::ShaderGroupRef OSLCompiler::compile_type(Shader *shader, ShaderGraph *graph
+ 
+   ss->ShaderGroupEnd(*current_group);
+ 
++  if (aovs && !aovs->empty()) {
++    /* Keep the AOV layers (nothing downstream reads them) and run them unconditionally. */
++    const ustring names[2] = {ustring("AOVColor"), ustring("AOVValue")};
++    ss->attribute(current_group.get(), "renderer_outputs", TypeDesc(TypeDesc::STRING, 2), names);
++  }
++
+   return std::move(current_group);
+ }
+ 
++void OSLCompiler::add_aov(ShaderNode *node,
++                          const int offset,
++                          const bool is_color,
++                          const bool composite)
++{
++  Shader::OSLAOV aov;
++  aov.layer = id(node);
++  aov.offset = offset;
++  aov.is_color = is_color;
++  aov.composite = composite;
++  (current_type == SHADER_TYPE_VOLUME ? current_shader->osl_volume_aovs :
++                                        current_shader->osl_surface_aovs)
++      .push_back(aov);
++}
++
+ void OSLCompiler::compile(Shader *shader)
+ {
+   if (shader->is_modified()) {
+diff --git a/src/scene/osl.h b/src/scene/osl.h
+index ba4e88f..517b89c 100644
+--- a/src/scene/osl.h
++++ b/src/scene/osl.h
+@@ -132,6 +132,8 @@ class OSLCompiler {
+   void compile(Shader *shader);
+ 
+   void add(ShaderNode *node, const char *name, bool isfilepath = false);
++  /* The layer just added is an AOV Output node: its outputs are read by the renderer. */
++  void add_aov(ShaderNode *node, const int offset, const bool is_color, const bool composite);
+ 
+   void parameter(ShaderNode *node, const char *name);
+ 
+diff --git a/src/scene/shader.h b/src/scene/shader.h
+index 89f23dd..2e0eb4e 100644
+--- a/src/scene/shader.h
++++ b/src/scene/shader.h
+@@ -133,6 +133,15 @@ class Shader : public Node {
+   OSL::ShaderGroupRef osl_surface_bump_ref;
+   OSL::ShaderGroupRef osl_volume_ref;
+   OSL::ShaderGroupRef osl_displacement_ref;
++  /* AOV Output nodes of the surface and volume groups: their layer and pass. */
++  struct OSLAOV {
++    string layer;
++    int offset;
++    bool is_color;
++    bool composite;
++  };
++  vector<OSLAOV> osl_surface_aovs;
++  vector<OSLAOV> osl_volume_aovs;
+ #endif
+ 
+   Shader();
+diff --git a/src/scene/shader_nodes.cpp b/src/scene/shader_nodes.cpp
+index 5040b55..da0efd7 100644
+--- a/src/scene/shader_nodes.cpp
++++ b/src/scene/shader_nodes.cpp
+@@ -6587,6 +6587,7 @@ NODE_DEFINE(OutputAOVNode)
+ 
+   SOCKET_STRING(name, "AOV Name", ustring(""));
+   SOCKET_BOOLEAN(volume, "Volume", false);
++  SOCKET_BOOLEAN(composite, "Composite", false);
+ 
+   return type;
+ }
+@@ -6616,17 +6617,24 @@ void OutputAOVNode::compile(SVMCompiler &compiler)
+ {
+   assert(offset >= 0);
+ 
++  const int composite_flag = (composite || volume) ? 1 : 0;
+   if (is_color) {
+-    compiler.add_node(NODE_AOV_COLOR, compiler.stack_assign(input("Color")), offset);
++    compiler.add_node(
++        NODE_AOV_COLOR, compiler.stack_assign(input("Color")), offset, composite_flag);
+   }
+   else {
+-    compiler.add_node(NODE_AOV_VALUE, compiler.stack_assign(input("Value")), offset);
++    compiler.add_node(
++        NODE_AOV_VALUE, compiler.stack_assign(input("Value")), offset, composite_flag);
+   }
+ }
+ 
+-void OutputAOVNode::compile(OSLCompiler & /*compiler*/)
++void OutputAOVNode::compile(OSLCompiler &compiler)
+ {
+-  /* TODO */
++  if (offset < 0) {
++    return;
++  }
++  compiler.add(this, "node_output_aov");
++  compiler.add_aov(this, offset, is_color, composite || volume);
+ }
+ 
+ /* Math */
+diff --git a/src/scene/shader_nodes.h b/src/scene/shader_nodes.h
+index 04676cc..a41613e 100644
+--- a/src/scene/shader_nodes.h
++++ b/src/scene/shader_nodes.h
+@@ -206,6 +206,9 @@ class OutputAOVNode : public ShaderNode {
+   NODE_SOCKET_API(ustring, name)
+   /* Written by the volume shader (opacity-composited along camera rays) instead of the surface. */
+   NODE_SOCKET_API(bool, volume)
++  /* Composited by opacity along the camera ray (Karma's material AOVs; volume AOVs always are),
++   * instead of Cycles' value of the first surface hit. */
++  NODE_SOCKET_API(bool, composite)
+ 
+   /* Don't allow output node de-duplication. */
+   bool equals(const ShaderNode & /*other*/) override

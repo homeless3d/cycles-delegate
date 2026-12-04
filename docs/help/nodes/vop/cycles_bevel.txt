@@ -1,0 +1,46 @@
+#type: node
+#context: vop
+#internal: cycles_bevel
+
+= Cycles Bevel =
+
+"""Rounds the edges in the shading normal, without changing the shape."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:bevel`.
+
+Averages the normal of the surrounding geometry within __Radius__, so that sharp edges catch light as if they were bevelled.
+
+@parameters
+
+Samples:
+    #id: samples
+
+    Rays per shading point.
+
+    Type: integer. Default: `4`.
+
+Radius:
+    #id: radius
+
+    Radius of the rounding.
+
+    Type: float. Default: `0.05`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal to bevel. Not wired: the surface normal. Connector only: wire it to override the default.
+
+@outputs
+
+Normal:
+    #id: bevel
+
+    The bevelled normal. (normal)
+
+@related
+
+* [Cycles Ambient Occlusion|Node:vop/cycles_ambient_occlusion]
+* [Cycles native nodes|/cycles/native_nodes]

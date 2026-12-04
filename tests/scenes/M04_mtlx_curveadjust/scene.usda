@@ -1,0 +1,486 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# ND_curveadjust (float, colour3 and vector3: the same curve on every channel) with knots from a vector2 array, also one built by
+# ND_arrayappend. The definition is a deprecated proposal (MaterialX 1.39.2 rolled it back): Houdini's MDL library returns the input
+# and Karma 21 renders it black, so no generator gives a reference. The delegate takes the curve as linear between the knots (sorted by
+# x) and constant outside them; the expected values are that piecewise-linear curve.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 100
+        float verticalAperture = 60
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "curve_10"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/curve_10/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/curve_10/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_float"
+                float inputs:in = 0.1
+                float2[] inputs:knots = [(0.0, 0.0), (0.3, 0.6), (0.7, 0.7), (1.0, 1.0)]
+                float outputs:out
+            }
+        }
+        def Material "curve_20"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/curve_20/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/curve_20/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_float"
+                float inputs:in = 0.2
+                float2[] inputs:knots = [(0.0, 0.0), (0.3, 0.6), (0.7, 0.7), (1.0, 1.0)]
+                float outputs:out
+            }
+        }
+        def Material "curve_30"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/curve_30/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/curve_30/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_float"
+                float inputs:in = 0.3
+                float2[] inputs:knots = [(0.0, 0.0), (0.3, 0.6), (0.7, 0.7), (1.0, 1.0)]
+                float outputs:out
+            }
+        }
+        def Material "curve_50"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/curve_50/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/curve_50/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_float"
+                float inputs:in = 0.5
+                float2[] inputs:knots = [(0.0, 0.0), (0.3, 0.6), (0.7, 0.7), (1.0, 1.0)]
+                float outputs:out
+            }
+        }
+        def Material "curve_60"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/curve_60/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/curve_60/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_float"
+                float inputs:in = 0.6
+                float2[] inputs:knots = [(0.0, 0.0), (0.3, 0.6), (0.7, 0.7), (1.0, 1.0)]
+                float outputs:out
+            }
+        }
+        def Material "curve_70"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/curve_70/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/curve_70/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_float"
+                float inputs:in = 0.7
+                float2[] inputs:knots = [(0.0, 0.0), (0.3, 0.6), (0.7, 0.7), (1.0, 1.0)]
+                float outputs:out
+            }
+        }
+        def Material "curve_85"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/curve_85/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/curve_85/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_float"
+                float inputs:in = 0.85
+                float2[] inputs:knots = [(0.0, 0.0), (0.3, 0.6), (0.7, 0.7), (1.0, 1.0)]
+                float outputs:out
+            }
+        }
+        def Material "appended"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/appended/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/appended/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_arrayappend_vector2array_vector2array"
+                float2[] inputs:in1 = [(0.0, 0.0), (0.3, 0.6), (0.7, 0.7)]
+                float2 inputs:in2 = (1.0, 1.0)
+                float2[] outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_float"
+                float inputs:in = 0.5
+                float2[] inputs:knots.connect = </World/Materials/appended/a.outputs:out>
+                float outputs:out
+            }
+        }
+        def Material "unordered"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/unordered/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/unordered/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_float"
+                float inputs:in = 0.5
+                float2[] inputs:knots = [(0.8, 0.4), (0.2, 0.1)]
+                float outputs:out
+            }
+        }
+        def Material "outside"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/outside/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/outside/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_float"
+                float inputs:in = 0.05
+                float2[] inputs:knots = [(0.8, 0.4), (0.2, 0.1)]
+                float outputs:out
+            }
+        }
+        def Material "color3"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/color3/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/color3/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.1, 0.5, 0.9)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_color3"
+                color3f inputs:in.connect = </World/Materials/color3/c.outputs:out>
+                float2[] inputs:knots = [(0.0, 0.0), (0.3, 0.6), (0.7, 0.7), (1.0, 1.0)]
+                color3f outputs:out
+            }
+        }
+        def Material "vector3"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/vector3/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/vector3/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.6, 1.0)
+                float3 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_curveadjust_vector3"
+                float3 inputs:in.connect = </World/Materials/vector3/c.outputs:out>
+                float2[] inputs:knots = [(0.0, 0.0), (0.3, 0.6), (0.7, 0.7), (1.0, 1.0)]
+                float3 outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_curve_10" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/curve_10>
+        double3 xformOp:translate = (-4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_curve_20" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/curve_20>
+        double3 xformOp:translate = (-2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_curve_30" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/curve_30>
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_curve_50" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/curve_50>
+        double3 xformOp:translate = (2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_curve_60" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/curve_60>
+        double3 xformOp:translate = (4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_curve_70" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/curve_70>
+        double3 xformOp:translate = (-4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_curve_85" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/curve_85>
+        double3 xformOp:translate = (-2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_appended" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/appended>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_unordered" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/unordered>
+        double3 xformOp:translate = (2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_outside" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/outside>
+        double3 xformOp:translate = (4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_color3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/color3>
+        double3 xformOp:translate = (-4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_vector3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/vector3>
+        double3 xformOp:translate = (-2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (160, 96)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_mtlx_curveadjust.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

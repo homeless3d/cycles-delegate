@@ -1,0 +1,293 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Karma's default surface under two distant lights (40 and 120 degrees) and a dome: quads turned 0 to 66 degrees, displayColor 0 (left) and none
+# (right). The gloss is a Phong lobe: exponent 5, no light cosine, albedo 1/30. check.py compares with values measured with Karma 22.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 80.0
+        float verticalAperture = 300.0
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.25
+    }
+    def DistantLight "sun0"
+    {
+        float inputs:intensity = 5000
+        double3 xformOp:rotateXYZ = (0, 40, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def DistantLight "sun1"
+    {
+        float inputs:intensity = 5000
+        double3 xformOp:rotateXYZ = (0, 120, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def Mesh "black0"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, 13.75, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none0"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        double3 xformOp:translate = (3, 13.75, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black6"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, 11.25, 0)
+        double3 xformOp:rotateXYZ = (0, 6, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none6"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        double3 xformOp:translate = (3, 11.25, 0)
+        double3 xformOp:rotateXYZ = (0, 6, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black12"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, 8.75, 0)
+        double3 xformOp:rotateXYZ = (0, 12, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none12"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        double3 xformOp:translate = (3, 8.75, 0)
+        double3 xformOp:rotateXYZ = (0, 12, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black18"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, 6.25, 0)
+        double3 xformOp:rotateXYZ = (0, 18, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none18"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        double3 xformOp:translate = (3, 6.25, 0)
+        double3 xformOp:rotateXYZ = (0, 18, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black24"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, 3.75, 0)
+        double3 xformOp:rotateXYZ = (0, 24, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none24"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        double3 xformOp:translate = (3, 3.75, 0)
+        double3 xformOp:rotateXYZ = (0, 24, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black30"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, 1.25, 0)
+        double3 xformOp:rotateXYZ = (0, 30, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none30"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        double3 xformOp:translate = (3, 1.25, 0)
+        double3 xformOp:rotateXYZ = (0, 30, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black36"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, -1.25, 0)
+        double3 xformOp:rotateXYZ = (0, 36, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none36"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        double3 xformOp:translate = (3, -1.25, 0)
+        double3 xformOp:rotateXYZ = (0, 36, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black42"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, -3.75, 0)
+        double3 xformOp:rotateXYZ = (0, 42, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none42"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        double3 xformOp:translate = (3, -3.75, 0)
+        double3 xformOp:rotateXYZ = (0, 42, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black48"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, -6.25, 0)
+        double3 xformOp:rotateXYZ = (0, 48, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none48"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        double3 xformOp:translate = (3, -6.25, 0)
+        double3 xformOp:rotateXYZ = (0, 48, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black54"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, -8.75, 0)
+        double3 xformOp:rotateXYZ = (0, 54, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none54"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        double3 xformOp:translate = (3, -8.75, 0)
+        double3 xformOp:rotateXYZ = (0, 54, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black60"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.0000, -0.9, 0), (1.0000, -0.9, 0), (1.0000, 0.9, 0), (-1.0000, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, -11.25, 0)
+        double3 xformOp:rotateXYZ = (0, 60, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none60"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.0000, -0.9, 0), (1.0000, -0.9, 0), (1.0000, 0.9, 0), (-1.0000, 0.9, 0)]
+        double3 xformOp:translate = (3, -11.25, 0)
+        double3 xformOp:rotateXYZ = (0, 60, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "black66"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.2293, -0.9, 0), (1.2293, -0.9, 0), (1.2293, 0.9, 0), (-1.2293, 0.9, 0)]
+        color3f[] primvars:displayColor = [(0, 0, 0)] (interpolation = "constant")
+        double3 xformOp:translate = (-3, -13.75, 0)
+        double3 xformOp:rotateXYZ = (0, 66, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def Mesh "none66"
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.2293, -0.9, 0), (1.2293, -0.9, 0), (1.2293, 0.9, 0), (-1.2293, 0.9, 0)]
+        double3 xformOp:translate = (3, -13.75, 0)
+        double3 xformOp:rotateXYZ = (0, 66, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int karma:global:pathtracedsamples = 1024
+        int karma:global:samplesperpixel = 1024
+        int samples = 512
+        int2 resolution = (128, 480)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M03_default_surface_phong.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

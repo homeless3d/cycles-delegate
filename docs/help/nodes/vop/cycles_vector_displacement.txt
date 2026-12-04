@@ -1,0 +1,60 @@
+#type: node
+#context: vop
+#internal: cycles_vector_displacement
+
+= Cycles Vector Displacement =
+
+"""Moves the surface by a vector, e.g. from a displacement map."""
+
+Tab menu: __Cycles / Vector__. USD shader id: `cycles:vector_displacement`.
+
+A vector (from a displacement map) becomes a displacement. No render scene of it in the tests.
+
+@parameters
+
+Space:
+    #id: space
+
+    `tangent`, `object` or `world`.
+
+    Type: menu. Default: `tangent`. Values: `tangent`, `object`, `world`.
+
+Attribute:
+    #id: attribute
+
+    UV map for the tangent space.
+
+    Type: string.
+
+Vector:
+    #id: vector
+
+    The displacement vector.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+Midlevel:
+    #id: midlevel
+
+    Value that does not move the surface.
+
+    Type: float. Default: `0`. Can be wired.
+
+Scale:
+    #id: scale
+
+    Scale.
+
+    Type: float. Default: `1`. Can be wired.
+
+@outputs
+
+Displacement:
+    #id: displacement
+
+    The displacement. (vector)
+
+@related
+
+* [Cycles Displacement|Node:vop/cycles_displacement]
+* [Cycles native nodes|/cycles/native_nodes]

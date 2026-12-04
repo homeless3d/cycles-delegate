@@ -1,0 +1,92 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# displayColor per control point of a NurbsPatch. Left to right: an order 2 patch of 2 x 3 control points with four different corner colours (Karma draws the control mesh, which for order 2 is the surface), a bicubic Bezier patch whose colour is linear in x and y, and a patch with a constant colour. Ambient light of 0.5. 16 px/unit, 192 x 96.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 60
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 0.5
+    }
+
+    def Xform "patches"
+    {
+        def NurbsPatch "bilinear"
+        {
+            int uVertexCount = 2
+            int vVertexCount = 3
+            int uOrder = 2
+            int vOrder = 2
+            double[] uKnots = [0, 0, 1, 1]
+            double[] vKnots = [0, 0, 1, 2, 2]
+            point3f[] points = [(-5.5, -2, 0), (-3.5, -2, 0), (-5.5, 0, 0), (-3.5, 0, 0), (-5.5, 2, 0), (-3.5, 2, 0)]
+            color3f[] primvars:displayColor = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1)] (interpolation = "vertex")
+        }
+        def NurbsPatch "bicubic"
+        {
+            int uVertexCount = 4
+            int vVertexCount = 4
+            int uOrder = 4
+            int vOrder = 4
+            double[] uKnots = [0, 0, 0, 0, 1, 1, 1, 1]
+            double[] vKnots = [0, 0, 0, 0, 1, 1, 1, 1]
+            point3f[] points = [(-2.5, -2, 0), (-1.5, -2, 0), (-0.5, -2, 0), (0.5, -2, 0),
+                                (-2.5, -0.667, 0), (-1.5, -0.667, 0), (-0.5, -0.667, 0), (0.5, -0.667, 0),
+                                (-2.5, 0.667, 0), (-1.5, 0.667, 0), (-0.5, 0.667, 0), (0.5, 0.667, 0),
+                                (-2.5, 2, 0), (-1.5, 2, 0), (-0.5, 2, 0), (0.5, 2, 0)]
+            color3f[] primvars:displayColor = [(0, 0, 0), (0.333, 0, 0), (0.667, 0, 0), (1, 0, 0),
+                                               (0, 0.333, 0), (0.333, 0.333, 0), (0.667, 0.333, 0), (1, 0.333, 0),
+                                               (0, 0.667, 0), (0.333, 0.667, 0), (0.667, 0.667, 0), (1, 0.667, 0),
+                                               (0, 1, 0), (0.333, 1, 0), (0.667, 1, 0), (1, 1, 0)] (interpolation = "vertex")
+        }
+        def NurbsPatch "constant"
+        {
+            int uVertexCount = 2
+            int vVertexCount = 3
+            int uOrder = 2
+            int vOrder = 2
+            double[] uKnots = [0, 0, 1, 1]
+            double[] vKnots = [0, 0, 1, 2, 2]
+            point3f[] points = [(3, -2, 0), (5, -2, 0), (3, 0, 0), (5, 0, 0), (3, 2, 0), (5, 2, 0)]
+            color3f[] primvars:displayColor = [(0.2, 0.6, 1)] (interpolation = "constant")
+        }
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 96)
+        rel products = </Render/product>
+        int cycles:samples = 16
+        bool cycles:adaptive_sampling = 0
+    }
+    def RenderProduct "product"
+    {
+        token productName = "M02_nurbs_displaycolor.exr"
+        rel orderedVars = </Render/color>
+    }
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

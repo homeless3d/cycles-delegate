@@ -1,0 +1,53 @@
+#type: node
+#context: vop
+#internal: cycles_clamp
+
+= Cycles Clamp =
+
+"""Limits a value."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:clamp`.
+
+`minmax` clamps to between __Min__ and __Max__ (swapped if reversed); `range` clamps into the range whichever way round it is.
+
+@parameters
+
+Type:
+    #id: clamp_type
+
+    `minmax` or `range`.
+
+    Type: menu. Default: `minmax`. Values: `minmax`, `range`.
+
+Value:
+    #id: value
+
+    Value to clamp.
+
+    Type: float. Default: `1`. Can be wired.
+
+Min:
+    #id: min
+
+    Lower limit.
+
+    Type: float. Default: `0`. Can be wired.
+
+Max:
+    #id: max
+
+    Upper limit.
+
+    Type: float. Default: `1`. Can be wired.
+
+@outputs
+
+Result:
+    #id: result
+
+    The clamped value. (float)
+
+@related
+
+* [Cycles Map Range|Node:vop/cycles_map_range]
+* [Cycles native nodes|/cycles/native_nodes]

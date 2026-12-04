@@ -1,0 +1,158 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+# Coincident surfaces under a dome (core patch 0053, the internal QA notes): a diffuse floor (albedo 0.5) seen from
+# above in a white dome of radiance 1, direct light only, at the size and distance from the origin of a set in centimetres
+# (squares of 100 units, 3000 units from the origin). Over four columns of the frame: a black square lying in the floor's plane
+# and hidden from the camera, a copy of the floor in its plane (seen by the camera too, as duplicated production geometry is), a
+# black square 1 unit above the floor (hidden), nothing. Analytic over each column's central quarter: a coincident surface is the
+# same surface, so 0.5, 0.5, then 0.0002 (closed form of the square's view factor: it still occludes) and 0.5. Before the patch Cycles rendered the first two columns black (rays
+# leaving the floor hit the coincident square at t = 0); Karma renders 0.5 there. Written by tools/occlusion_probe.py scene <out>
+# --kind coincident --window 4 --scale 100 --offset 3000 --limit 0 --samples 64 --res 200 50 --gap 0.01.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 4000.0
+        float verticalAperture = 1000.0
+        float2 clippingRange = (50.0, 2000.0)
+        double3 xformOp:translate = (3200.0, 3500.0, 3000.0)
+        float3 xformOp:rotateXYZ = (-90, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 1.0
+    }
+    def Material "m0"
+    {
+        token outputs:surface.connect = </World/m0/s.outputs:surface>
+        def Shader "s"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+    def Material "m1"
+    {
+        token outputs:surface.connect = </World/m1/s.outputs:surface>
+        def Shader "s"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.0, 0.0, 0.0)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+    def Material "m2"
+    {
+        token outputs:surface.connect = </World/m2/s.outputs:surface>
+        def Shader "s"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+    def Material "m3"
+    {
+        token outputs:surface.connect = </World/m3/s.outputs:surface>
+        def Shader "s"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.0, 0.0, 0.0)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+    def Mesh "q0" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 2, 3, 1]
+        point3f[] points = [(-7000.0, 3000.0, 13000.0), (-7000.0, 3000.0, -7000.0), (13000.0, 3000.0, 13000.0), (13000.0, 3000.0, -7000.0)]
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided = 1
+        uniform token orientation = "rightHanded"
+        rel material:binding = </World/m0>
+    }
+    def Mesh "q1" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 2, 3, 1]
+        point3f[] points = [(3000.0, 3000.0, 3050.0), (3000.0, 3000.0, 2950.0), (3100.0, 3000.0, 3050.0), (3100.0, 3000.0, 2950.0)]
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided = 1
+        uniform token orientation = "rightHanded"
+        rel material:binding = </World/m1>
+        string primvars:karma:object:rendervisibility = "-primary" (interpolation = "constant")
+        int primvars:cycles:object:visible_camera = 0 (interpolation = "constant")
+    }
+    def Mesh "q2" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 2, 3, 1]
+        point3f[] points = [(3100.0, 3000.0, 3050.0), (3100.0, 3000.0, 2950.0), (3200.0, 3000.0, 3050.0), (3200.0, 3000.0, 2950.0)]
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided = 1
+        uniform token orientation = "rightHanded"
+        rel material:binding = </World/m2>
+    }
+    def Mesh "q3" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 2, 3, 1]
+        point3f[] points = [(3200.0, 3001.0, 3050.0), (3200.0, 3001.0, 2950.0), (3300.0, 3001.0, 3050.0), (3300.0, 3001.0, 2950.0)]
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided = 1
+        uniform token orientation = "rightHanded"
+        rel material:binding = </World/m3>
+        string primvars:karma:object:rendervisibility = "-primary" (interpolation = "constant")
+        int primvars:cycles:object:visible_camera = 0 (interpolation = "constant")
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (200, 50)
+        int cycles:samples = 64
+        bool cycles:adaptive_sampling = 0
+        int karma:global:pathtracedsamples = 64
+        int cycles:max_bounces = 0
+        int cycles:max_glossy_bounces = 0
+        int cycles:max_transmission_bounces = 0
+        int cycles:max_diffuse_bounces = 0
+        int karma:object:reflectlimit = 0
+        int karma:object:refractlimit = 0
+        int karma:object:diffuselimit = 0
+        float karma:global:colorlimit = 1000
+        float cycles:clamp_indirect = 0
+        bool karma:global:autoraybias = 0
+        rel products = </Render/product>
+    }
+    def RenderProduct "product"
+    {
+        rel orderedVars = </Render/color>
+    }
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+        bool driver:parameters:aov:husk:multiSampled = 1
+    }
+}

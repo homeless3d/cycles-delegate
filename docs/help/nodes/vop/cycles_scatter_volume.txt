@@ -1,0 +1,88 @@
+#type: node
+#context: vop
+#internal: cycles_scatter_volume
+
+= Cycles Volume Scatter =
+
+"""A medium that scatters light: milk, clouds, smoke without absorption."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:scatter_volume`.
+
+:fig: [Image:/images/cycles/scatter_volume.jpg]
+    """Volume Scatter. Parameters: `color` (0.9, 0.9, 0.9), `density` 70, `anisotropy` 0."""
+
+Light that enters is scattered in new directions. __Anisotropy__ decides whether it prefers to go on (forward, positive) or return (backward, negative), as small particles do. The __Phase__ menu chooses the model of the scattering; `Henyey-Greenstein` is the default one-parameter model.
+
+:fig: [Image:/images/cycles/scatter_volume_aniso.jpg]
+    """Volume Scatter: Anisotropy 0.7. Parameters: `color` (0.9, 0.55, 0.3), `density` 70, `anisotropy` 0.7."""
+
+@parameters
+
+Color:
+    #id: color
+
+    Color of the scattered light (the albedo).
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Density:
+    #id: density
+
+    How strongly the medium scatters: higher is denser.
+
+    Type: float. Default: `1`. Can be wired.
+
+Anisotropy:
+    #id: anisotropy
+
+    Preferred direction of the scattering, from -1 (back) through 0 (uniform) to 1 (forward). Henyey-Greenstein phase.
+
+    Type: float. Default: `0`. Can be wired.
+
+IOR:
+    #id: IOR
+
+    Index of refraction of the particles (Fournier-Forand phase).
+
+    Type: float. Default: `1.33`. Can be wired.
+
+Backscatter:
+    #id: backscatter
+
+    Fraction of light scattered backwards (Fournier-Forand phase).
+
+    Type: float. Default: `0.1`. Can be wired.
+
+Alpha:
+    #id: alpha
+
+    Shape of the phase function (Draine phase).
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Diameter:
+    #id: diameter
+
+    Diameter of the particles in micrometers (Mie and Draine phases).
+
+    Type: float. Default: `20`. Can be wired.
+
+Phase:
+    #id: phase
+
+    Phase function: `Henyey-Greenstein`, `Mie`, `Fournier-Forand`, `Rayleigh` or `Draine`.
+
+    Type: menu. Default: `Henyey-Greenstein`. Values: `Henyey-Greenstein`, `Mie`, `Fournier-Forand`, `Rayleigh`, `Draine`.
+
+@outputs
+
+Volume:
+    #id: volume
+
+    The shader (a closure): wire it to the Volume output. (closure)
+
+@related
+
+* [Cycles Volume Absorption|Node:vop/cycles_absorption_volume]
+* [Cycles Principled Volume|Node:vop/cycles_principled_volume]
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,127 @@
+#type: node
+#context: vop
+#internal: cycles_sky_texture
+
+= Cycles Sky Texture =
+
+"""Procedural sky: Preetham, Hosek-Wilkie or the Nishita atmosphere with a sun."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:sky_texture`.
+
+Generates the color of a sky for a direction. Not wired, __Vector__ is the Generated coordinate: wire a direction to it. The delegate's own sky for dome lights is the __Sky Atmosphere__ of Karma; this node has only smoke bounds in the tests and no Blender comparison.
+
+@parameters
+
+Type:
+    #id: sky_type
+
+    `preetham`, `hosek_wilkie` or `nishita_improved` (physical atmosphere).
+
+    Type: menu. Default: `nishita_improved`. Values: `preetham`, `hosek_wilkie`, `nishita_improved`.
+
+~~~~ Sun ~~~~
+
+Sun Direction:
+    #id: sun_direction
+
+    Direction of the sun (`preetham` and `hosek_wilkie`).
+
+    Type: vector. Default: `(0, 0, 1)`.
+
+Sun Disc:
+    #id: sun_disc
+
+    Draws the sun disc (`nishita_improved`).
+
+    Type: toggle. Default: on.
+
+Sun Size:
+    #id: sun_size
+
+    Angular size of the sun in radians (`nishita_improved`).
+
+    Type: float. Default: `0.009512`.
+
+Sun Intensity:
+    #id: sun_intensity
+
+    Strength of the sun (`nishita_improved`).
+
+    Type: float. Default: `1`.
+
+Sun Elevation:
+    #id: sun_elevation
+
+    Elevation of the sun in radians (`nishita_improved`).
+
+    Type: float. Default: `0.261799`.
+
+Sun Rotation:
+    #id: sun_rotation
+
+    Rotation of the sun in radians (`nishita_improved`).
+
+    Type: float. Default: `0`.
+
+~~~~ Atmosphere ~~~~
+
+Turbidity:
+    #id: turbidity
+
+    Haziness of the atmosphere (`preetham` and `hosek_wilkie`).
+
+    Type: float. Default: `2.2`.
+
+Ground Albedo:
+    #id: ground_albedo
+
+    Reflectivity of the ground (`hosek_wilkie`).
+
+    Type: float. Default: `0.3`.
+
+Altitude:
+    #id: altitude
+
+    Height of the viewer above sea level, in meters (`nishita_improved`).
+
+    Type: float. Default: `1`.
+
+Air:
+    #id: air_density
+
+    Density of air molecules (`nishita_improved`).
+
+    Type: float. Default: `1`.
+
+Dust:
+    #id: dust_density
+
+    Density of dust particles (`nishita_improved`).
+
+    Type: float. Default: `1`.
+
+Ozone:
+    #id: ozone_density
+
+    Density of ozone (`nishita_improved`).
+
+    Type: float. Default: `1`.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color of the sky. (color)
+
+@related
+
+* [Cycles Environment Texture|Node:vop/cycles_environment_texture]
+* [Cycles native nodes|/cycles/native_nodes]

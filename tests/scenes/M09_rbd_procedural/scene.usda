@@ -1,0 +1,157 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 1
+    metersPerUnit = 1
+    renderSettingsPrimPath = "/Render/settings"
+    startTimeCode = 1
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        float focalLength = 50
+        float horizontalAperture = 120
+        token projection = "orthographic"
+        float verticalAperture = 80
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+
+    def Xform "rbd" (
+        kind = "component"
+    )
+    {
+        def Mesh "tower" (
+            customData = {
+                int[] HoudiniPrimEditorNodes = [27]
+            }
+        )
+        {
+            float3[] extent = [(-2.5, -0.5, -0.5), (2.5, 0.5, 0.5)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4] (
+                customData = {
+                    int64 HoudiniDataId = -2381029526837767628
+                }
+            )
+            int[] faceVertexIndices = [0, 2, 3, 1, 4, 5, 7, 6, 0, 1, 5, 4, 2, 6, 7, 3, 0, 4, 6, 2, 1, 3, 7, 5, 8, 10, 11, 9, 12, 13, 15, 14, 8, 9, 13, 12, 10, 14, 15, 11, 8, 12, 14, 10, 9, 11, 15, 13] (
+                customData = {
+                    int64 HoudiniDataId = -2381029526837767628
+                }
+            )
+            uniform token orientation = "leftHanded"
+            point3f[] points = [(-2.5, -0.5, -0.5), (-1.5, -0.5, -0.5), (-2.5, 0.5, -0.5), (-1.5, 0.5, -0.5), (-2.5, -0.5, 0.5), (-1.5, -0.5, 0.5), (-2.5, 0.5, 0.5), (-1.5, 0.5, 0.5), (1.5, -0.5, -0.5), (2.5, -0.5, -0.5), (1.5, 0.5, -0.5), (2.5, 0.5, -0.5), (1.5, -0.5, 0.5), (2.5, -0.5, 0.5), (1.5, 0.5, 0.5), (2.5, 0.5, 0.5)] (
+                customData = {
+                    int64 HoudiniDataId = 22
+                }
+                interpolation = "vertex"
+            )
+            int primvars:karma:object:vblur = 0 (
+                customData = {
+                    int[] HoudiniPrimEditorNodes = [27]
+                }
+                interpolation = "constant"
+            )
+            string[] primvars:piecename = ["piece0", "piece1"] (
+                customData = {
+                    int64 HoudiniDataId = 29
+                }
+                interpolation = "uniform"
+            )
+            int[] primvars:piecename:indices = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1] (
+                customData = {
+                    int64 HoudiniDataId = 29
+                }
+            )
+            uniform token subdivisionScheme = "none"
+        }
+
+        def Scope "procedural" (
+            apiSchemas = ["HoudiniProceduralAPI:procedural", "MotionAPI"]
+            customData = {
+                int[] HoudiniPrimEditorNodes = [26]
+            }
+        )
+        {
+            uniform bool houdiniProcedural:procedural:houdini:animated = 1
+            string houdiniProcedural:procedural:houdini:procedural:args = "{'graph': 'opdef:/Lop/houdinirbdprocedural?graph.bgeo.sc', 'inputs': ['inputprims:input_0', 'inputprims:input_1']}"
+            asset houdiniProcedural:procedural:houdini:procedural:path = @invokegraph.py@
+            custom rel inputprims:input_0 = </World/rbd/tower>
+            custom rel inputprims:input_1 = </World/rbd_points/points>
+            int motion:nonlinearSampleCount = 2 (
+                customData = {
+                    int[] HoudiniPrimEditorNodes = [26]
+                }
+            )
+        }
+    }
+
+    def Scope "rbd_points"
+    {
+        token visibility = "invisible"
+
+        def Points "points"
+        {
+            point3f[] points.timeSamples = {
+                1: [(-2, 1.5, 0), (2, -1.5, 0)],
+            }
+            float4[] primvars:orient (
+                interpolation = "vertex"
+            )
+            float4[] primvars:orient.timeSamples = {
+                1: [(0, 0, 0, 1), (0, 0, 0.38268346, 0.9238795)],
+            }
+            string[] primvars:piecename = ["/World/rbd/tower/piece0", "/World/rbd/tower/piece1"] (
+                interpolation = "vertex"
+            )
+            float3[] primvars:pivot (
+                interpolation = "vertex"
+            )
+            float3[] primvars:pivot.timeSamples = {
+                1: [(0, 0, 0), (0, 0, 0)],
+            }
+            float3[] primvars:scale (
+                interpolation = "vertex"
+            )
+            float3[] primvars:scale.timeSamples = {
+                1: [(1, 1, 1), (1, 1, 1)],
+            }
+            token visibility = "invisible"
+        }
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        bool cycles:adaptive_sampling = 0
+        int cycles:samples = 16
+        rel products = </Render/product>
+        int2 resolution = (192, 128)
+    }
+
+    def RenderProduct "product"
+    {
+        rel orderedVars = </Render/color>
+        token productName = "M09_rbd_procedural.exr"
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        string driver:parameters:aov:husk:name = "color"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+    }
+}
+

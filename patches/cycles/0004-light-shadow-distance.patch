@@ -1,0 +1,89 @@
+Light::shadow_distance, UsdLux shadow:distance as Karma measures it: occluders farther than this from the lit point cast no shadow.
+The shadow ray stops there.
+
+diff --git a/src/kernel/light/sample.h b/src/kernel/light/sample.h
+index fe55b60..3cad05c 100644
+--- a/src/kernel/light/sample.h
++++ b/src/kernel/light/sample.h
+@@ -254,6 +254,19 @@ ccl_device_inline void shadow_ray_setup(const ccl_private ShaderData *ccl_restri
+   ray->self.light = ls->lamp;
+ }
+ 
++/* A light's shadow distance: nothing beyond it from the lit point can occlude. */
++ccl_device_inline void light_shadow_ray_limit(KernelGlobals kg,
++                                              const ccl_private LightSample *ccl_restrict ls,
++                                              ccl_private Ray *ray)
++{
++  if (ls->lamp != LAMP_NONE) {
++    const float distance = kernel_data_fetch(lights, ls->lamp).shadow_distance;
++    if (distance > 0.0f) {
++      ray->tmax = min(ray->tmax, distance);
++    }
++  }
++}
++
+ /* Create shadow ray towards light sample. */
+ ccl_device_inline void light_sample_to_surface_shadow_ray(
+     KernelGlobals kg,
+@@ -264,6 +277,7 @@ ccl_device_inline void light_sample_to_surface_shadow_ray(
+   bool skip_self = true;
+   const float3 P = shadow_ray_offset(kg, sd, ls->D, &skip_self);
+   shadow_ray_setup(sd, ls, P, ray, skip_self);
++  light_shadow_ray_limit(kg, ls, ray);
+ }
+ 
+ /* Create shadow ray towards light sample. */
+@@ -275,6 +289,7 @@ ccl_device_inline void light_sample_to_volume_shadow_ray(
+     ccl_private Ray *ray)
+ {
+   shadow_ray_setup(sd, ls, P, ray, false);
++  light_shadow_ray_limit(kg, ls, ray);
+ }
+ 
+ /* Multiple importance sampling weights. */
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+index f7ec504..e82e505 100644
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -1629,6 +1629,9 @@ struct KernelLight {
+   };
+   uint64_t light_set_membership;
+   uint64_t shadow_set_membership;
++  /* Occluders farther than this from the lit point cast no shadow; 0 = all do. */
++  float shadow_distance;
++  int pad_shadow_distance[3];
+ };
+ static_assert_align(KernelLight, 16);
+ 
+diff --git a/src/scene/light.cpp b/src/scene/light.cpp
+index b474173..034fd28 100644
+--- a/src/scene/light.cpp
++++ b/src/scene/light.cpp
+@@ -124,6 +124,7 @@ NODE_DEFINE(Light)
+   SOCKET_BOOLEAN(use_caustics, "Shadow Caustics", false);
+ 
+   SOCKET_INT(max_bounces, "Max Bounces", 1024);
++  SOCKET_FLOAT(shadow_distance, "Shadow Distance", 0.0f);
+   SOCKET_UINT(random_id, "Random ID", 0);
+ 
+   SOCKET_BOOLEAN(is_shadow_catcher, "Shadow Catcher", true);
+@@ -1383,6 +1384,7 @@ void LightManager::device_update_lights(DeviceScene *dscene, Scene *scene)
+     klights[light_index].max_bounces = light->max_bounces;
+     klights[light_index].random = random;
+     klights[light_index].use_caustics = light->use_caustics;
++    klights[light_index].shadow_distance = light->shadow_distance;
+ 
+     klights[light_index].tfm = light->tfm;
+     klights[light_index].itfm = transform_inverse(light->tfm);
+diff --git a/src/scene/light.h b/src/scene/light.h
+index b70b22f..1e9b2e4 100644
+--- a/src/scene/light.h
++++ b/src/scene/light.h
+@@ -68,6 +68,7 @@ class Light : public Node {
+ 
+   NODE_SOCKET_API(Shader *, shader)
+   NODE_SOCKET_API(int, max_bounces)
++  NODE_SOCKET_API(float, shadow_distance)
+   NODE_SOCKET_API(uint, random_id)
+ 
+   NODE_SOCKET_API(ustring, lightgroup)

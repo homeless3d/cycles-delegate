@@ -1,0 +1,78 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Points of width 2 rendered as camera-facing discs (point_style 0), spheres (1) and oriented
+# discs (2) with normals facing the camera, tilted 60 degrees and edge on. 16 px/unit, 192x128.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 10000
+    }
+
+    def Points "discs"
+    {
+        point3f[] points = [(-4, 2, 0)]
+        float[] widths = [2]
+        int primvars:karma:object:point_style = 0
+    }
+    def Points "spheres"
+    {
+        point3f[] points = [(0, 2, 0)]
+        float[] widths = [2]
+        int primvars:karma:object:point_style = 1
+    }
+    def Points "default"
+    {
+        point3f[] points = [(4, 2, 0)]
+        float[] widths = [2]
+    }
+    def Points "oriented"
+    {
+        point3f[] points = [(-4, -2, 0), (0, -2, 0), (4, -2, 0)]
+        float[] widths = [2, 2, 2]
+        normal3f[] normals = [(0, 0, 1), (0.8660254, 0, 0.5), (1, 0, 0)] (interpolation = "vertex")
+        int primvars:karma:object:point_style = 2
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+        # The check compares brightness with a Lambert n.l to test the normals: Cycles' plain diffuse, not Karma's default surface
+        bool cycles:match_karma_default_shader = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M02_point_discs.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

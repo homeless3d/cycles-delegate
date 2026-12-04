@@ -1,0 +1,33 @@
+A budget for the adaptive isolation of Catmull-Clark meshes. OsdData::build_from_mesh isolates every mesh to the level its
+longest edge on screen asks for (up to 10), and building the patch table costs about the same for every patch on every
+level: on a dense mesh whose faces are not quads (a triangulated model) every patch is irregular, so a mesh of 180 000
+triangles took 9 GB at level 4 and a model of 1.4 million triangles more than 16 GB. Karma's memory follows its diced
+result instead. The level is now at most budget / patches (500 000, between 1 and 10): a light cage keeps the level it asks
+for, a dense mesh gets 1 or 2. The image barely changes (Gregory end caps beyond the isolated level: 0.1 % at level 1 for
+that mesh), and nothing changes for meshes below 50 000 patches.
+
+diff --git a/src/scene/mesh_subdivision.cpp b/src/scene/mesh_subdivision.cpp
+--- a/src/scene/mesh_subdivision.cpp
++++ b/src/scene/mesh_subdivision.cpp
+@@ -351,7 +351,20 @@
+     /* calculate isolation level */
+     const int isolation = (int)(log2f(max(longest_edge / subd_params->dicing_rate, 1.0f)) + 1.0f);
+ 
+-    return min(isolation, 10);
++    /* Building the patch table costs about the same for every patch on every level of isolation, and on a dense mesh
++     * whose faces are not quads every patch is irregular: a triangulated mesh of 180 000 faces took 9 GB at level 4
++     * (1 GB at level 1). Keep patches times levels within a budget, so the memory follows the size of the mesh as the
++     * diced result does; a light cage keeps the level its longest edge asks for. The patches beyond the isolated level
++     * get Gregory end caps, which barely differ (0.1 % of the image at level 1 for that mesh). */
++    size_t num_patches = 0;
++    for (int f = 0; f < mesh->get_num_subd_faces(); f++) {
++      Mesh::SubdFace face = mesh->get_subd_face(f);
++      num_patches += face.is_quad() ? 1 : face.num_corners;
++    }
++    const size_t budget = 500000;
++    const int max_level = int(std::min(std::max(budget / std::max(num_patches, size_t(1)), size_t(1)), size_t(10)));
++
++    return min(isolation, max_level);
+   }
+ 
+   friend struct OsdPatch;

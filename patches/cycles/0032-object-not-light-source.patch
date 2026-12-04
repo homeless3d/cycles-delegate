@@ -1,0 +1,84 @@
+Objects whose emission is not a light source, as Karma's Treat As Light Source off (`karma:object:treat_as_lightsource`
+0). Object::is_light_source (true by default) off keeps the object out of the light sampling (Object::usable_as_light,
+so no light tree entry), and sets SD_OBJECT_NOT_LIGHT_SOURCE: a ray that hits its emission takes it whole (no MIS, no
+light sample has it), except a ray past its bounce limit (PATH_RAY_TERMINATE_AFTER_TRANSPARENT), which does not count
+it. The emission is then one more bounce, as Karma 22 makes it (measured: at diffuse limit 0 an emissive panel that is
+not a light source does not light the floor, at limit 1 it does, as much as one that is). Kernel change: the GPU
+kernels have to be rebuilt.
+
+--- a/src/kernel/light/sample.h
++++ b/src/kernel/light/sample.h
+@@ -473,6 +473,12 @@
+   if ((path_flag & PATH_RAY_VOLUME_SCATTER) && (sd->flag & SD_EMISSION_NOT_LIGHT)) {
+     return (path_flag & PATH_RAY_TERMINATE_AFTER_TRANSPARENT) ? 0.0f : 1.0f;
+   }
++  /* The emission of an object that is not a light source (Object::is_light_source off) is one more
++   * bounce, as in Karma (Treat As Light Source off): no light sample has it, so no MIS, and a ray past
++   * its bounce limit does not count it. */
++  if (sd->object != OBJECT_NONE && (sd->object_flag & SD_OBJECT_NOT_LIGHT_SOURCE)) {
++    return (path_flag & PATH_RAY_TERMINATE_AFTER_TRANSPARENT) ? 0.0f : 1.0f;
++  }
+   /* A light hit by a ray of a volume lit by next event estimation only. */
+   if (path_flag & PATH_RAY_VOLUME_NEE_ONLY) {
+     return 0.0f;
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -1144,6 +1144,8 @@
+   /* rays skip the back (front) faces of the object's triangles */
+   SD_OBJECT_CULL_BACKFACE = (1 << 16),
+   SD_OBJECT_CULL_FRONTFACE = (1 << 17),
++  /* the object's emission is not sampled as a light (Object::is_light_source off) */
++  SD_OBJECT_NOT_LIGHT_SOURCE = (1 << 18),
+ 
+   /* object is using caustics */
+   SD_OBJECT_CAUSTICS = (SD_OBJECT_CAUSTICS_CASTER | SD_OBJECT_CAUSTICS_RECEIVER),
+@@ -1153,7 +1155,7 @@
+                      SD_OBJECT_INTERSECTS_VOLUME | SD_OBJECT_SHADOW_CATCHER |
+                      SD_OBJECT_HAS_VOLUME_ATTRIBUTES | SD_OBJECT_CAUSTICS |
+                      SD_OBJECT_HAS_VOLUME_MOTION | SD_OBJECT_CULL_BACKFACE |
+-                     SD_OBJECT_CULL_FRONTFACE)
++                     SD_OBJECT_CULL_FRONTFACE | SD_OBJECT_NOT_LIGHT_SOURCE)
+ };
+ 
+ struct ccl_align(16) ShaderData
+--- a/src/scene/object.cpp
++++ b/src/scene/object.cpp
+@@ -96,6 +96,7 @@
+ 
+   SOCKET_BOOLEAN(is_shadow_catcher, "Shadow Catcher", false);
+   SOCKET_INT(face_culling, "Face Culling", 0);
++  SOCKET_BOOLEAN(is_light_source, "Light Source", true);
+ 
+   SOCKET_BOOLEAN(is_caustics_caster, "Cast Shadow Caustics", false);
+   SOCKET_BOOLEAN(is_caustics_receiver, "Receive Shadow Caustics", false);
+@@ -393,8 +394,8 @@
+   if (!geom->is_mesh() && !geom->is_volume()) {
+     return false;
+   }
+-  /* Skip non-traceable objects. */
+-  if (!is_traceable()) {
++  /* Skip non-traceable objects, and objects whose emission only the rays that bounce find. */
++  if (!is_traceable() || !is_light_source) {
+     return false;
+   }
+   /* Skip if we are not visible for BSDFs. */
+@@ -626,6 +627,9 @@
+   if (geom->is_mesh() && (ob->face_culling == 1 || ob->face_culling == 2)) {
+     flag |= ob->face_culling == 1 ? SD_OBJECT_CULL_BACKFACE : SD_OBJECT_CULL_FRONTFACE;
+   }
++  if (!ob->is_light_source) {
++    flag |= SD_OBJECT_NOT_LIGHT_SOURCE;
++  }
+   state->object_flag[ob->index] = flag;
+   state->object_volume_step[ob->index] = FLT_MAX;
+ 
+--- a/src/scene/object.h
++++ b/src/scene/object.h
+@@ -57,6 +57,7 @@
+   NODE_SOCKET_API(int, max_transmission_bounce)
+   NODE_SOCKET_API(bool, is_shadow_catcher)
+   NODE_SOCKET_API(int, face_culling)
++  NODE_SOCKET_API(bool, is_light_source)
+   NODE_SOCKET_API(float, shadow_terminator_shading_offset)
+   NODE_SOCKET_API(float, shadow_terminator_geometry_offset)
+ 

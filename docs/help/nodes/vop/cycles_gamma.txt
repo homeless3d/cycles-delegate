@@ -1,0 +1,38 @@
+#type: node
+#context: vop
+#internal: cycles_gamma
+
+= Cycles Gamma =
+
+"""Applies a gamma power to a color."""
+
+Tab menu: __Cycles / Color__. USD shader id: `cycles:gamma`.
+
+Raises each channel to the power __Gamma__.
+
+@parameters
+
+Color:
+    #id: color
+
+    Input color.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+Gamma:
+    #id: gamma
+
+    Exponent.
+
+    Type: float. Default: `1`. Can be wired.
+
+@outputs
+
+Color:
+    #id: color
+
+    The result. (color)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,943 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Karma and Houdini nodes (kma_ramp_*, kma_rampconst_*, kma_voronoinoise, kma_rayswitch_color, kma_ao,
+# kma_roundededge, ND_kma_camerafalloff) and the Lama BSDF library (ND_lama_*), with the MaterialX helpers Houdini
+# adds (swizzle, hmtlx bias / gain) and the MaterialX flavours of the USD nodes (ND_UsdTransform2d). Lit by a dome
+# of 1; expected values are the node definitions (analytic): pixel = value. Voronoi is checked by statistics
+# (Cycles' own hash). The camera falloff of a quad tilted 60 degrees is cos 60 = 0.5; bias and gain of the
+# camera falloff node are not applied.
+# Karma 22 renders the same graphs (it segfaults on the 25 materials together, so the groups were rendered
+# separately) and agrees within 8 % on the ramps, voronoi, rayswitch, ao, roundededge, camera falloff, swizzle,
+# the USD alias and the Lama diffuse / translucent / emission / dielectric / conductor / add nodes. It gives a
+# lama_layer of a dielectric without transmission over diffuse of 0.04 (the base is blocked: checked, as here),
+# and differs from the node definitions for lama_mix (0.29 against 0.35 for mix 0.25 of 0.2 and 0.8, unexplained)
+# and for the hmtlx bias (0.21 against 0.25) and gain (0.32 against 0.30): those checks keep the definition.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 100
+        float verticalAperture = 100
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "ramp_color"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ramp_color/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ramp_color/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_ramp_color"
+                float inputs:t = 0.25
+                float[] inputs:keys = [0.0, 0.5, 1.0]
+                color3f[] inputs:values = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)]
+                string[] inputs:basis = ["linear", "linear", "linear"]
+                color3f outputs:out
+            }
+        }
+        def Material "ramp_float"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ramp_float/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ramp_float/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_ramp_float"
+                float inputs:t = 0.75
+                float[] inputs:keys = [0.0, 1.0]
+                float[] inputs:values = [0.2, 0.8]
+                string[] inputs:basis = ["linear", "linear"]
+                color3f outputs:out
+            }
+        }
+        def Material "rampconst_float"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/rampconst_float/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/rampconst_float/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_rampconst_float"
+                float inputs:t = 0.6
+                float[] inputs:fkeys = [0.0, 0.5]
+                float[] inputs:fvalues = [0.2, 0.8]
+                string[] inputs:fbasis = ["constant", "constant"]
+                color3f outputs:out
+            }
+        }
+        def Material "voronoi3d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/voronoi3d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/voronoi3d/op.outputs:distance>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "p"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </World/Materials/voronoi3d/p.outputs:out>
+                float inputs:in2 = 4.0
+                float3 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_voronoinoise3d_float"
+                float3 inputs:position.connect = </World/Materials/voronoi3d/s.outputs:out>
+                float outputs:distance
+                float3 outputs:p1
+            }
+        }
+        def Material "voronoi3d_f2"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/voronoi3d_f2/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/voronoi3d_f2/op.outputs:distance>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "p"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+            def Shader "s"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </World/Materials/voronoi3d_f2/p.outputs:out>
+                float inputs:in2 = 4.0
+                float3 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_voronoinoise3d_vector2"
+                float3 inputs:position.connect = </World/Materials/voronoi3d_f2/s.outputs:out>
+                float2 outputs:distance
+            }
+        }
+        def Material "rayswitch"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/rayswitch/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/rayswitch/op.outputs:result>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_rayswitch_color"
+                color3f inputs:camera = (0.2, 0.4, 0.6)
+                color3f inputs:diffuse = (0.9, 0.1, 0.1)
+                color3f inputs:glossy_reflection = (0.1, 0.9, 0.1)
+                color3f outputs:result
+            }
+        }
+        def Material "ao"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ao/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ao/op.outputs:visibility>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_ao"
+                int inputs:samples = 16
+                float outputs:visibility
+            }
+        }
+        def Material "camerafalloff"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/camerafalloff/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/camerafalloff/op.outputs:falloff>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_kma_camerafalloff"
+                float outputs:falloff
+                color3f outputs:color
+            }
+        }
+        def Material "camerafalloff_tilt"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/camerafalloff_tilt/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/camerafalloff_tilt/op.outputs:falloff>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_kma_camerafalloff"
+                float outputs:falloff
+                color3f outputs:color
+            }
+        }
+        def Material "roundededge"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/roundededge/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/roundededge/a.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_roundededge"
+                float inputs:radius = 0.01
+                color3f outputs:roundN
+                float outputs:roundMask
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </World/Materials/roundededge/op.outputs:roundN>
+                float inputs:in2 = 0.5
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_add_vector3FA"
+                float3 inputs:in1.connect = </World/Materials/roundededge/m.outputs:out>
+                float inputs:in2 = 0.5
+                float3 outputs:out
+            }
+        }
+        def Material "lama_diffuse"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/lama_diffuse/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_lama_diffuse"
+                color3f inputs:color = (0.3, 0.5, 0.7)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_lama_surface"
+                token inputs:materialFront.connect = </World/Materials/lama_diffuse/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "lama_emission"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/lama_emission/ss.outputs:out>
+            def Shader "e"
+            {
+                uniform token info:id = "ND_lama_emission"
+                color3f inputs:color = (0.4, 0.3, 0.2)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:edf.connect = </World/Materials/lama_emission/e.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "lama_translucent"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/lama_translucent/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_lama_translucent"
+                color3f inputs:color = (0.5, 0.4, 0.3)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_lama_surface"
+                token inputs:materialFront.connect = </World/Materials/lama_translucent/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "lama_dielectric"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/lama_dielectric/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_lama_dielectric"
+                float inputs:roughness = 0.0
+                color3f inputs:transmissionTint = (0.0, 0.0, 0.0)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_lama_surface"
+                token inputs:materialFront.connect = </World/Materials/lama_dielectric/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "lama_conductor"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/lama_conductor/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_lama_conductor"
+                float inputs:roughness = 0.0
+                int inputs:fresnelMode = 1
+                color3f inputs:reflectivity = (0.9, 0.6, 0.2)
+                color3f inputs:edgeColor = (0.9, 0.6, 0.2)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_lama_surface"
+                token inputs:materialFront.connect = </World/Materials/lama_conductor/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "lama_layer"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/lama_layer/ss.outputs:out>
+            def Shader "base"
+            {
+                uniform token info:id = "ND_lama_diffuse"
+                color3f inputs:color = (0.5, 0.5, 0.5)
+                token outputs:out
+            }
+            def Shader "top"
+            {
+                uniform token info:id = "ND_lama_dielectric"
+                float inputs:roughness = 0.0
+                color3f inputs:transmissionTint = (0.0, 0.0, 0.0)
+                token outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_lama_layer_bsdf"
+                token inputs:materialTop.connect = </World/Materials/lama_layer/top.outputs:out>
+                token inputs:materialBase.connect = </World/Materials/lama_layer/base.outputs:out>
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_lama_surface"
+                token inputs:materialFront.connect = </World/Materials/lama_layer/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "lama_mix"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/lama_mix/ss.outputs:out>
+            def Shader "m1"
+            {
+                uniform token info:id = "ND_lama_diffuse"
+                color3f inputs:color = (0.2, 0.2, 0.2)
+                token outputs:out
+            }
+            def Shader "m2"
+            {
+                uniform token info:id = "ND_lama_diffuse"
+                color3f inputs:color = (0.8, 0.8, 0.8)
+                token outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_lama_mix_bsdf"
+                token inputs:material1.connect = </World/Materials/lama_mix/m1.outputs:out>
+                token inputs:material2.connect = </World/Materials/lama_mix/m2.outputs:out>
+                float inputs:mix = 0.25
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_lama_surface"
+                token inputs:materialFront.connect = </World/Materials/lama_mix/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "lama_add"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/lama_add/ss.outputs:out>
+            def Shader "m1"
+            {
+                uniform token info:id = "ND_lama_diffuse"
+                color3f inputs:color = (0.2, 0.2, 0.2)
+                token outputs:out
+            }
+            def Shader "m2"
+            {
+                uniform token info:id = "ND_lama_diffuse"
+                color3f inputs:color = (0.8, 0.8, 0.8)
+                token outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_lama_add_bsdf"
+                token inputs:material1.connect = </World/Materials/lama_add/m1.outputs:out>
+                token inputs:material2.connect = </World/Materials/lama_add/m2.outputs:out>
+                float inputs:weight1 = 1.0
+                float inputs:weight2 = 0.5
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_lama_surface"
+                token inputs:materialFront.connect = </World/Materials/lama_add/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "swizzle_bgr"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/swizzle_bgr/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/swizzle_bgr/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.2, 0.5, 0.8)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_swizzle_color3_color3"
+                color3f inputs:in.connect = </World/Materials/swizzle_bgr/c.outputs:out>
+                string inputs:channels = "bgr"
+                color3f outputs:out
+            }
+        }
+        def Material "swizzle_float"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/swizzle_float/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/swizzle_float/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.2, 0.5, 0.8)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_swizzle_color3_float"
+                color3f inputs:in.connect = </World/Materials/swizzle_float/c.outputs:out>
+                string inputs:channels = "g"
+                float outputs:out
+            }
+        }
+        def Material "bias"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/bias/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/bias/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_hmtlxbias_float"
+                float inputs:in = 0.5
+                float inputs:bias = 0.25
+                float outputs:out
+            }
+        }
+        def Material "gain"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/gain/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/gain/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_hmtlxgain_float"
+                float inputs:in = 0.3
+                float inputs:gain = 0.5
+                float outputs:out
+            }
+        }
+        def Material "usd_alias"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/usd_alias/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/usd_alias/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.2, 0.5, 0.8)
+                color3f outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_UsdTransform2d"
+                float2 inputs:in = (0.2, 0.4)
+                float2 inputs:scale = (2.0, 1.0)
+                float2 inputs:translation = (0.1, 0.0)
+                float2 outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_ramp_color" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ramp_color>
+        double3 xformOp:translate = (-4, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ramp_float" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ramp_float>
+        double3 xformOp:translate = (-2, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_rampconst_float" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/rampconst_float>
+        double3 xformOp:translate = (0, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_voronoi3d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/voronoi3d>
+        double3 xformOp:translate = (2, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_voronoi3d_f2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/voronoi3d_f2>
+        double3 xformOp:translate = (4, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_rayswitch" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/rayswitch>
+        double3 xformOp:translate = (-4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ao" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ao>
+        double3 xformOp:translate = (-2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_camerafalloff" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/camerafalloff>
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_camerafalloff_tilt" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/camerafalloff_tilt>
+        double3 xformOp:translate = (2, 2, 0)
+        float xformOp:rotateX = 60
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+
+    def Mesh "q_roundededge" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/roundededge>
+        double3 xformOp:translate = (4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_lama_diffuse" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/lama_diffuse>
+        double3 xformOp:translate = (-4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_lama_emission" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/lama_emission>
+        double3 xformOp:translate = (-2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_lama_translucent" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/lama_translucent>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_lama_dielectric" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/lama_dielectric>
+        double3 xformOp:translate = (2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_lama_conductor" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/lama_conductor>
+        double3 xformOp:translate = (4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_lama_layer" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/lama_layer>
+        double3 xformOp:translate = (-4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_lama_mix" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/lama_mix>
+        double3 xformOp:translate = (-2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_lama_add" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/lama_add>
+        double3 xformOp:translate = (0, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_swizzle_bgr" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/swizzle_bgr>
+        double3 xformOp:translate = (2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_swizzle_float" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/swizzle_float>
+        double3 xformOp:translate = (4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_bias" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/bias>
+        double3 xformOp:translate = (-4, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_gain" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/gain>
+        double3 xformOp:translate = (-2, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_usd_alias" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/usd_alias>
+        double3 xformOp:translate = (0, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (160, 160)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_karma_nodes.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

@@ -1,0 +1,251 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Lights that are visible to the camera (inputs:karma:light:renderlightgeo) in front of a floor: rect and disk seen from the side that emits,
+# a single sided rect seen from behind, a two sided disk seen from behind, and a sphere. Values in check.py, from Karma 21 and 22.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 240
+        float verticalAperture = 240
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "M"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/M/grey/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                float inputs:roughness = 1
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "floor" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-12, -12, 0), (12, -12, 0), (12, 12, 0), (-12, 12, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/M/grey>
+    }
+    def RectLight "rect_front"
+    {
+        float inputs:intensity = 8
+        bool inputs:karma:light:renderlightgeo = 1
+        float inputs:width = 3
+        float inputs:height = 3
+        double3 xformOp:translate = (-6, 6, 2)
+        float xformOp:rotateX = 180
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+    def RectLight "rect_back"
+    {
+        float inputs:intensity = 8
+        bool inputs:karma:light:renderlightgeo = 1
+        float inputs:width = 3
+        float inputs:height = 3
+        double3 xformOp:translate = (6, 6, 2)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DiskLight "disk_front"
+    {
+        float inputs:intensity = 8
+        bool inputs:karma:light:renderlightgeo = 1
+        float inputs:radius = 1.5
+        double3 xformOp:translate = (-6, -6, 2)
+        float xformOp:rotateX = 180
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+    def DiskLight "disk_back"
+    {
+        bool inputs:karma:light:singlesided = 0
+        float inputs:intensity = 8
+        bool inputs:karma:light:renderlightgeo = 1
+        float inputs:radius = 1.5
+        double3 xformOp:translate = (6, -6, 2)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def SphereLight "sphere"
+    {
+        float inputs:intensity = 8
+        bool inputs:karma:light:renderlightgeo = 1
+        float inputs:radius = 1.5
+        double3 xformOp:translate = (0, 0, 2)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.3
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (96, 96)
+        rel products = </Render/product>
+        int cycles:samples = 64
+        bool cycles:adaptive_sampling = 0
+        int karma:global:randomseed = 1
+        int karma:global:pathtracedsamples = 64
+    }
+    def RenderProduct "product"
+    {
+        token productName = "M07_visible_lights.exr"
+        rel orderedVars = [</Render/C>, </Render/cl>, </Render/dd>, </Render/CryptoObject>, </Render/CryptoMaterial>, </Render/N>, </Render/depth>, </Render/CryptoObject00>, </Render/CryptoObject01>, </Render/CryptoObject02>, </Render/CryptoMaterial00>, </Render/CryptoMaterial01>, </Render/CryptoMaterial02>]
+    }
+    def RenderVar "CryptoObject" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float3"
+        custom token driver:parameters:aov:format = "float3"
+        custom string driver:parameters:aov:name = "CryptoObject"
+        uniform string sourceName = "__name"
+        uniform token sourceType = "primvar"
+        custom bool driver:parameters:aov:karma:cryptomatte = 1
+        custom int driver:parameters:aov:karma:cryptomatterank = 6
+    }
+    def RenderVar "CryptoMaterial" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float3"
+        custom token driver:parameters:aov:format = "float3"
+        custom string driver:parameters:aov:name = "CryptoMaterial"
+        uniform string sourceName = "__materialname"
+        uniform token sourceType = "primvar"
+        custom bool driver:parameters:aov:karma:cryptomatte = 1
+        custom int driver:parameters:aov:karma:cryptomatterank = 6
+    }
+    def RenderVar "CryptoObject00" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoObject00"
+        uniform string sourceName = "cryptomatte:object"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoObject01" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoObject01"
+        uniform string sourceName = "cryptomatte:object"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoObject02" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoObject02"
+        uniform string sourceName = "cryptomatte:object"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoMaterial00" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoMaterial00"
+        uniform string sourceName = "cryptomatte:material"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoMaterial01" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoMaterial01"
+        uniform string sourceName = "cryptomatte:material"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoMaterial02" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoMaterial02"
+        uniform string sourceName = "cryptomatte:material"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "cl" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "cl"
+        uniform string sourceName = "CL"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "dd" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "dd"
+        uniform string sourceName = "C<RD>L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "depth" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "depth"
+        uniform string sourceName = "ray:hitPz"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "N" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "normal3f"
+        custom token driver:parameters:aov:format = "normal3f"
+        custom string driver:parameters:aov:name = "N"
+        uniform string sourceName = "ray:hitN"
+        uniform token sourceType = "raw"
+    }
+}

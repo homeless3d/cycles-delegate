@@ -1,0 +1,45 @@
+= Cycles native nodes: volumes =
+
+"""Absorption, scattering, Principled Volume and the Emission volume, inside the shaderball."""
+
+Every picture is the same scene: Houdini's shaderball with the material of the node on its shell. See [Cycles native nodes|/cycles/native_nodes#images] for the light and camera setup. The values under each picture are the parameters the picture was rendered with.
+
+== Cycles Volume Absorption == (absorption_volume)
+
+A medium that only absorbs light: colored, clear fog or dye.
+
+:fig: [Image:/images/cycles/absorption_volume.jpg]
+    """Volume Absorption. Parameters: `color` (0.1, 0.6, 0.9), `density` 25."""
+
+Parameters and details: [page of the Cycles Volume Absorption node|Node:vop/cycles_absorption_volume].
+
+== Cycles Principled Volume == (principled_volume)
+
+All-round volume: scattering, absorption, emission and blackbody fire in one node, driven by density and temperature.
+
+:fig: [Image:/images/cycles/principled_volume.jpg]
+    """Principled Volume: density and absorption. Parameters: `color` (0.8, 0.8, 0.8), `density` 50, `absorption_color` (0.9, 0.5, 0.2), `anisotropy` 0."""
+
+:fig: [Image:/images/cycles/principled_volume_fire.jpg]
+    """Principled Volume: blackbody emission. Parameters: `density` 12, `color` (0.2, 0.2, 0.2), `emission_strength` 0, `blackbody_intensity` 3, `blackbody_tint` (1, 1, 1), `temperature` 1800."""
+
+Parameters and details: [page of the Cycles Principled Volume node|Node:vop/cycles_principled_volume].
+
+== Cycles Volume Scatter == (scatter_volume)
+
+A medium that scatters light: milk, clouds, smoke without absorption.
+
+:fig: [Image:/images/cycles/scatter_volume.jpg]
+    """Volume Scatter. Parameters: `color` (0.9, 0.9, 0.9), `density` 70, `anisotropy` 0."""
+
+:fig: [Image:/images/cycles/scatter_volume_aniso.jpg]
+    """Volume Scatter: Anisotropy 0.7. Parameters: `color` (0.9, 0.55, 0.3), `density` 70, `anisotropy` 0.7."""
+
+Parameters and details: [page of the Cycles Volume Scatter node|Node:vop/cycles_scatter_volume].
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]
+* [Cycles native nodes: surface shaders|/cycles/native_shaders]
+* [Cycles native nodes: textures, colors and converters|/cycles/native_textures]
+* [Cycles native nodes: inputs and vectors|/cycles/native_inputs]

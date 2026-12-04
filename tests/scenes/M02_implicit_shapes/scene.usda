@@ -1,0 +1,116 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Cone, Cylinder and Capsule prims against Karma: radius 1, height 2. Top row: axis Y, turned (35, 20, 0) degrees so the caps and
+# the sides show; bottom row: axis Z, seen end on. 32 px per unit, dome light and a sun from the camera.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.25
+    }
+
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 5000
+    }
+
+    def Cone "cone_tilted"
+    {
+        double radius = 1
+        double height = 2
+        uniform token axis = "Y"
+        double3 xformOp:translate = (-4, 2, 0)
+        double3 xformOp:rotateXYZ = (35, 20, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Cylinder "cylinder_tilted"
+    {
+        double radius = 1
+        double height = 2
+        uniform token axis = "Y"
+        double3 xformOp:translate = (0, 2, 0)
+        double3 xformOp:rotateXYZ = (35, 20, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Capsule "capsule_tilted"
+    {
+        double radius = 1
+        double height = 2
+        uniform token axis = "Y"
+        double3 xformOp:translate = (4, 2, 0)
+        double3 xformOp:rotateXYZ = (35, 20, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Cone "cone_end_on"
+    {
+        double radius = 1
+        double height = 2
+        uniform token axis = "Z"
+        double3 xformOp:translate = (-4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cylinder "cylinder_end_on"
+    {
+        double radius = 1
+        double height = 2
+        uniform token axis = "Z"
+        double3 xformOp:translate = (0, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Capsule "capsule_end_on"
+    {
+        double radius = 1
+        double height = 2
+        uniform token axis = "Z"
+        double3 xformOp:translate = (4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (384, 256)
+        rel products = </Render/product>
+        int karma:global:samplesperpixel = 64
+        int cycles:samples = 64
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M02_implicit_shapes.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+        bool driver:parameters:aov:husk:multiSampled = 1
+    }
+}

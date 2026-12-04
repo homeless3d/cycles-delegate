@@ -1,0 +1,43 @@
+#type: node
+#context: vop
+#internal: cycles_fresnel
+
+= Cycles Fresnel =
+
+"""How much a dielectric reflects at this angle of view: the Fresnel factor."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:fresnel`.
+
+:fig: [Image:/images/cycles/fresnel.jpg]
+    """Fresnel mixes two closures. Nodes: Cycles Fresnel: `IOR` 1.45; Cycles Diffuse BSDF: `color` (0.05, 0.1, 0.4); Cycles Glossy BSDF: `color` (1, 1, 1), `roughness` 0.02; Cycles Mix Shader: `fac` from Cycles Fresnel `fac`, `closure1` from Cycles Diffuse BSDF `BSDF`, `closure2` from Cycles Glossy BSDF `BSDF`."""
+
+Higher at grazing angles. Use it as the factor of a [Mix Shader|Node:vop/cycles_mix_closure] to layer a gloss over a base, as the picture does.
+
+@parameters
+
+IOR:
+    #id: IOR
+
+    Index of refraction.
+
+    Type: float. Default: `1.5`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+@outputs
+
+Fac:
+    #id: fac
+
+    The reflection factor. (float)
+
+@related
+
+* [Cycles Layer Weight|Node:vop/cycles_layer_weight]
+* [Cycles Mix Shader|Node:vop/cycles_mix_closure]
+* [Cycles native nodes|/cycles/native_nodes]

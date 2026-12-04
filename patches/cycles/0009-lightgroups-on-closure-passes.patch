@@ -1,0 +1,321 @@
+Light groups on the closure passes: Pass::lightgroup now works on diffuse, glossy, transmission and volume direct and indirect, and on emission, not only on combined.
+Each pass type has a block with one pass per light group, in the order of the groups: Film adds the ones not asked for, and light group indices are alphabetical.
+
+diff --git a/src/kernel/data_template.h b/src/kernel/data_template.h
+index 1fcc683..d6e06bd 100644
+--- a/src/kernel/data_template.h
++++ b/src/kernel/data_template.h
+@@ -150,6 +150,19 @@ KERNEL_STRUCT_MEMBER(film, int, pass_blocked_glossy_indirect)
+ KERNEL_STRUCT_MEMBER(film, int, pass_blocked_transmission_direct)
+ KERNEL_STRUCT_MEMBER(film, int, pass_blocked_transmission_indirect)
+ KERNEL_STRUCT_MEMBER(film, int, use_blocked_passes)
++/* Light groups of the closure passes, each block in the order of the light groups. */
++KERNEL_STRUCT_MEMBER(film, int, pass_lightgroup_diffuse_direct)
++KERNEL_STRUCT_MEMBER(film, int, pass_lightgroup_diffuse_indirect)
++KERNEL_STRUCT_MEMBER(film, int, pass_lightgroup_glossy_direct)
++KERNEL_STRUCT_MEMBER(film, int, pass_lightgroup_glossy_indirect)
++KERNEL_STRUCT_MEMBER(film, int, pass_lightgroup_transmission_direct)
++KERNEL_STRUCT_MEMBER(film, int, pass_lightgroup_transmission_indirect)
++KERNEL_STRUCT_MEMBER(film, int, pass_lightgroup_volume_direct)
++KERNEL_STRUCT_MEMBER(film, int, pass_lightgroup_volume_indirect)
++KERNEL_STRUCT_MEMBER(film, int, pass_lightgroup_emission)
++KERNEL_STRUCT_MEMBER(film, int, use_lightgroup_closures)
++KERNEL_STRUCT_MEMBER(film, int, pad_lightgroup_closures1)
++KERNEL_STRUCT_MEMBER(film, int, pad_lightgroup_closures2)
+ KERNEL_STRUCT_END(KernelFilm)
+ 
+ /* Integrator. */
+diff --git a/src/kernel/film/light_passes.h b/src/kernel/film/light_passes.h
+index fefa2cd..e5ec1df 100644
+--- a/src/kernel/film/light_passes.h
++++ b/src/kernel/film/light_passes.h
+@@ -363,6 +363,47 @@ ccl_device_inline void film_write_combined_transparent_pass(KernelGlobals kg,
+   film_write_adaptive_buffer(kg, sample, contribution, buffer);
+ }
+ 
++/* Light of one light group, split by closure as the plain passes are. */
++ccl_device_inline void film_write_lightgroup_closures(KernelGlobals kg,
++                                                      ccl_global float *ccl_restrict buffer,
++                                                      const uint32_t path_flag,
++                                                      const bool direct,
++                                                      const Spectrum diffuse_weight,
++                                                      const Spectrum glossy_weight,
++                                                      const int lightgroup,
++                                                      const Spectrum contribution)
++{
++  if (!kernel_data.film.use_lightgroup_closures || lightgroup == LIGHTGROUP_NONE) {
++    return;
++  }
++  const int offset = 3 * lightgroup;
++  if (path_flag & PATH_RAY_SURFACE_PASS) {
++    const int diffuse = direct ? kernel_data.film.pass_lightgroup_diffuse_direct :
++                                 kernel_data.film.pass_lightgroup_diffuse_indirect;
++    const int glossy = direct ? kernel_data.film.pass_lightgroup_glossy_direct :
++                                kernel_data.film.pass_lightgroup_glossy_indirect;
++    const int transmission = direct ? kernel_data.film.pass_lightgroup_transmission_direct :
++                                      kernel_data.film.pass_lightgroup_transmission_indirect;
++    if (diffuse != PASS_UNUSED) {
++      film_write_pass_spectrum(buffer + diffuse + offset, diffuse_weight * contribution);
++    }
++    if (glossy != PASS_UNUSED) {
++      film_write_pass_spectrum(buffer + glossy + offset, glossy_weight * contribution);
++    }
++    if (transmission != PASS_UNUSED) {
++      film_write_pass_spectrum(buffer + transmission + offset,
++                               (one_spectrum() - diffuse_weight - glossy_weight) * contribution);
++    }
++  }
++  else if (path_flag & PATH_RAY_VOLUME_PASS) {
++    const int volume = direct ? kernel_data.film.pass_lightgroup_volume_direct :
++                                kernel_data.film.pass_lightgroup_volume_indirect;
++    if (volume != PASS_UNUSED) {
++      film_write_pass_spectrum(buffer + volume + offset, contribution);
++    }
++  }
++}
++
+ /* Write background or emission to appropriate pass. */
+ ccl_device_inline void film_write_emission_or_background_pass(
+     KernelGlobals kg,
+@@ -370,7 +411,8 @@ ccl_device_inline void film_write_emission_or_background_pass(
+     Spectrum contribution,
+     ccl_global float *ccl_restrict buffer,
+     const int pass,
+-    const int lightgroup = LIGHTGROUP_NONE)
++    const int lightgroup = LIGHTGROUP_NONE,
++    const bool is_emission = false)
+ {
+   if (!(kernel_data.film.light_pass_flag & PASS_ANY)) {
+     return;
+@@ -403,6 +445,12 @@ ccl_device_inline void film_write_emission_or_background_pass(
+   if (!(path_flag & PATH_RAY_ANY_PASS)) {
+     /* Directly visible, write to emission or background pass. */
+     pass_offset = pass;
++    if (is_emission && lightgroup != LIGHTGROUP_NONE &&
++        kernel_data.film.pass_lightgroup_emission != PASS_UNUSED)
++    {
++      film_write_pass_spectrum(buffer + kernel_data.film.pass_lightgroup_emission + 3 * lightgroup,
++                               contribution);
++    }
+   }
+   else if (is_shadowcatcher) {
+     /* Don't write any light passes for shadow catcher, for easier
+@@ -410,6 +458,17 @@ ccl_device_inline void film_write_emission_or_background_pass(
+     return;
+   }
+   else if (kernel_data.kernel_features & KERNEL_FEATURE_LIGHT_PASSES) {
++    if (kernel_data.film.use_lightgroup_closures) {
++      film_write_lightgroup_closures(kg,
++                                     buffer,
++                                     path_flag,
++                                     INTEGRATOR_STATE(state, path, bounce) == 1,
++                                     INTEGRATOR_STATE(state, path, pass_diffuse_weight),
++                                     INTEGRATOR_STATE(state, path, pass_glossy_weight),
++                                     lightgroup,
++                                     contribution);
++    }
++
+     if (path_flag & PATH_RAY_SURFACE_PASS) {
+       /* Indirectly visible through reflection. */
+       const Spectrum diffuse_weight = INTEGRATOR_STATE(state, path, pass_diffuse_weight);
+@@ -549,6 +608,17 @@ ccl_device_inline void film_write_direct_light(KernelGlobals kg,
+     }
+ 
+     if (kernel_data.kernel_features & KERNEL_FEATURE_LIGHT_PASSES) {
++      if (kernel_data.film.use_lightgroup_closures) {
++        film_write_lightgroup_closures(kg,
++                                       buffer,
++                                       path_flag,
++                                       INTEGRATOR_STATE(state, shadow_path, bounce) == 0,
++                                       INTEGRATOR_STATE(state, shadow_path, pass_diffuse_weight),
++                                       INTEGRATOR_STATE(state, shadow_path, pass_glossy_weight),
++                                       lightgroup,
++                                       contribution);
++      }
++
+       int pass_offset = PASS_UNUSED;
+ 
+       if (path_flag & PATH_RAY_SURFACE_PASS) {
+@@ -679,7 +749,7 @@ ccl_device_inline void film_write_volume_emission(KernelGlobals kg,
+ 
+   film_write_combined_pass(kg, path_flag, sample, contribution, buffer);
+   film_write_emission_or_background_pass(
+-      kg, state, contribution, buffer, kernel_data.film.pass_emission, lightgroup);
++      kg, state, contribution, buffer, kernel_data.film.pass_emission, lightgroup, true);
+ }
+ 
+ ccl_device_inline void film_write_surface_emission(KernelGlobals kg,
+@@ -698,7 +768,7 @@ ccl_device_inline void film_write_surface_emission(KernelGlobals kg,
+ 
+   film_write_combined_pass(kg, path_flag, sample, contribution, buffer);
+   film_write_emission_or_background_pass(
+-      kg, state, contribution, buffer, kernel_data.film.pass_emission, lightgroup);
++      kg, state, contribution, buffer, kernel_data.film.pass_emission, lightgroup, true);
+ }
+ 
+ CCL_NAMESPACE_END
+diff --git a/src/scene/film.cpp b/src/scene/film.cpp
+index cd91e8d..c27e61f 100644
+--- a/src/scene/film.cpp
++++ b/src/scene/film.cpp
+@@ -16,6 +16,8 @@
+ 
+ #include "util/math.h"
+ #include "util/math_cdf.h"
++#include "util/set.h"
++#include "util/string.h"
+ #include "util/time.h"
+ 
+ CCL_NAMESPACE_BEGIN
+@@ -193,6 +195,16 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
+   kfilm->pass_volume_direct = PASS_UNUSED;
+   kfilm->pass_volume_indirect = PASS_UNUSED;
+   kfilm->pass_lightgroup = PASS_UNUSED;
++  kfilm->pass_lightgroup_diffuse_direct = PASS_UNUSED;
++  kfilm->pass_lightgroup_diffuse_indirect = PASS_UNUSED;
++  kfilm->pass_lightgroup_glossy_direct = PASS_UNUSED;
++  kfilm->pass_lightgroup_glossy_indirect = PASS_UNUSED;
++  kfilm->pass_lightgroup_transmission_direct = PASS_UNUSED;
++  kfilm->pass_lightgroup_transmission_indirect = PASS_UNUSED;
++  kfilm->pass_lightgroup_volume_direct = PASS_UNUSED;
++  kfilm->pass_lightgroup_volume_indirect = PASS_UNUSED;
++  kfilm->pass_lightgroup_emission = PASS_UNUSED;
++  kfilm->use_lightgroup_closures = 0;
+ 
+   /* Mark passes as unused so that the kernel knows the pass is inaccessible. */
+   kfilm->pass_denoising_normal = PASS_UNUSED;
+@@ -211,7 +223,6 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
+   bool have_cryptomatte = false;
+   bool have_aov_color = false;
+   bool have_aov_value = false;
+-  bool have_lightgroup = false;
+ 
+   for (size_t i = 0; i < scene->passes.size(); i++) {
+     const Pass *pass = scene->passes[i];
+@@ -247,9 +258,47 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
+     }
+ 
+     if (!pass->get_lightgroup().empty()) {
+-      if (!have_lightgroup) {
+-        kfilm->pass_lightgroup = kfilm->pass_stride;
+-        have_lightgroup = true;
++      /* Each pass type has one block with a pass per light group, see finalize_passes(). */
++      int *first = nullptr;
++      switch (pass->get_type()) {
++        case PASS_COMBINED:
++          first = &kfilm->pass_lightgroup;
++          break;
++        case PASS_DIFFUSE_DIRECT:
++          first = &kfilm->pass_lightgroup_diffuse_direct;
++          break;
++        case PASS_DIFFUSE_INDIRECT:
++          first = &kfilm->pass_lightgroup_diffuse_indirect;
++          break;
++        case PASS_GLOSSY_DIRECT:
++          first = &kfilm->pass_lightgroup_glossy_direct;
++          break;
++        case PASS_GLOSSY_INDIRECT:
++          first = &kfilm->pass_lightgroup_glossy_indirect;
++          break;
++        case PASS_TRANSMISSION_DIRECT:
++          first = &kfilm->pass_lightgroup_transmission_direct;
++          break;
++        case PASS_TRANSMISSION_INDIRECT:
++          first = &kfilm->pass_lightgroup_transmission_indirect;
++          break;
++        case PASS_VOLUME_DIRECT:
++          first = &kfilm->pass_lightgroup_volume_direct;
++          break;
++        case PASS_VOLUME_INDIRECT:
++          first = &kfilm->pass_lightgroup_volume_indirect;
++          break;
++        case PASS_EMISSION:
++          first = &kfilm->pass_lightgroup_emission;
++          break;
++        default:
++          break;
++      }
++      if (first && *first == PASS_UNUSED) {
++        *first = kfilm->pass_stride;
++      }
++      if (pass->get_type() != PASS_COMBINED && pass->get_type() != PASS_EMISSION) {
++        kfilm->use_lightgroup_closures = 1;
+       }
+       kfilm->pass_stride += pass->get_info().num_components;
+       continue;
+@@ -486,16 +535,18 @@ int Film::get_aov_offset(Scene *scene, string name, bool &is_color)
+ 
+ bool Film::update_lightgroups(Scene *scene)
+ {
+-  map<ustring, int> lightgroups;
+-  int i = 0;
++  /* In the order of the passes within a block, see compare_pass_order(). */
++  std::set<ustring> names;
+   for (const Pass *pass : scene->passes) {
+-    const ustring lightgroup = pass->get_lightgroup();
+-    if (!lightgroup.empty()) {
+-      if (!lightgroups.count(lightgroup)) {
+-        lightgroups[lightgroup] = i++;
+-      }
++    if (!pass->get_lightgroup().empty()) {
++      names.insert(pass->get_lightgroup());
+     }
+   }
++  map<ustring, int> lightgroups;
++  int i = 0;
++  for (const ustring &name : names) {
++    lightgroups[name] = i++;
++  }
+   if (scene->lightgroups != lightgroups) {
+     scene->lightgroups = lightgroups;
+     return true;
+@@ -683,7 +734,11 @@ static bool compare_pass_order(const Pass *a, const Pass *b)
+     const int is_lightgroup_a = !a->get_lightgroup().empty();
+     const int is_lightgroup_b = !b->get_lightgroup().empty();
+     if (is_lightgroup_a == is_lightgroup_b) {
+-      return (a->get_type() < b->get_type());
++      if (a->get_type() != b->get_type()) {
++        return (a->get_type() < b->get_type());
++      }
++      /* The light groups of a pass type in one block, in a fixed order. */
++      return a->get_lightgroup() < b->get_lightgroup();
+     }
+     return is_lightgroup_b;
+   }
+@@ -734,6 +789,36 @@ void Film::finalize_passes(Scene *scene, const bool use_denoise)
+     }
+   }
+ 
++  /* The kernel finds a light group's pass from the first of the block of its pass type: every pass
++   * type that has light groups needs them all. */
++  std::set<ustring> lightgroups;
++  std::set<PassType> lightgroup_types;
++  for (const Pass *pass : new_passes) {
++    if (!pass->get_lightgroup().empty()) {
++      lightgroups.insert(pass->get_lightgroup());
++      lightgroup_types.insert(pass->get_type());
++    }
++  }
++  for (const PassType type : lightgroup_types) {
++    for (const ustring &lightgroup : lightgroups) {
++      bool found = false;
++      for (const Pass *pass : new_passes) {
++        found |= pass->get_type() == type && pass->get_lightgroup() == lightgroup;
++      }
++      if (!found) {
++        unique_ptr<Pass> pass = make_unique<Pass>();
++        pass->set_type(type);
++        pass->set_mode(PassMode::NOISY);
++        pass->set_include_albedo(true);
++        pass->set_lightgroup(lightgroup);
++        pass->set_name(ustring(string_printf("auto_%d_%s", int(type), lightgroup.c_str())));
++        pass->is_auto_ = true;
++        pass->set_owner(scene);
++        new_passes.push_back(std::move(pass));
++      }
++    }
++  }
++
+   /* Order from by components and type, This is required to for AOVs and cryptomatte passes,
+    * which the kernel assumes to be in order. Note this must use stable sort so cryptomatte
+    * passes remain in the right order. */

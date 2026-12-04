@@ -1,0 +1,32 @@
+#type: node
+#context: vop
+#internal: cycles_blackbody
+
+= Cycles Blackbody =
+
+"""The color of a hot body of a temperature."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:blackbody`.
+
+RGB color of blackbody radiation (a light bulb, a flame), from __Temperature__ in Kelvin.
+
+@parameters
+
+Temperature:
+    #id: temperature
+
+    Temperature in Kelvin.
+
+    Type: float. Default: `1200`. Can be wired.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color. (color)
+
+@related
+
+* [Cycles Wavelength|Node:vop/cycles_wavelength]
+* [Cycles native nodes|/cycles/native_nodes]

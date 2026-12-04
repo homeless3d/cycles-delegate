@@ -1,0 +1,125 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# aspectRatioConformPolicy: marks on a plane seen by a 40 x 20 mm aperture
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "perspective"
+        float horizontalAperture = 40
+        float verticalAperture = 20
+        float focalLength = 40
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 10)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Material "grey"
+    {
+        token outputs:surface.connect = </World/grey/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+
+    def Mesh "mark0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.2, -0.2, 0), (0.2, -0.2, 0), (0.2, 0.2, 0), (-0.2, 0.2, 0)]
+    }
+
+    def Mesh "mark1" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-2.2, -0.2, 0), (-1.8, -0.2, 0), (-1.8, 0.2, 0), (-2.2, 0.2, 0)]
+    }
+
+    def Mesh "mark2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(1.8, -0.2, 0), (2.2, -0.2, 0), (2.2, 0.2, 0), (1.8, 0.2, 0)]
+    }
+
+    def Mesh "mark3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.2, -1.2, 0), (0.2, -1.2, 0), (0.2, -0.8, 0), (-0.2, -0.8, 0)]
+    }
+
+    def Mesh "mark4" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.2, 0.8, 0), (0.2, 0.8, 0), (0.2, 1.2, 0), (-0.2, 1.2, 0)]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (96, 96)
+        rel products = </Render/product>
+        int cycles:samples = 128
+        bool cycles:adaptive_sampling = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M06_aspect_conform.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

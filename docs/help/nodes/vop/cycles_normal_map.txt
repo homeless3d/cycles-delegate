@@ -1,0 +1,54 @@
+#type: node
+#context: vop
+#internal: cycles_normal_map
+
+= Cycles Normal Map =
+
+"""Turns a normal map color into a shading normal."""
+
+Tab menu: __Cycles / Vector__. USD shader id: `cycles:normal_map`.
+
+Reads a color from a normal map and gives the perturbed normal, in `tangent`, `object` or `world` space (`blender_object` and `blender_world` are the Blender conventions). Tangent space needs a tangent: mikktspace tangents from the UV map named by __Attribute__.
+
+@parameters
+
+Space:
+    #id: space
+
+    Space of the map: `tangent`, `object`, `world`, `blender_object`, `blender_world`.
+
+    Type: menu. Default: `tangent`. Values: `tangent`, `object`, `world`, `blender_object`, `blender_world`.
+
+Attribute:
+    #id: attribute
+
+    UV map for the tangent space (a primvar name, for example `st`).
+
+    Type: string.
+
+Strength:
+    #id: strength
+
+    Strength: 0 is the geometric normal.
+
+    Type: float. Default: `1`. Can be wired.
+
+Color:
+    #id: color
+
+    Normal map color, as read from the file (wire an [Image Texture|Node:vop/cycles_image_texture] with `raw` color space).
+
+    Type: color. Default: `(0.5, 0.5, 1)`. Can be wired.
+
+@outputs
+
+Normal:
+    #id: normal
+
+    The perturbed normal. (normal)
+
+@related
+
+* [Cycles Bump|Node:vop/cycles_bump]
+* [Cycles Image Texture|Node:vop/cycles_image_texture]
+* [Cycles native nodes|/cycles/native_nodes]

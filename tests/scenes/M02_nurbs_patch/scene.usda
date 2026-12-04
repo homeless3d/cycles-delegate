@@ -1,0 +1,131 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Left: a flat 2x3 patch (order 2, v knots 0..2) with the quadrants texture on its generated st, which has one
+# tile per face of the control mesh as in Karma (the texture appears twice): checks the control point order (u runs fastest).
+# Middle: a bicubic 4x4 patch with a raised centre. Right: a half cylinder (rational quadratic arc,
+# weights 1, sqrt(1/2), 1, sqrt(1/2), 1) extruded along Y; its brightness follows the surface normal.
+# 16 px/unit, 192x96.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 60
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 10000
+    }
+
+    def Material "quadrants"
+    {
+        token outputs:surface.connect = </World/quadrants/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor.connect = </World/quadrants/tex.outputs:rgb>
+            float inputs:roughness = 1
+            token outputs:surface
+        }
+        def Shader "tex"
+        {
+            uniform token info:id = "UsdUVTexture"
+            asset inputs:file = @quadrants.png@
+            float2 inputs:st.connect = </World/quadrants/reader.outputs:result>
+            token inputs:wrapS = "clamp"
+            token inputs:wrapT = "clamp"
+            float3 outputs:rgb
+        }
+        def Shader "reader"
+        {
+            uniform token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+    }
+
+    def NurbsPatch "flat" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/quadrants>
+        int uVertexCount = 2
+        int vVertexCount = 3
+        int uOrder = 2
+        int vOrder = 2
+        double[] uKnots = [0, 0, 1, 1]
+        double[] vKnots = [0, 0, 1, 2, 2]
+        point3f[] points = [(-5.5, -1.5, 0), (-3.5, -1.5, 0),
+                            (-5.5, 0, 0), (-3.5, 0, 0),
+                            (-5.5, 1.5, 0), (-3.5, 1.5, 0)]
+    }
+
+    def NurbsPatch "bump"
+    {
+        int uVertexCount = 4
+        int vVertexCount = 4
+        int uOrder = 4
+        int vOrder = 4
+        double[] uKnots = [0, 0, 0, 0, 1, 1, 1, 1]
+        double[] vKnots = [0, 0, 0, 0, 1, 1, 1, 1]
+        point3f[] points = [
+            (-2.5, -2, 0), (-1.5, -2, 0), (-0.5, -2, 0), (0.5, -2, 0),
+            (-2.5, -0.7, 0), (-1.5, -0.7, 3), (-0.5, -0.7, 3), (0.5, -0.7, 0),
+            (-2.5, 0.7, 0), (-1.5, 0.7, 3), (-0.5, 0.7, 3), (0.5, 0.7, 0),
+            (-2.5, 2, 0), (-1.5, 2, 0), (-0.5, 2, 0), (0.5, 2, 0)]
+        color3f[] primvars:displayColor = [(0.8, 0.8, 0.8)] (interpolation = "constant")
+    }
+
+    def NurbsPatch "cylinder"
+    {
+        int uVertexCount = 5
+        int vVertexCount = 2
+        int uOrder = 3
+        int vOrder = 2
+        double[] uKnots = [0, 0, 0, 0.5, 0.5, 1, 1, 1]
+        double[] vKnots = [0, 0, 1, 1]
+        point3f[] points = [(-1.5, -2, 0), (-1.5, -2, 1.5), (0, -2, 1.5), (1.5, -2, 1.5), (1.5, -2, 0),
+                            (-1.5, 2, 0), (-1.5, 2, 1.5), (0, 2, 1.5), (1.5, 2, 1.5), (1.5, 2, 0)]
+        double[] pointWeights = [1, 0.70710678, 1, 0.70710678, 1, 1, 0.70710678, 1, 0.70710678, 1]
+        color3f[] primvars:displayColor = [(0.8, 0.8, 0.8)] (interpolation = "constant")
+        double3 xformOp:translate = (4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 96)
+        rel products = </Render/product>
+        # The check compares brightness with a Lambert n.l to test the normals: Cycles' plain diffuse, not Karma's default surface
+        bool cycles:match_karma_default_shader = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M02_nurbs_patch.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

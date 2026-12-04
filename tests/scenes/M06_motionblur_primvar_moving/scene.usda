@@ -1,0 +1,165 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Primvars that change over the shutter on prims that move: red at the start of the sweep, green at its end
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 400
+        float verticalAperture = 200
+        float focalLength = 50
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Material "grey"
+    {
+        token outputs:surface.connect = </World/grey/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Material "tinted"
+    {
+        token outputs:surface.connect = </World/tinted/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor.connect = </World/tinted/tint.outputs:result>
+            float inputs:roughness = 1
+            token outputs:surface
+        }
+        def Shader "tint"
+        {
+            uniform token info:id = "UsdPrimvarReader_float3"
+            string inputs:varname = "tint"
+            float3 outputs:result
+        }
+    }
+
+    def Material "textured"
+    {
+        token outputs:surface.connect = </World/textured/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor.connect = </World/textured/tex.outputs:rgb>
+            float inputs:roughness = 1
+            token outputs:surface
+        }
+        def Shader "tex"
+        {
+            uniform token info:id = "UsdUVTexture"
+            asset inputs:file = @./ramp.png@
+            token inputs:sourceColorSpace = "raw"
+            float2 inputs:st.connect = </World/textured/st.outputs:result>
+            float3 outputs:rgb
+        }
+        def Shader "st"
+        {
+            uniform token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+    }
+
+    def Mesh "constant" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(-0.5, -0.8, 0), (0.5, -0.8, 0), (0.5, 0.8, 0), (-0.5, 0.8, 0)]
+        double3 xformOp:translate.timeSamples = { 1: (-4, 4.5, 0), 2: (0, 4.5, 0), 3: (4, 4.5, 0) }
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(0.5, 0.5, 0)] (interpolation = "constant")
+        color3f[] primvars:displayColor.timeSamples = { 1: [(1, 0, 0)], 3: [(0, 1, 0)] }
+    }
+
+    def Mesh "vertex" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(-0.5, 0.7, 0), (0.5, 0.7, 0), (0.5, 2.3, 0), (-0.5, 2.3, 0)]
+        point3f[] points.timeSamples = { 1: [(-4.5, 0.7, 0), (-3.5, 0.7, 0), (-3.5, 2.3, 0), (-4.5, 2.3, 0)], 2: [(-0.5, 0.7, 0), (0.5, 0.7, 0), (0.5, 2.3, 0), (-0.5, 2.3, 0)], 3: [(3.5, 0.7, 0), (4.5, 0.7, 0), (4.5, 2.3, 0), (3.5, 2.3, 0)] }
+        color3f[] primvars:displayColor = [(1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0)] (interpolation = "vertex")
+        color3f[] primvars:displayColor.timeSamples = { 1: [(1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0)], 2: [(0.5, 0.5, 0), (0.5, 0.5, 0), (0.5, 0.5, 0), (0.5, 0.5, 0)], 3: [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)] }
+    }
+
+    def Mesh "primvar" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(-0.5, -0.8, 0), (0.5, -0.8, 0), (0.5, 0.8, 0), (-0.5, 0.8, 0)]
+        double3 xformOp:translate.timeSamples = { 1: (-4, -1.5, 0), 2: (0, -1.5, 0), 3: (4, -1.5, 0) }
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </World/tinted>
+        color3f[] primvars:tint = [(1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0)] (interpolation = "vertex")
+        color3f[] primvars:tint.timeSamples = { 1: [(1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0)], 3: [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)] }
+    }
+
+    def Mesh "uv" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        uniform token subdivisionScheme = "none"
+        point3f[] points = [(-0.5, -0.8, 0), (0.5, -0.8, 0), (0.5, 0.8, 0), (-0.5, 0.8, 0)]
+        double3 xformOp:translate.timeSamples = { 1: (-4, -4.5, 0), 2: (0, -4.5, 0), 3: (4, -4.5, 0) }
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </World/textured>
+        texCoord2f[] primvars:st = [(0.5, 0.5), (0.5, 0.5), (0.5, 0.5), (0.5, 0.5)] (interpolation = "vertex")
+        texCoord2f[] primvars:st.timeSamples = { 1: [(0, 0.5), (0, 0.5), (0, 0.5), (0, 0.5)], 3: [(1, 0.5), (1, 0.5), (1, 0.5), (1, 0.5)] }
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (400, 200)
+        int karma:global:samplesperpixel = 256
+        int karma:global:pathtracedsamples = 256
+        int cycles:samples = 256
+        bool cycles:adaptive_sampling = 0
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M06_motionblur_primvar_moving.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

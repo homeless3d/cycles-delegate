@@ -1,0 +1,222 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# MaterialX image, multiply, mix and add driving a diffuse standard_surface base colour, on quads
+# with a 2x2 texture (top red, green; bottom blue, yellow) under a uniform dome.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 40
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "plain"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/plain/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/plain/tex.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "tex"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @quadrants.png@
+                float2 inputs:texcoord.connect = </World/Materials/plain/uv.outputs:out>
+                color3f outputs:out
+            }
+        }
+        def Material "scaled"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/scaled/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/scaled/mul.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "tex"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @quadrants.png@
+                float2 inputs:texcoord.connect = </World/Materials/scaled/uv.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "mul"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Materials/scaled/tex.outputs:out>
+                float inputs:in2 = 0.5
+                color3f outputs:out
+            }
+        }
+        def Material "mixed"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/mixed/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/mixed/mx.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "tex"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @quadrants.png@
+                float2 inputs:texcoord.connect = </World/Materials/mixed/uv.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "mx"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:fg.connect = </World/Materials/mixed/tex.outputs:out>
+                color3f inputs:bg = (1, 1, 1)
+                float inputs:mix = 0.5
+                color3f outputs:out
+            }
+        }
+        def Material "added"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/added/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/added/ad.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "tex"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @quadrants.png@
+                float2 inputs:texcoord.connect = </World/Materials/added/uv.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "ad"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Materials/added/tex.outputs:out>
+                color3f inputs:in2 = (0.1, 0.1, 0.1)
+                color3f outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_plain" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/plain>
+        double3 xformOp:translate = (-4.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "q_scaled" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/scaled>
+        double3 xformOp:translate = (-1.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "q_mixed" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/mixed>
+        double3 xformOp:translate = (1.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "q_added" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/added>
+        double3 xformOp:translate = (4.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 64)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_mtlx_texture_ops.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

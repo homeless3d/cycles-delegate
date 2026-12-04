@@ -1,0 +1,2006 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# MaterialX matrix nodes (matrix33 / matrix44): constants, creatematrix, add, subtract, multiply, divide, transpose,
+# invertmatrix, determinant, switch / ifgreater / ifequal and chains of them, read by transformmatrix (row vectors: v * M; a
+# point also gets the last row of a 4x4), plus integer add and subtract. Cycles has no matrix sockets: the delegate evaluates
+# the matrix nodes of constants on the host (material.cpp matrixNode). The expected values are analytic.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 140
+        float verticalAperture = 100
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "multiply33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/multiply33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/multiply33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((0.5, 0.0, 0.0), (0.0, 2.0, 0.0), (0.1, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_multiply_matrix33"
+                matrix3d inputs:in1.connect = </World/Materials/multiply33/a.outputs:out>
+                matrix3d inputs:in2.connect = </World/Materials/multiply33/b.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/multiply33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/multiply33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "invert33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/invert33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/invert33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_invertmatrix_matrix33"
+                matrix3d inputs:in.connect = </World/Materials/invert33/a.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/invert33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/invert33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "transpose33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/transpose33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/transpose33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_transpose_matrix33"
+                matrix3d inputs:in.connect = </World/Materials/transpose33/a.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/transpose33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/transpose33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "divide33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/divide33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/divide33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((0.5, 0.0, 0.0), (0.0, 2.0, 0.0), (0.1, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_divide_matrix33"
+                matrix3d inputs:in1.connect = </World/Materials/divide33/a.outputs:out>
+                matrix3d inputs:in2.connect = </World/Materials/divide33/b.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/divide33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/divide33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "add33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/add33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/add33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((0.5, 0.0, 0.0), (0.0, 2.0, 0.0), (0.1, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_add_matrix33"
+                matrix3d inputs:in1.connect = </World/Materials/add33/a.outputs:out>
+                matrix3d inputs:in2.connect = </World/Materials/add33/b.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/add33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/add33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "subtract33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/subtract33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/subtract33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((0.3, 0.1, 0.0), (0.0, 0.4, 0.1), (0.05, 0.0, 0.2))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_subtract_matrix33"
+                matrix3d inputs:in1.connect = </World/Materials/subtract33/a.outputs:out>
+                matrix3d inputs:in2.connect = </World/Materials/subtract33/b.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/subtract33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/subtract33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "add33_float"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/add33_float/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/add33_float/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_add_matrix33FA"
+                matrix3d inputs:in1.connect = </World/Materials/add33_float/a.outputs:out>
+                float inputs:in2 = 0.1
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/add33_float/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/add33_float/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "create33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/create33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/create33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_creatematrix_vector3_matrix33"
+                float3 inputs:in1 = (1.0, 0.5, 0.0)
+                float3 inputs:in2 = (0.0, 1.0, 0.2)
+                float3 inputs:in3 = (0.0, 0.0, 1.0)
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/create33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/create33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "create44_vector3"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/create44_vector3/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/create44_vector3/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_creatematrix_vector3_matrix44"
+                float3 inputs:in1 = (1.0, 0.0, 0.0)
+                float3 inputs:in2 = (0.0, 1.0, 0.0)
+                float3 inputs:in3 = (0.0, 0.0, 1.0)
+                float3 inputs:in4 = (0.1, 0.2, 0.3)
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/create44_vector3/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/create44_vector3/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "multiply44"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/multiply44/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/multiply44/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_multiply_matrix44"
+                matrix4d inputs:in1.connect = </World/Materials/multiply44/a.outputs:out>
+                matrix4d inputs:in2.connect = </World/Materials/multiply44/b.outputs:out>
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/multiply44/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/multiply44/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "invert44"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/invert44/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/invert44/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_invertmatrix_matrix44"
+                matrix4d inputs:in.connect = </World/Materials/invert44/a.outputs:out>
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/invert44/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/invert44/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "chain"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/chain/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/chain/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((0.5, 0.0, 0.0), (0.0, 2.0, 0.0), (0.1, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "p"
+            {
+                uniform token info:id = "ND_multiply_matrix33"
+                matrix3d inputs:in1.connect = </World/Materials/chain/b.outputs:out>
+                matrix3d inputs:in2.connect = </World/Materials/chain/a.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_invertmatrix_matrix33"
+                matrix3d inputs:in.connect = </World/Materials/chain/p.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/chain/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/chain/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "determinant33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/determinant33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/determinant33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((2.0, 0.0, 0.0), (0.0, 0.5, 0.0), (0.1, 0.0, 0.35))
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_determinant_matrix33"
+                matrix3d inputs:in.connect = </World/Materials/determinant33/a.outputs:out>
+                float outputs:out
+            }
+        }
+        def Material "determinant44"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/determinant44/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/determinant44/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_determinant_matrix44"
+                matrix4d inputs:in.connect = </World/Materials/determinant44/a.outputs:out>
+                float outputs:out
+            }
+        }
+        def Material "switch33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/switch33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/switch33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((0.5, 0.0, 0.0), (0.0, 2.0, 0.0), (0.1, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((2.0, 0.0, 0.0), (0.0, 0.5, 0.0), (0.1, 0.0, 0.35))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_switch_matrix33I"
+                matrix3d inputs:in1.connect = </World/Materials/switch33/a.outputs:out>
+                matrix3d inputs:in2.connect = </World/Materials/switch33/b.outputs:out>
+                matrix3d inputs:in3.connect = </World/Materials/switch33/c.outputs:out>
+                int inputs:which = 1
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/switch33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/switch33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "ifgreater33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ifgreater33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ifgreater33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((0.5, 0.0, 0.0), (0.0, 2.0, 0.0), (0.1, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_ifgreater_matrix33"
+                float inputs:value1 = 0.7
+                float inputs:value2 = 0.3
+                matrix3d inputs:in1.connect = </World/Materials/ifgreater33/a.outputs:out>
+                matrix3d inputs:in2.connect = </World/Materials/ifgreater33/b.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/ifgreater33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/ifgreater33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "ifequal44_false"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ifequal44_false/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ifequal44_false/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_ifequal_matrix44"
+                float inputs:value1 = 0.7
+                float inputs:value2 = 0.3
+                matrix4d inputs:in1.connect = </World/Materials/ifequal44_false/a.outputs:out>
+                matrix4d inputs:in2.connect = </World/Materials/ifequal44_false/b.outputs:out>
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/ifequal44_false/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/ifequal44_false/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "add44"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/add44/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/add44/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_add_matrix44"
+                matrix4d inputs:in1.connect = </World/Materials/add44/a.outputs:out>
+                matrix4d inputs:in2.connect = </World/Materials/add44/b.outputs:out>
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/add44/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/add44/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "subtract44"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/subtract44/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/subtract44/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_subtract_matrix44"
+                matrix4d inputs:in1.connect = </World/Materials/subtract44/b.outputs:out>
+                matrix4d inputs:in2.connect = </World/Materials/subtract44/a.outputs:out>
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/subtract44/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/subtract44/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "divide44"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/divide44/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/divide44/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_divide_matrix44"
+                matrix4d inputs:in1.connect = </World/Materials/divide44/b.outputs:out>
+                matrix4d inputs:in2.connect = </World/Materials/divide44/a.outputs:out>
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/divide44/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/divide44/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "transpose44"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/transpose44/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/transpose44/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_transpose_matrix44"
+                matrix4d inputs:in.connect = </World/Materials/transpose44/b.outputs:out>
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/transpose44/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/transpose44/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "add44_float"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/add44_float/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/add44_float/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_add_matrix44FA"
+                matrix4d inputs:in1.connect = </World/Materials/add44_float/a.outputs:out>
+                float inputs:in2 = 0.1
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/add44_float/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/add44_float/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "subtract44_float"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/subtract44_float/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/subtract44_float/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_subtract_matrix44FA"
+                matrix4d inputs:in1.connect = </World/Materials/subtract44_float/b.outputs:out>
+                float inputs:in2 = 0.1
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/subtract44_float/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/subtract44_float/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "dot44"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/dot44/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/dot44/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_dot_matrix44"
+                matrix4d inputs:in.connect = </World/Materials/dot44/b.outputs:out>
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/dot44/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/dot44/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "switch44"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/switch44/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/switch44/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_switch_matrix44I"
+                matrix4d inputs:in1.connect = </World/Materials/switch44/a.outputs:out>
+                matrix4d inputs:in2.connect = </World/Materials/switch44/b.outputs:out>
+                int inputs:which = 0
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/switch44/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/switch44/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "ifgreatereq44"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ifgreatereq44/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ifgreatereq44/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_ifgreatereq_matrix44"
+                float inputs:value1 = 0.5
+                float inputs:value2 = 0.5
+                matrix4d inputs:in1.connect = </World/Materials/ifgreatereq44/b.outputs:out>
+                matrix4d inputs:in2.connect = </World/Materials/ifgreatereq44/a.outputs:out>
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/ifgreatereq44/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/ifgreatereq44/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "create44_vector4"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/create44_vector4/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/create44_vector4/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_creatematrix_vector4_matrix44"
+                float4 inputs:in1 = (1.0, 0.0, 0.0, 0.0)
+                float4 inputs:in2 = (0.0, 1.0, 0.0, 0.0)
+                float4 inputs:in3 = (0.0, 0.0, 1.0, 0.0)
+                float4 inputs:in4 = (0.1, 0.2, 0.3, 1.0)
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/create44_vector4/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/create44_vector4/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "add33_float_sub"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/add33_float_sub/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/add33_float_sub/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_subtract_matrix33FA"
+                matrix3d inputs:in1.connect = </World/Materials/add33_float_sub/a.outputs:out>
+                float inputs:in2 = 0.1
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/add33_float_sub/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/add33_float_sub/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "dot33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/dot33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/dot33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_dot_matrix33"
+                matrix3d inputs:in.connect = </World/Materials/dot33/a.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/dot33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/dot33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "ifgreatereq33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ifgreatereq33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ifgreatereq33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((0.5, 0.0, 0.0), (0.0, 2.0, 0.0), (0.1, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_ifgreatereq_matrix33"
+                float inputs:value1 = 0.2
+                float inputs:value2 = 0.5
+                matrix3d inputs:in1.connect = </World/Materials/ifgreatereq33/a.outputs:out>
+                matrix3d inputs:in2.connect = </World/Materials/ifgreatereq33/b.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/ifgreatereq33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/ifgreatereq33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "ifequal33"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ifequal33/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ifequal33/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((0.5, 0.0, 0.0), (0.0, 2.0, 0.0), (0.1, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_ifequal_matrix33"
+                float inputs:value1 = 0.5
+                float inputs:value2 = 0.5
+                matrix3d inputs:in1.connect = </World/Materials/ifequal33/a.outputs:out>
+                matrix3d inputs:in2.connect = </World/Materials/ifequal33/b.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3"
+                float3 inputs:in.connect = </World/Materials/ifequal33/v.outputs:out>
+                matrix3d inputs:mat.connect = </World/Materials/ifequal33/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "switch44_two"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/switch44_two/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/switch44_two/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "v"
+            {
+                uniform token info:id = "ND_constant_vector3"
+                float3 inputs:value = (0.2, 0.3, 0.4)
+                float3 outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((0.5, 0.0, 0.0, 0.0), (0.0, 0.6, 0.0, 0.0), (0.0, 0.0, 0.7, 0.0), (0.0, 0.0, 0.0, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix44"
+                matrix4d inputs:value = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.1, 0.2, 0.3, 1.0))
+                matrix4d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_switch_matrix44"
+                matrix4d inputs:in1.connect = </World/Materials/switch44_two/a.outputs:out>
+                matrix4d inputs:in2.connect = </World/Materials/switch44_two/b.outputs:out>
+                float inputs:which = 1.0
+                matrix4d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_transformmatrix_vector3M4"
+                float3 inputs:in.connect = </World/Materials/switch44_two/v.outputs:out>
+                matrix4d inputs:mat.connect = </World/Materials/switch44_two/m.outputs:out>
+                float3 outputs:out
+            }
+        }
+        def Material "determinant_chain"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/determinant_chain/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/determinant_chain/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((1.0, 0.5, 0.0), (0.0, 1.0, 0.2), (0.0, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_constant_matrix33"
+                matrix3d inputs:value = ((0.5, 0.0, 0.0), (0.0, 2.0, 0.0), (0.1, 0.0, 1.0))
+                matrix3d outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_multiply_matrix33"
+                matrix3d inputs:in1.connect = </World/Materials/determinant_chain/a.outputs:out>
+                matrix3d inputs:in2.connect = </World/Materials/determinant_chain/b.outputs:out>
+                matrix3d outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_determinant_matrix33"
+                matrix3d inputs:in.connect = </World/Materials/determinant_chain/m.outputs:out>
+                float outputs:out
+            }
+        }
+        def Material "add_integer"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/add_integer/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/add_integer/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_add_integer"
+                int inputs:in1 = 3
+                int inputs:in2 = 4
+                int outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_convert_integer_float"
+                int inputs:in.connect = </World/Materials/add_integer/a.outputs:out>
+                float outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Materials/add_integer/c.outputs:out>
+                float inputs:in2 = 0.1
+                float outputs:out
+            }
+        }
+        def Material "subtract_integer"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/subtract_integer/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/subtract_integer/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_subtract_integer"
+                int inputs:in1 = 10
+                int inputs:in2 = 4
+                int outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_convert_integer_float"
+                int inputs:in.connect = </World/Materials/subtract_integer/a.outputs:out>
+                float outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Materials/subtract_integer/c.outputs:out>
+                float inputs:in2 = 0.1
+                float outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_multiply33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/multiply33>
+        double3 xformOp:translate = (-6, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_invert33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/invert33>
+        double3 xformOp:translate = (-4, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_transpose33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/transpose33>
+        double3 xformOp:translate = (-2, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_divide33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/divide33>
+        double3 xformOp:translate = (0, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_add33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/add33>
+        double3 xformOp:translate = (2, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_subtract33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/subtract33>
+        double3 xformOp:translate = (4, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_add33_float" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/add33_float>
+        double3 xformOp:translate = (6, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_create33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/create33>
+        double3 xformOp:translate = (-6, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_create44_vector3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/create44_vector3>
+        double3 xformOp:translate = (-4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_multiply44" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/multiply44>
+        double3 xformOp:translate = (-2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_invert44" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/invert44>
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_chain" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/chain>
+        double3 xformOp:translate = (2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_determinant33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/determinant33>
+        double3 xformOp:translate = (4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_determinant44" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/determinant44>
+        double3 xformOp:translate = (6, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_switch33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/switch33>
+        double3 xformOp:translate = (-6, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ifgreater33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ifgreater33>
+        double3 xformOp:translate = (-4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ifequal44_false" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ifequal44_false>
+        double3 xformOp:translate = (-2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_add44" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/add44>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_subtract44" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/subtract44>
+        double3 xformOp:translate = (2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_divide44" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/divide44>
+        double3 xformOp:translate = (4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_transpose44" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/transpose44>
+        double3 xformOp:translate = (6, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_add44_float" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/add44_float>
+        double3 xformOp:translate = (-6, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_subtract44_float" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/subtract44_float>
+        double3 xformOp:translate = (-4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_dot44" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/dot44>
+        double3 xformOp:translate = (-2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_switch44" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/switch44>
+        double3 xformOp:translate = (0, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ifgreatereq44" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ifgreatereq44>
+        double3 xformOp:translate = (2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_create44_vector4" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/create44_vector4>
+        double3 xformOp:translate = (4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_add33_float_sub" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/add33_float_sub>
+        double3 xformOp:translate = (6, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_dot33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/dot33>
+        double3 xformOp:translate = (-6, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ifgreatereq33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ifgreatereq33>
+        double3 xformOp:translate = (-4, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ifequal33" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ifequal33>
+        double3 xformOp:translate = (-2, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_switch44_two" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/switch44_two>
+        double3 xformOp:translate = (0, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_determinant_chain" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/determinant_chain>
+        double3 xformOp:translate = (2, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_add_integer" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/add_integer>
+        double3 xformOp:translate = (4, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_subtract_integer" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/subtract_integer>
+        double3 xformOp:translate = (6, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (224, 160)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_mtlx_matrix.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

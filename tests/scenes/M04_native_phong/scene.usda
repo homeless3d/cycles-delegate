@@ -1,0 +1,535 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Phong BSDF (Cycles patch 0020): exponent, colour and the cosine option, analytic values.
+# Quads turned 0 to 60 degrees about Y under a dome of 0.3 and a sun from 40 degrees; the camera looks down -Z.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 0.3
+    }
+
+    def DistantLight "sun" (
+        prepend apiSchemas = ["ShapingAPI"]
+    )
+    {
+        float inputs:intensity = 10000.0
+        float inputs:angle = 0.5
+        float3 xformOp:rotateXYZ = (0, 40.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 20
+        float verticalAperture = 360
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "n5_cos0_t0"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/n5_cos0_t0/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 5.0
+                float inputs:cosine = 0.0
+                token outputs:BSDF
+            }
+        }
+        def Material "n5_cos0_t10"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/n5_cos0_t10/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 5.0
+                float inputs:cosine = 0.0
+                token outputs:BSDF
+            }
+        }
+        def Material "n5_cos0_t20"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/n5_cos0_t20/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 5.0
+                float inputs:cosine = 0.0
+                token outputs:BSDF
+            }
+        }
+        def Material "n5_cos0_t30"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/n5_cos0_t30/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 5.0
+                float inputs:cosine = 0.0
+                token outputs:BSDF
+            }
+        }
+        def Material "n5_cos0_t40"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/n5_cos0_t40/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 5.0
+                float inputs:cosine = 0.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos0_n30_t0"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos0_n30_t0/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 30.0
+                float inputs:cosine = 0.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos0_n30_t20"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos0_n30_t20/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 30.0
+                float inputs:cosine = 0.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos0_n30_t60"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos0_n30_t60/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 30.0
+                float inputs:cosine = 0.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos1_n30_t0"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos1_n30_t0/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 30.0
+                float inputs:cosine = 1.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos1_n30_t20"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos1_n30_t20/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 30.0
+                float inputs:cosine = 1.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos1_n30_t40"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos1_n30_t40/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 30.0
+                float inputs:cosine = 1.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos1_n6"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos1_n6/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 6.0
+                float inputs:cosine = 1.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos1_n200_peak"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos1_n200_peak/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 200.0
+                float inputs:cosine = 1.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos1_n200_off"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos1_n200_off/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 200.0
+                float inputs:cosine = 1.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos1_n0"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos1_n0/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 0.0
+                float inputs:cosine = 1.0
+                token outputs:BSDF
+            }
+        }
+        def Material "cos_half_n12"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/cos_half_n12/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 12.0
+                float inputs:cosine = 0.5
+                token outputs:BSDF
+            }
+        }
+        def Material "tint"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/tint/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (0.8, 0.4, 0.2)
+                float inputs:exponent = 12.0
+                float inputs:cosine = 1.0
+                token outputs:BSDF
+            }
+        }
+        def Material "n5_cos0_t60"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/n5_cos0_t60/n.outputs:BSDF>
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:phong_bsdf"
+                color3f inputs:color = (1.0, 1.0, 1.0)
+                float inputs:exponent = 5.0
+                float inputs:cosine = 0.0
+                token outputs:BSDF
+            }
+        }
+    }
+
+    def Mesh "q_n5_cos0_t0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/n5_cos0_t0>
+        double3 xformOp:translate = (0, 17, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_n5_cos0_t10" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/n5_cos0_t10>
+        double3 xformOp:translate = (0, 15, 0)
+        double3 xformOp:rotateXYZ = (0, 10, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_n5_cos0_t20" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/n5_cos0_t20>
+        double3 xformOp:translate = (0, 13, 0)
+        double3 xformOp:rotateXYZ = (0, 20, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_n5_cos0_t30" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/n5_cos0_t30>
+        double3 xformOp:translate = (0, 11, 0)
+        double3 xformOp:rotateXYZ = (0, 30, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_n5_cos0_t40" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9138, -0.9, 0), (0.9138, -0.9, 0), (0.9138, 0.9, 0), (-0.9138, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/n5_cos0_t40>
+        double3 xformOp:translate = (0, 9, 0)
+        double3 xformOp:rotateXYZ = (0, 40, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos0_n30_t0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos0_n30_t0>
+        double3 xformOp:translate = (0, 7, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos0_n30_t20" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos0_n30_t20>
+        double3 xformOp:translate = (0, 5, 0)
+        double3 xformOp:rotateXYZ = (0, 20, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos0_n30_t60" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.4000, -0.9, 0), (1.4000, -0.9, 0), (1.4000, 0.9, 0), (-1.4000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos0_n30_t60>
+        double3 xformOp:translate = (0, 3, 0)
+        double3 xformOp:rotateXYZ = (0, 60, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos1_n30_t0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos1_n30_t0>
+        double3 xformOp:translate = (0, 1, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos1_n30_t20" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos1_n30_t20>
+        double3 xformOp:translate = (0, -1, 0)
+        double3 xformOp:rotateXYZ = (0, 20, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos1_n30_t40" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9138, -0.9, 0), (0.9138, -0.9, 0), (0.9138, 0.9, 0), (-0.9138, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos1_n30_t40>
+        double3 xformOp:translate = (0, -3, 0)
+        double3 xformOp:rotateXYZ = (0, 40, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos1_n6" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos1_n6>
+        double3 xformOp:translate = (0, -5, 0)
+        double3 xformOp:rotateXYZ = (0, 10, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos1_n200_peak" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos1_n200_peak>
+        double3 xformOp:translate = (0, -7, 0)
+        double3 xformOp:rotateXYZ = (0, 20, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos1_n200_off" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos1_n200_off>
+        double3 xformOp:translate = (0, -9, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos1_n0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos1_n0>
+        double3 xformOp:translate = (0, -11, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_cos_half_n12" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/cos_half_n12>
+        double3 xformOp:translate = (0, -13, 0)
+        double3 xformOp:rotateXYZ = (0, 15, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_tint" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9000, -0.9, 0), (0.9000, -0.9, 0), (0.9000, 0.9, 0), (-0.9000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/tint>
+        double3 xformOp:translate = (0, -15, 0)
+        double3 xformOp:rotateXYZ = (0, 20, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q_n5_cos0_t60" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.4000, -0.9, 0), (1.4000, -0.9, 0), (1.4000, 0.9, 0), (-1.4000, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/n5_cos0_t60>
+        double3 xformOp:translate = (0, -17, 0)
+        double3 xformOp:rotateXYZ = (0, 60, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int cycles:max_volume_bounces = 7  # Blender compare: the former delegate default
+        int2 resolution = (32, 576)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_native_phong.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

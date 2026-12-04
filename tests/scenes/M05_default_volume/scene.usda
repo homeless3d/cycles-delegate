@@ -1,0 +1,255 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80.0
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 10)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DistantLight "dark"
+    {
+        float inputs:intensity = 0
+    }
+    def Scope "Materials"
+    {
+
+        def Material "ref"
+        {
+            token outputs:volume.connect = </World/Materials/ref/vol.outputs:out>
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                color3f inputs:absorption.connect = </World/Materials/ref/a.outputs:out>
+                token outputs:out
+            }
+            def Shader "d"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (1.0, 1.0, 1.0)
+                float inputs:in2.connect = </World/Materials/ref/d.outputs:out>
+                color3f outputs:out
+            }
+        }
+
+    }
+
+    def Volume "d0" (
+    )
+    {
+        rel field:density = </World/d0/density>
+        double3 xformOp:scale = (1, 1, 0.01)
+        double3 xformOp:translate = (-5, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "a0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/ref>
+        rel field:density = </World/a0/density>
+        double3 xformOp:scale = (1, 1, 0.01)
+        double3 xformOp:translate = (-5, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "d1" (
+    )
+    {
+        rel field:density = </World/d1/density>
+        double3 xformOp:scale = (1, 1, 0.05)
+        double3 xformOp:translate = (-3, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "a1" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/ref>
+        rel field:density = </World/a1/density>
+        double3 xformOp:scale = (1, 1, 0.05)
+        double3 xformOp:translate = (-3, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "d2" (
+    )
+    {
+        rel field:density = </World/d2/density>
+        double3 xformOp:scale = (1, 1, 0.1)
+        double3 xformOp:translate = (-1, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "a2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/ref>
+        rel field:density = </World/a2/density>
+        double3 xformOp:scale = (1, 1, 0.1)
+        double3 xformOp:translate = (-1, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "d3" (
+    )
+    {
+        rel field:density = </World/d3/density>
+        double3 xformOp:scale = (1, 1, 0.2)
+        double3 xformOp:translate = (1, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "a3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/ref>
+        rel field:density = </World/a3/density>
+        double3 xformOp:scale = (1, 1, 0.2)
+        double3 xformOp:translate = (1, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "d4" (
+    )
+    {
+        rel field:density = </World/d4/density>
+        double3 xformOp:scale = (1, 1, 0.4)
+        double3 xformOp:translate = (3, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "a4" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/ref>
+        rel field:density = </World/a4/density>
+        double3 xformOp:scale = (1, 1, 0.4)
+        double3 xformOp:translate = (3, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "d5" (
+    )
+    {
+        rel field:density = </World/d5/density>
+        double3 xformOp:scale = (1, 1, 0.8)
+        double3 xformOp:translate = (5, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+
+    def Volume "a5" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/ref>
+        rel field:density = </World/a5/density>
+        double3 xformOp:scale = (1, 1, 0.8)
+        double3 xformOp:translate = (5, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        def OpenVDBAsset "density"
+        {
+            asset filePath = @../M05_vdb_density/box.vdb@
+            token fieldName = "density"
+        }
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int karma:global:pathtracedsamples = 256
+        int karma:global:samplesperpixel = 256
+        int samples = 256
+        int2 resolution = (96, 64)
+        rel products = </Render/product>
+    }
+    def RenderProduct "product"
+    {
+        token productName = "M05_default_volume.exr"
+        rel orderedVars = </Render/color>
+    }
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

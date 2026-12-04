@@ -1,0 +1,62 @@
+#type: node
+#context: vop
+#internal: cycles_checker_texture
+
+= Cycles Checker Texture =
+
+"""A checkerboard of two colors."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:checker_texture`.
+
+:fig: [Image:/images/cycles/checker_texture.jpg]
+    """Checker Texture. Nodes: Cycles Checker Texture: `scale` 8, `color1` (0.8, 0.8, 0.8), `color2` (0.1, 0.1, 0.1); Cycles Principled BSDF: `base_color` from Cycles Checker Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Alternates __Color 1__ and __Color 2__ in a 3D checker pattern. __Scale__ is the number of squares per unit of the coordinate. Not wired, the __Vector__ input is the mesh's __Generated__ coordinate (0 to 1 across the bounding box, plain and subdivided meshes).
+
+@parameters
+
+Color1:
+    #id: color1
+
+    First color.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+Color2:
+    #id: color2
+
+    Second color.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+Scale:
+    #id: scale
+
+    Squares per unit of the coordinate.
+
+    Type: float. Default: `1`. Can be wired.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color of the square. (color)
+
+Fac:
+    #id: fac
+
+    1 on the squares of __Color 1__, 0 on the others. (float)
+
+@related
+
+* [Cycles Brick Texture|Node:vop/cycles_brick_texture]
+* [Cycles Mapping|Node:vop/cycles_mapping]
+* [Cycles native nodes|/cycles/native_nodes]

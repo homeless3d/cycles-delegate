@@ -1,0 +1,25 @@
+#type: node
+#context: vop
+#internal: cycles_holdout
+
+= Cycles Holdout =
+
+"""Cuts a hole in the render: the surface renders as alpha 0 and black."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:holdout`.
+
+The matte of a compositing set-up: where the camera sees the surface the render has alpha 0 and no color. Karma's counterpart is the object's Holdout Mode.
+
+@parameters
+
+@outputs
+
+Holdout:
+    #id: holdout
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Transparent BSDF|Node:vop/cycles_transparent_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

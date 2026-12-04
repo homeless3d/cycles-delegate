@@ -1,0 +1,110 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Subsurface scattering of standard_surface (subsurface 1, radius (1, 0.4, 0.2), scale 0.6) on a sphere lit from the
+# left front by a distant light, against the same sphere without subsurface (right). The check compares the red and
+# green channel along the horizontal diameter with Karma 22's render (random walk SSS in both renderers, different
+# models: 25 % tolerance), and asserts what scattering does: the sphere with SSS is brighter than the plain one on the
+# shadow side, where light bleeds in, and darker on the lit side.
+def Xform "World"
+{
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 60000
+        float inputs:angle = 0.5
+        float3 xformOp:rotateXYZ = (0, -60, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 40
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "sss"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/sss/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.8, 0.4, 0.3)
+                float inputs:subsurface = 1
+                color3f inputs:subsurface_color = (0.8, 0.4, 0.3)
+                color3f inputs:subsurface_radius = (1, 0.4, 0.2)
+                float inputs:subsurface_scale = 0.6
+                float inputs:specular = 0
+                token outputs:out
+            }
+        }
+        def Material "plain"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/plain/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.8, 0.4, 0.3)
+                float inputs:specular = 0
+                token outputs:out
+            }
+        }
+    }
+
+    def Sphere "sss" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 1.4
+        rel material:binding = </World/Materials/sss>
+        double3 xformOp:translate = (-3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Sphere "plain" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 1.4
+        rel material:binding = </World/Materials/plain>
+        double3 xformOp:translate = (3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 64)
+        rel products = </Render/product>
+        int cycles:samples = 256
+        int karma:global:samplesperpixel = 256
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_sss.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

@@ -1,0 +1,390 @@
+Phong BSDF, in the kernel and as a node:
+- Cycles 4.4 has only the OSL-only "phong_ramp" closure (CPU, with an 8 entry colour ramp), nothing a Cycles shader node
+  or the GPU can use. CLOSURE_BSDF_PHONG_ID (kernel/closure/bsdf_phong.h) is the plain Phong lobe, cos^n about the mirror
+  direction of the view vector, with eval, importance sampling and pdf, in the kernel code the CPU, CUDA and OptiX share;
+- two parameters: the exponent n and "cosine". The lobe is (n + 1 + c) / 2pi cos^n(R.wo) x (1 - c + c N.wo), c the cosine
+  parameter: c = 1 is the usual Phong ((n + 2) / 2pi cos^n, times the cosine of the light every Cycles BSDF returns),
+  c = 0 leaves that cosine out (n + 1 is then the exact normalisation of the sampled lobe, albedo 1): Karma's default
+  surface gloss, a cos^6 lobe whose radiance under a distant light does not fall with the angle of the light;
+- the "Phong BSDF" shader node (phong_bsdf: Color, Exponent, Normal, Cosine) for SVM, and for OSL the node shader
+  node_phong_bsdf.osl and a `phong(N, exponent, cosine)` closure (stdcycles.h);
+- the glossy roughness the path filter and the roughness pass see is the one of a GGX lobe as wide, sqrt(2 / (n + 2)).
+
+diff --git a/src/kernel/CMakeLists.txt b/src/kernel/CMakeLists.txt
+index cbe0ee5..d180dba 100644
+--- a/src/kernel/CMakeLists.txt
++++ b/src/kernel/CMakeLists.txt
+@@ -148,6 +148,7 @@ set(SRC_KERNEL_CLOSURE_HEADERS
+   closure/bsdf_diffuse_ramp.h
+   closure/bsdf_microfacet.h
+   closure/bsdf_oren_nayar.h
++  closure/bsdf_phong.h
+   closure/bsdf_phong_ramp.h
+   closure/bsdf_ray_portal.h
+   closure/bsdf_sheen.h
+diff --git a/src/kernel/closure/bsdf.h b/src/kernel/closure/bsdf.h
+index 7c9d553..86bf3a2 100644
+--- a/src/kernel/closure/bsdf.h
++++ b/src/kernel/closure/bsdf.h
+@@ -8,6 +8,7 @@
+ #include "kernel/closure/bsdf_ashikhmin_velvet.h"
+ #include "kernel/closure/bsdf_diffuse.h"
+ #include "kernel/closure/bsdf_oren_nayar.h"
++#include "kernel/closure/bsdf_phong.h"
+ #include "kernel/closure/bsdf_phong_ramp.h"
+ #include "kernel/closure/bsdf_diffuse_ramp.h"
+ #include "kernel/closure/bsdf_microfacet.h"
+@@ -191,6 +192,10 @@ ccl_device_inline int bsdf_sample(KernelGlobals kg,
+       *sampled_roughness = one_float2();
+       *eta = 1.0f;
+       break;
++    case CLOSURE_BSDF_PHONG_ID:
++      label = bsdf_phong_sample(sc, Ng, sd->wi, rand_xy, eval, wo, pdf, sampled_roughness);
++      *eta = 1.0f;
++      break;
+     case CLOSURE_BSDF_DIFFUSE_TOON_ID:
+       label = bsdf_diffuse_toon_sample(sc, Ng, sd->wi, rand_xy, eval, wo, pdf);
+       *sampled_roughness = one_float2();
+@@ -330,6 +335,11 @@ ccl_device_inline void bsdf_roughness_eta(const KernelGlobals kg,
+       *roughness = one_float2();
+       *eta = 1.0f;
+       break;
++    case CLOSURE_BSDF_PHONG_ID:
++      alpha = bsdf_phong_exponent_to_roughness(((const ccl_private PhongBsdf *)sc)->exponent);
++      *roughness = make_float2(alpha, alpha);
++      *eta = 1.0f;
++      break;
+     case CLOSURE_BSDF_DIFFUSE_TOON_ID:
+       *roughness = one_float2();
+       *eta = 1.0f;
+@@ -429,6 +439,9 @@ ccl_device_inline int bsdf_label(const KernelGlobals kg,
+     case CLOSURE_BSDF_ASHIKHMIN_VELVET_ID:
+       label = LABEL_REFLECT | LABEL_DIFFUSE;
+       break;
++    case CLOSURE_BSDF_PHONG_ID:
++      label = LABEL_REFLECT | LABEL_GLOSSY;
++      break;
+     case CLOSURE_BSDF_DIFFUSE_TOON_ID:
+       label = LABEL_REFLECT | LABEL_DIFFUSE;
+       break;
+@@ -538,6 +551,9 @@ ccl_device_inline
+     case CLOSURE_BSDF_ASHIKHMIN_VELVET_ID:
+       eval = bsdf_ashikhmin_velvet_eval(sc, sd->wi, wo, pdf);
+       break;
++    case CLOSURE_BSDF_PHONG_ID:
++      eval = bsdf_phong_eval(sc, sd->wi, wo, pdf);
++      break;
+     case CLOSURE_BSDF_DIFFUSE_TOON_ID:
+       eval = bsdf_diffuse_toon_eval(sc, sd->wi, wo, pdf);
+       break;
+diff --git a/src/kernel/closure/bsdf_phong.h b/src/kernel/closure/bsdf_phong.h
+new file mode 100644
+index 0000000..747b1e8
+--- /dev/null
++++ b/src/kernel/closure/bsdf_phong.h
+@@ -0,0 +1,107 @@
++/* SPDX-License-Identifier: Apache-2.0
++ *
++ * Phong BSDF: a lobe cos^n about the mirror direction of the view vector. Added by the Hou Cycles Delegate
++ * (patches/cycles/0020-phong-bsdf.patch); the formulas are the textbook ones, the structure follows bsdf_toon.h. */
++
++#pragma once
++
++#include "kernel/types.h"
++
++#include "kernel/sample/mapping.h"
++
++CCL_NAMESPACE_BEGIN
++
++struct PhongBsdf {
++  SHADER_CLOSURE_BASE;
++
++  /* Exponent n of cos^n(angle between the mirror direction and wo). */
++  float exponent;
++  /* 1: the usual Phong lobe, multiplied by the cosine of wo with the normal (what every Cycles BSDF returns). 0: that
++   * cosine is left out, the lobe is cos^n about the mirror direction whatever the angle of the light (Karma's gloss in
++   * its default surface). In between: the cosine fades out linearly. */
++  float cosine;
++};
++
++static_assert(sizeof(ShaderClosure) >= sizeof(PhongBsdf), "PhongBsdf is too large!");
++
++ccl_device int bsdf_phong_setup(ccl_private PhongBsdf *bsdf)
++{
++  bsdf->type = CLOSURE_BSDF_PHONG_ID;
++  bsdf->exponent = clamp(bsdf->exponent, 0.0f, 1.0e6f);
++  bsdf->cosine = saturatef(bsdf->cosine);
++  return SD_BSDF | SD_BSDF_HAS_EVAL;
++}
++
++/* Roughness the glossy filter and the roughness pass see: the one of a GGX lobe as wide. */
++ccl_device_inline float bsdf_phong_exponent_to_roughness(const float exponent)
++{
++  return sqrtf(2.0f / (exponent + 2.0f));
++}
++
++/* The lobe has albedo 1 for any exponent: n + 1 is the normalisation of cos^n about its axis, and with the cosine of
++ * wo it becomes n + 2 (the usual Phong), so both are the same function of `cosine`. */
++ccl_device_inline float bsdf_phong_lobe(const float exponent,
++                                        const float cosine,
++                                        const float cosNO,
++                                        const float cosRO)
++{
++  return (exponent + 1.0f + cosine) * M_1_2PI_F * powf(cosRO, exponent) *
++         ((1.0f - cosine) + cosine * cosNO);
++}
++
++ccl_device Spectrum bsdf_phong_eval(const ccl_private ShaderClosure *sc,
++                                    const float3 wi,
++                                    const float3 wo,
++                                    ccl_private float *pdf)
++{
++  const ccl_private PhongBsdf *bsdf = (const ccl_private PhongBsdf *)sc;
++  const float cosNI = dot(bsdf->N, wi);
++  const float cosNO = dot(bsdf->N, wo);
++
++  if (cosNI > 0.0f && cosNO > 0.0f) {
++    const float3 R = (2.0f * cosNI) * bsdf->N - wi;
++    const float cosRO = dot(R, wo);
++    if (cosRO > 0.0f) {
++      *pdf = (bsdf->exponent + 1.0f) * M_1_2PI_F * powf(cosRO, bsdf->exponent);
++      return make_spectrum(bsdf_phong_lobe(bsdf->exponent, bsdf->cosine, cosNO, cosRO));
++    }
++  }
++  *pdf = 0.0f;
++  return zero_spectrum();
++}
++
++ccl_device int bsdf_phong_sample(const ccl_private ShaderClosure *sc,
++                                 const float3 Ng,
++                                 const float3 wi,
++                                 const float2 rand,
++                                 ccl_private Spectrum *eval,
++                                 ccl_private float3 *wo,
++                                 ccl_private float *pdf,
++                                 ccl_private float2 *sampled_roughness)
++{
++  const ccl_private PhongBsdf *bsdf = (const ccl_private PhongBsdf *)sc;
++  const float cosNI = dot(bsdf->N, wi);
++  const float roughness = bsdf_phong_exponent_to_roughness(bsdf->exponent);
++  *sampled_roughness = make_float2(roughness, roughness);
++
++  *eval = zero_spectrum();
++  *pdf = 0.0f;
++  if (cosNI > 0.0f) {
++    const float3 R = (2.0f * cosNI) * bsdf->N - wi;
++    float3 T, B;
++    make_orthonormals(R, &T, &B);
++    const float phi = M_2PI_F * rand.x;
++    const float cosTheta = powf(rand.y, 1.0f / (bsdf->exponent + 1.0f));
++    *wo = to_global(spherical_cos_to_direction(cosTheta, phi), T, B, R);
++    const float cosNO = dot(bsdf->N, *wo);
++    /* The direction must stay above the surface (shading and geometric normal). */
++    if (dot(Ng, *wo) > 0.0f && cosNO > 0.0f) {
++      const float cosp = powf(cosTheta, bsdf->exponent);
++      *pdf = (bsdf->exponent + 1.0f) * M_1_2PI_F * cosp;
++      *eval = make_spectrum(bsdf_phong_lobe(bsdf->exponent, bsdf->cosine, cosNO, cosTheta));
++    }
++  }
++  return LABEL_REFLECT | LABEL_GLOSSY;
++}
++
++CCL_NAMESPACE_END
+diff --git a/src/kernel/osl/closures_setup.h b/src/kernel/osl/closures_setup.h
+index bb5c311..37a45fc 100644
+--- a/src/kernel/osl/closures_setup.h
++++ b/src/kernel/osl/closures_setup.h
+@@ -921,6 +921,30 @@ ccl_device void osl_closure_diffuse_ramp_setup(KernelGlobals kg,
+   sd->flag |= bsdf_diffuse_ramp_setup(bsdf);
+ }
+ 
++ccl_device void osl_closure_phong_setup(KernelGlobals kg,
++                                        ccl_private ShaderData *sd,
++                                        const uint32_t path_flag,
++                                        const float3 weight,
++                                        const ccl_private PhongClosure *closure,
++                                        float3 *layer_albedo)
++{
++  if (osl_closure_skip(kg, sd, path_flag, LABEL_GLOSSY)) {
++    return;
++  }
++
++  ccl_private PhongBsdf *bsdf = (ccl_private PhongBsdf *)bsdf_alloc(
++      sd, sizeof(PhongBsdf), rgb_to_spectrum(weight));
++  if (!bsdf) {
++    return;
++  }
++
++  bsdf->N = maybe_ensure_valid_specular_reflection(sd, safe_normalize_fallback(closure->N, sd->N));
++  bsdf->exponent = closure->exponent;
++  bsdf->cosine = closure->cosine;
++
++  sd->flag |= bsdf_phong_setup(bsdf);
++}
++
+ ccl_device void osl_closure_phong_ramp_setup(KernelGlobals kg,
+                                              ccl_private ShaderData *sd,
+                                              uint32_t /*path_flag*/,
+diff --git a/src/kernel/osl/closures_template.h b/src/kernel/osl/closures_template.h
+index 3b0e91f..498ce72 100644
+--- a/src/kernel/osl/closures_template.h
++++ b/src/kernel/osl/closures_template.h
+@@ -150,6 +150,12 @@ OSL_CLOSURE_STRUCT_BEGIN(SheenBSDF, sheen_bsdf)
+   OSL_CLOSURE_STRUCT_MEMBER(SheenBSDF, FLOAT, float, roughness, nullptr)
+ OSL_CLOSURE_STRUCT_END(SheenBSDF, sheen_bsdf)
+ 
++OSL_CLOSURE_STRUCT_BEGIN(Phong, phong)
++  OSL_CLOSURE_STRUCT_MEMBER(Phong, VECTOR, packed_float3, N, nullptr)
++  OSL_CLOSURE_STRUCT_MEMBER(Phong, FLOAT, float, exponent, nullptr)
++  OSL_CLOSURE_STRUCT_MEMBER(Phong, FLOAT, float, cosine, nullptr)
++OSL_CLOSURE_STRUCT_END(Phong, phong)
++
+ OSL_CLOSURE_STRUCT_BEGIN(DiffuseToon, diffuse_toon)
+   OSL_CLOSURE_STRUCT_MEMBER(DiffuseToon, VECTOR, packed_float3, N, nullptr)
+   OSL_CLOSURE_STRUCT_MEMBER(DiffuseToon, FLOAT, float, size, nullptr)
+diff --git a/src/kernel/osl/shaders/CMakeLists.txt b/src/kernel/osl/shaders/CMakeLists.txt
+index 6342624..0cc08a4 100644
+--- a/src/kernel/osl/shaders/CMakeLists.txt
++++ b/src/kernel/osl/shaders/CMakeLists.txt
+@@ -86,6 +86,7 @@ set(SRC_OSL
+   node_subsurface_scattering.osl
+   node_tangent.osl
+   node_texture_coordinate.osl
++  node_phong_bsdf.osl
+   node_toon_bsdf.osl
+   node_translucent_bsdf.osl
+   node_transparent_bsdf.osl
+diff --git a/src/kernel/osl/shaders/node_phong_bsdf.osl b/src/kernel/osl/shaders/node_phong_bsdf.osl
+new file mode 100644
+index 0000000..4390b3c
+--- /dev/null
++++ b/src/kernel/osl/shaders/node_phong_bsdf.osl
+@@ -0,0 +1,12 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++
++#include "stdcycles.h"
++
++shader node_phong_bsdf(color Color = 0.8,
++                       float Exponent = 30.0,
++                       float Cosine = 1.0,
++                       normal Normal = N,
++                       output closure color BSDF = 0)
++{
++  BSDF = Color * phong(Normal, Exponent, Cosine);
++}
+diff --git a/src/kernel/osl/shaders/stdcycles.h b/src/kernel/osl/shaders/stdcycles.h
+index 8be9ccb..928cb65 100644
+--- a/src/kernel/osl/shaders/stdcycles.h
++++ b/src/kernel/osl/shaders/stdcycles.h
+@@ -24,6 +24,7 @@
+ #define BUILTIN_DERIV [[ int builtin = 1, int deriv = 1 ]]
+ 
+ closure color diffuse_ramp(normal N, color colors[8]) BUILTIN;
++closure color phong(normal N, float exponent, float cosine) BUILTIN;
+ closure color phong_ramp(normal N, float exponent, color colors[8]) BUILTIN;
+ closure color diffuse_toon(normal N, float size, float smooth) BUILTIN;
+ closure color glossy_toon(normal N, float size, float smooth) BUILTIN;
+diff --git a/src/kernel/svm/closure.h b/src/kernel/svm/closure.h
+index 8d94e6c..00a69db 100644
+--- a/src/kernel/svm/closure.h
++++ b/src/kernel/svm/closure.h
+@@ -778,6 +778,25 @@ ccl_device
+       }
+       break;
+     }
++    case CLOSURE_BSDF_PHONG_ID: {
++#ifdef __CAUSTICS_TRICKS__
++      if (!kernel_data.integrator.caustics_reflective && (path_flag & PATH_RAY_DIFFUSE)) {
++        break;
++      }
++#endif
++      const Spectrum weight = closure_weight * mix_weight;
++      ccl_private PhongBsdf *bsdf = (ccl_private PhongBsdf *)bsdf_alloc(
++          sd, sizeof(PhongBsdf), weight);
++
++      if (bsdf) {
++        bsdf->N = maybe_ensure_valid_specular_reflection(sd, N);
++        bsdf->exponent = param1;
++        bsdf->cosine = param2;
++
++        sd->flag |= bsdf_phong_setup(bsdf);
++      }
++      break;
++    }
+     case CLOSURE_BSDF_GLOSSY_TOON_ID:
+ #ifdef __CAUSTICS_TRICKS__
+       if (!kernel_data.integrator.caustics_reflective && (path_flag & PATH_RAY_DIFFUSE)) {
+diff --git a/src/kernel/svm/types.h b/src/kernel/svm/types.h
+index a249947..f6e2976 100644
+--- a/src/kernel/svm/types.h
++++ b/src/kernel/svm/types.h
+@@ -432,6 +432,7 @@ enum ClosureType {
+   CLOSURE_BSDF_ASHIKHMIN_SHIRLEY_ID,
+   CLOSURE_BSDF_ASHIKHMIN_VELVET_ID,
+   CLOSURE_BSDF_PHONG_RAMP_ID,
++  CLOSURE_BSDF_PHONG_ID,
+   CLOSURE_BSDF_GLOSSY_TOON_ID,
+   CLOSURE_BSDF_HAIR_REFLECTION_ID,
+ 
+diff --git a/src/scene/shader_nodes.cpp b/src/scene/shader_nodes.cpp
+index da0efd7..200ca88 100644
+--- a/src/scene/shader_nodes.cpp
++++ b/src/scene/shader_nodes.cpp
+@@ -2730,6 +2730,38 @@ void RefractionBsdfNode::compile(OSLCompiler &compiler)
+   compiler.add(this, "node_refraction_bsdf");
+ }
+ 
++/* Phong BSDF Closure */
++
++NODE_DEFINE(PhongBsdfNode)
++{
++  NodeType *type = NodeType::add("phong_bsdf", create, NodeType::SHADER);
++
++  SOCKET_IN_COLOR(color, "Color", make_float3(0.8f, 0.8f, 0.8f));
++  SOCKET_IN_NORMAL(normal, "Normal", zero_float3(), SocketType::LINK_NORMAL);
++  SOCKET_IN_FLOAT(surface_mix_weight, "SurfaceMixWeight", 0.0f, SocketType::SVM_INTERNAL);
++  SOCKET_IN_FLOAT(exponent, "Exponent", 30.0f);
++  SOCKET_IN_FLOAT(cosine, "Cosine", 1.0f);
++
++  SOCKET_OUT_CLOSURE(BSDF, "BSDF");
++
++  return type;
++}
++
++PhongBsdfNode::PhongBsdfNode() : BsdfNode(get_node_type())
++{
++  closure = CLOSURE_BSDF_PHONG_ID;
++}
++
++void PhongBsdfNode::compile(SVMCompiler &compiler)
++{
++  BsdfNode::compile(compiler, input("Exponent"), input("Cosine"));
++}
++
++void PhongBsdfNode::compile(OSLCompiler &compiler)
++{
++  compiler.add(this, "node_phong_bsdf");
++}
++
+ /* Toon BSDF Closure */
+ 
+ NODE_DEFINE(ToonBsdfNode)
+diff --git a/src/scene/shader_nodes.h b/src/scene/shader_nodes.h
+index a41613e..af59ab2 100644
+--- a/src/scene/shader_nodes.h
++++ b/src/scene/shader_nodes.h
+@@ -691,6 +691,14 @@ class RefractionBsdfNode : public BsdfNode {
+   NODE_SOCKET_API(ClosureType, distribution)
+ };
+ 
++class PhongBsdfNode : public BsdfNode {
++ public:
++  SHADER_NODE_CLASS(PhongBsdfNode)
++
++  NODE_SOCKET_API(float, exponent)
++  NODE_SOCKET_API(float, cosine)
++};
++
+ class ToonBsdfNode : public BsdfNode {
+  public:
+   SHADER_NODE_CLASS(ToonBsdfNode)

@@ -1,0 +1,68 @@
+#type: node
+#context: vop
+#internal: cycles_geometry
+
+= Cycles Geometry =
+
+"""Position, normals, tangent and more of the point being shaded."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:geometry`.
+
+:fig: [Image:/images/cycles/geometry_normal.jpg]
+    """Geometry Normal shown through an Emission. Nodes: Cycles Geometry: ; Cycles Emission: `color` from Cycles Geometry `normal`, `strength` 1."""
+
+The geometric data of the hit point. Wire an output to a color to see it (the normal picture does).
+
+@parameters
+
+@outputs
+
+Position:
+    #id: position
+
+    Position in world space. (point)
+
+Normal:
+    #id: normal
+
+    Interpolated shading normal. (normal)
+
+Tangent:
+    #id: tangent
+
+    Tangent (see the note on the Generated coordinate in the user guide). (normal)
+
+True Normal:
+    #id: true_normal
+
+    Geometric normal of the face. (normal)
+
+Incoming:
+    #id: incoming
+
+    Direction the ray came from. (vector)
+
+Parametric:
+    #id: parametric
+
+    Barycentric coordinates in the triangle. (point)
+
+Backfacing:
+    #id: backfacing
+
+    1 on the back side of the face. (float)
+
+Pointiness:
+    #id: pointiness
+
+    Convexity of the surface: around 0.5 on flat areas, higher on convex and lower on concave ones. (float)
+
+Random Per Island:
+    #id: random_per_island
+
+    Random value per connected island of the mesh. (float)
+
+@related
+
+* [Cycles Texture Coordinate|Node:vop/cycles_texture_coordinate]
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,83 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# A vertical grey wall lit by the sky alone (sun 50 degrees up at azimuth 90, black ground): Karma and Cycles agree.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 120
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Materials"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/Materials/grey/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "wall" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)]
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided = 1
+        rel material:binding = </World/Materials/grey>
+    }
+    def KarmaSkyDomeLight "sky"
+    {
+        float inputs:solar_altitude = 50
+        float inputs:solar_azimuth = 90
+        float inputs:turbidity = 3
+        color3f inputs:ground_albedo = (0.5, 0.5, 0.5)
+        color3f inputs:ground_color = (0, 0, 0)
+    }
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int karma:global:pathtracedsamples = 256
+        int karma:global:samplesperpixel = 256
+        int samples = 256
+        int2 resolution = (32, 32)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M03_physical_sky_wall.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

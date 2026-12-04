@@ -1,0 +1,252 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 80
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Materials"
+    {
+        def Material "one"
+        {
+            token outputs:surface.connect = </World/Materials/one/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.8, 0.2, 0.2)
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                float inputs:roughness = 1
+                float inputs:ior = 1.5
+                token outputs:surface
+            }
+        }
+        def Material "two"
+        {
+            token outputs:surface.connect = </World/Materials/two/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.2, 0.2, 0.8)
+                color3f inputs:emissiveColor = (0, 0, 0)
+                float inputs:metallic = 0
+                float inputs:roughness = 1
+                float inputs:ior = 1.5
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "objA" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-4, -4, 0.1), (-0.875, -4, 0.1), (-0.875, 4, 0.1), (-4, 4, 0.1)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        string primvars:__assetname = "Hero" ( interpolation = "constant" )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/one>
+    }
+    def Mesh "objB" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.125, -4, 0), (2, -4, 0), (2, 4, 0), (-1.125, 4, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        string primvars:__assetname = "Hero" ( interpolation = "constant" )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/one>
+    }
+    def Mesh "objC" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(2, -4, 0), (4, -4, 0), (4, 4, 0), (2, 4, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/two>
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (32, 32)
+        rel products = </Render/product>
+        int cycles:samples = 64
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M07_cryptomatte.exr"
+        rel orderedVars = [</Render/C>, </Render/CryptoObject>, </Render/CryptoMaterial>, </Render/CryptoObject00>, </Render/CryptoObject01>, </Render/CryptoObject02>, </Render/CryptoMaterial00>, </Render/CryptoMaterial01>, </Render/CryptoMaterial02>, </Render/CryptoAsset>, </Render/CryptoAsset00>, </Render/CryptoAsset01>, </Render/CryptoAsset02>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4h"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "CryptoAsset" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float3"
+        custom token driver:parameters:aov:format = "float3"
+        custom string driver:parameters:aov:name = "CryptoAsset"
+        uniform string sourceName = "__assetname"
+        uniform token sourceType = "primvar"
+        custom bool driver:parameters:aov:karma:cryptomatte = 1
+        custom int driver:parameters:aov:karma:cryptomatterank = 6
+    }
+    def RenderVar "CryptoAsset00" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoAsset00"
+        uniform string sourceName = "cryptomatte:asset"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoAsset01" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoAsset01"
+        uniform string sourceName = "cryptomatte:asset"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoAsset02" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoAsset02"
+        uniform string sourceName = "cryptomatte:asset"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoObject" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float3"
+        custom token driver:parameters:aov:format = "float3"
+        custom string driver:parameters:aov:name = "CryptoObject"
+        uniform string sourceName = "__name"
+        uniform token sourceType = "primvar"
+        custom bool driver:parameters:aov:karma:cryptomatte = 1
+        custom int driver:parameters:aov:karma:cryptomatterank = 6
+    }
+    def RenderVar "CryptoMaterial" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float3"
+        custom token driver:parameters:aov:format = "float3"
+        custom string driver:parameters:aov:name = "CryptoMaterial"
+        uniform string sourceName = "__materialname"
+        uniform token sourceType = "primvar"
+        custom bool driver:parameters:aov:karma:cryptomatte = 1
+        custom int driver:parameters:aov:karma:cryptomatterank = 6
+    }
+    def RenderVar "CryptoObject00" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoObject00"
+        uniform string sourceName = "cryptomatte:object"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoObject01" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoObject01"
+        uniform string sourceName = "cryptomatte:object"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoObject02" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoObject02"
+        uniform string sourceName = "cryptomatte:object"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoMaterial00" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoMaterial00"
+        uniform string sourceName = "cryptomatte:material"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoMaterial01" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoMaterial01"
+        uniform string sourceName = "cryptomatte:material"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+    def RenderVar "CryptoMaterial02" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "CryptoMaterial02"
+        uniform string sourceName = "cryptomatte:material"
+        uniform token sourceType = "raw"
+        custom bool driver:parameters:aov:husk:channel_lower_rgb = 1
+    }
+}

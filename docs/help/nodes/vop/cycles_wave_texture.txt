@@ -1,0 +1,111 @@
+#type: node
+#context: vop
+#internal: cycles_wave_texture
+
+= Cycles Wave Texture =
+
+"""Bands or rings, with noise distortion: wood grain, marble veins."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:wave_texture`.
+
+:fig: [Image:/images/cycles/wave_texture.jpg]
+    """Wave Texture: bands. Nodes: Cycles Wave Texture: `wave_type` "bands", `bands_direction` "diagonal", `profile` "sine", `scale` 5, `distortion` 4, `detail` 2, `detail_scale` 1, `detail_roughness` 0.5, `phase` 0; Cycles Principled BSDF: `base_color` from Cycles Wave Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Repeating bands (along a direction) or rings (around an axis) of a profile, distorted by noise. Not wired, the __Vector__ input is the mesh's __Generated__ coordinate (0 to 1 across the bounding box, plain and subdivided meshes).
+
+@parameters
+
+Type:
+    #id: wave_type
+
+    `bands` or `rings`.
+
+    Type: menu. Default: `bands`. Values: `bands`, `rings`.
+
+Bands Direction:
+    #id: bands_direction
+
+    Axis of the bands: `x`, `y`, `z` or `diagonal`.
+
+    Type: menu. Default: `x`. Values: `x`, `y`, `z`, `diagonal`.
+
+Rings Direction:
+    #id: rings_direction
+
+    Axis of the rings: `x`, `y`, `z` or `spherical`.
+
+    Type: menu. Default: `x`. Values: `x`, `y`, `z`, `spherical`.
+
+Profile:
+    #id: profile
+
+    Wave profile: `sine`, `saw` or `tri`.
+
+    Type: menu. Default: `sine`. Values: `sine`, `saw`, `tri`.
+
+Scale:
+    #id: scale
+
+    Waves per unit.
+
+    Type: float. Default: `1`. Can be wired.
+
+Distortion:
+    #id: distortion
+
+    How strongly noise bends the waves.
+
+    Type: float. Default: `0`. Can be wired.
+
+Detail:
+    #id: detail
+
+    Octaves of the distorting noise.
+
+    Type: float. Default: `2`. Can be wired.
+
+Detail Scale:
+    #id: detail_scale
+
+    Scale of the detail.
+
+    Type: float. Default: `0`. Can be wired.
+
+Detail Roughness:
+    #id: detail_roughness
+
+    Contribution of higher octaves of the distortion.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Phase Offset:
+    #id: phase
+
+    Shifts the waves.
+
+    Type: float. Default: `0`. Can be wired.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Color:
+    #id: color
+
+    The wave as a color (gray). (color)
+
+Fac:
+    #id: fac
+
+    The wave as a float. (float)
+
+@related
+
+* [Cycles Noise Texture|Node:vop/cycles_noise_texture]
+* [Cycles Gradient Texture|Node:vop/cycles_gradient_texture]
+* [Cycles native nodes|/cycles/native_nodes]

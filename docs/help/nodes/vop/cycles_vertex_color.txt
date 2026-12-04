@@ -1,0 +1,37 @@
+#type: node
+#context: vop
+#internal: cycles_vertex_color
+
+= Cycles Color Attribute =
+
+"""Reads a color attribute."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:vertex_color`.
+
+A color primvar by name (for example `displayColor`), with alpha.
+
+@parameters
+
+Layer Name:
+    #id: layer_name
+
+    Name of the color primvar.
+
+    Type: string.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color. (color)
+
+Alpha:
+    #id: alpha
+
+    The alpha. (float)
+
+@related
+
+* [Cycles Attribute|Node:vop/cycles_attribute]
+* [Cycles native nodes|/cycles/native_nodes]

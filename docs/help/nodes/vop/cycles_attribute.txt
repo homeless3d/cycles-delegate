@@ -1,0 +1,47 @@
+#type: node
+#context: vop
+#internal: cycles_attribute
+
+= Cycles Attribute =
+
+"""Reads a geometry attribute (a primvar), a color or a float."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:attribute`.
+
+Looks up a primvar by name on the mesh, the object or the instance (see the user guide for per-instance primvars).
+
+@parameters
+
+Attribute:
+    #id: attribute
+
+    Name of the primvar.
+
+    Type: string.
+
+@outputs
+
+Color:
+    #id: color
+
+    As a color. (color)
+
+Vector:
+    #id: vector
+
+    As a vector. (vector)
+
+Fac:
+    #id: fac
+
+    As a float. (float)
+
+Alpha:
+    #id: alpha
+
+    Alpha, for a color with alpha. (float)
+
+@related
+
+* [Cycles Color Attribute|Node:vop/cycles_vertex_color]
+* [Cycles native nodes|/cycles/native_nodes]

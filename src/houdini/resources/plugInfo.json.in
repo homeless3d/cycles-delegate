@@ -1,0 +1,25 @@
+{
+    "Plugins": [
+        {
+            "Info": {
+                "Types": {
+                    "HdHouCyclesPlugin": {
+                        "bases": ["HdRendererPlugin"],
+                        "displayName": "Cycles CPU",
+                        "priority": 0
+                    },
+                    "HdHouCyclesGPUPlugin": {
+                        "bases": ["HdRendererPlugin"],
+                        "displayName": "Cycles GPU",
+                        "priority": 0
+                    }
+                }
+            },
+            "LibraryPath": "../@PLUGIN@.so",
+            "Name": "@PLUGIN@",
+            "ResourcePath": ".",
+            "Root": "..",
+            "Type": "library"
+        }
+    ]
+}

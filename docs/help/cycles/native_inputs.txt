@@ -1,0 +1,213 @@
+= Cycles native nodes: inputs and vectors =
+
+"""Inputs that describe the surface (Fresnel, Layer Weight, Ambient Occlusion, coordinates) and the vector nodes (Mapping, Bump)."""
+
+Every picture is the same scene: Houdini's shaderball with the material of the node on its shell. See [Cycles native nodes|/cycles/native_nodes#images] for the light and camera setup. The values under each picture are the parameters the picture was rendered with.
+
+== Cycles Ambient Occlusion == (ambient_occlusion)
+
+How much of the hemisphere above the point is open: occlusion by nearby geometry.
+
+Parameters and details: [page of the Cycles Ambient Occlusion node|Node:vop/cycles_ambient_occlusion].
+
+== Cycles Attribute == (attribute)
+
+Reads a geometry attribute (a primvar), a color or a float.
+
+Parameters and details: [page of the Cycles Attribute node|Node:vop/cycles_attribute].
+
+== Cycles Bevel == (bevel)
+
+Rounds the edges in the shading normal, without changing the shape.
+
+Parameters and details: [page of the Cycles Bevel node|Node:vop/cycles_bevel].
+
+== Cycles Bump == (bump)
+
+Bump mapping: perturbs the normal from a height.
+
+:fig: [Image:/images/cycles/bump.jpg]
+    """Bump from a Noise Texture. Nodes: Cycles Noise Texture: `dimensions` "3D", `scale` 30, `detail` 3, `roughness` 0.6; Cycles Bump: `height` from Cycles Noise Texture `fac`, `strength` 1, `distance` 0.01, `invert` off; Cycles Principled BSDF: `base_color` (0.6, 0.5, 0.4), `roughness` 0.35, `normal` from Cycles Bump `normal`, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Bump node|Node:vop/cycles_bump].
+
+== Cycles Camera Data == (camera_info)
+
+The camera's view of the point: view vector and distance.
+
+Parameters and details: [page of the Cycles Camera Data node|Node:vop/cycles_camera_info].
+
+== Cycles RGB == (color)
+
+A constant color.
+
+Parameters and details: [page of the Cycles RGB node|Node:vop/cycles_color].
+
+== Cycles Displacement == (displacement)
+
+Moves the surface along the normal.
+
+Parameters and details: [page of the Cycles Displacement node|Node:vop/cycles_displacement].
+
+== Cycles Fresnel == (fresnel)
+
+How much a dielectric reflects at this angle of view: the Fresnel factor.
+
+:fig: [Image:/images/cycles/fresnel.jpg]
+    """Fresnel mixes two closures. Nodes: Cycles Fresnel: `IOR` 1.45; Cycles Diffuse BSDF: `color` (0.05, 0.1, 0.4); Cycles Glossy BSDF: `color` (1, 1, 1), `roughness` 0.02; Cycles Mix Shader: `fac` from Cycles Fresnel `fac`, `closure1` from Cycles Diffuse BSDF `BSDF`, `closure2` from Cycles Glossy BSDF `BSDF`."""
+
+Parameters and details: [page of the Cycles Fresnel node|Node:vop/cycles_fresnel].
+
+== Cycles Geometry == (geometry)
+
+Position, normals, tangent and more of the point being shaded.
+
+:fig: [Image:/images/cycles/geometry_normal.jpg]
+    """Geometry Normal shown through an Emission. Nodes: Cycles Geometry: ; Cycles Emission: `color` from Cycles Geometry `normal`, `strength` 1."""
+
+Parameters and details: [page of the Cycles Geometry node|Node:vop/cycles_geometry].
+
+== Cycles Curves Info == (hair_info)
+
+Information about the strand being shaded.
+
+Parameters and details: [page of the Cycles Curves Info node|Node:vop/cycles_hair_info].
+
+== Cycles Layer Weight == (layer_weight)
+
+Fresnel and facing weights for layering shaders.
+
+:fig: [Image:/images/cycles/layer_weight.jpg]
+    """Layer Weight Facing mixes two colors. Nodes: Cycles Layer Weight: `blend` 0.5; Cycles Diffuse BSDF: `color` (0.05, 0.1, 0.4); Cycles Diffuse BSDF: `color` (1, 0.6, 0.1); Cycles Mix Shader: `fac` from Cycles Layer Weight `facing`, `closure1` from Cycles Diffuse BSDF `BSDF`, `closure2` from Cycles Diffuse BSDF `BSDF`."""
+
+Parameters and details: [page of the Cycles Layer Weight node|Node:vop/cycles_layer_weight].
+
+== Cycles Light Path == (light_path)
+
+Which kind of ray is being shaded, and its depth.
+
+Parameters and details: [page of the Cycles Light Path node|Node:vop/cycles_light_path].
+
+== Cycles Mapping == (mapping)
+
+Moves, rotates and scales coordinates.
+
+:fig: [Image:/images/cycles/mapping.jpg]
+    """Mapping rotates and scales the Checker's coordinates. Nodes: Cycles Texture Coordinate: ; Cycles Mapping: `mapping_type` "point", `vector` from Cycles Texture Coordinate `generated`, `location` (0, 0, 0), `rotation` (0, 0, 0.7854), `scale` (4, 4, 4); Cycles Checker Texture: `vector` from Cycles Mapping `vector`, `scale` 1, `color1` (0.8, 0.8, 0.8), `color2` (0.1, 0.1, 0.1); Cycles Principled BSDF: `base_color` from Cycles Checker Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Mapping node|Node:vop/cycles_mapping].
+
+== Cycles Normal == (normal)
+
+A fixed direction and the dot product with a normal.
+
+Parameters and details: [page of the Cycles Normal node|Node:vop/cycles_normal].
+
+== Cycles Normal Map == (normal_map)
+
+Turns a normal map color into a shading normal.
+
+Parameters and details: [page of the Cycles Normal Map node|Node:vop/cycles_normal_map].
+
+== Cycles Object Info == (object_info)
+
+Information about the object being shaded.
+
+Parameters and details: [page of the Cycles Object Info node|Node:vop/cycles_object_info].
+
+== Cycles Particle Info == (particle_info)
+
+Information about the particle (instance) being shaded.
+
+Parameters and details: [page of the Cycles Particle Info node|Node:vop/cycles_particle_info].
+
+== Cycles Point Info == (point_info)
+
+Information about the point being shaded, for point clouds.
+
+Parameters and details: [page of the Cycles Point Info node|Node:vop/cycles_point_info].
+
+== Cycles Set Normal == (set_normal)
+
+Replaces the shading normal by a vector.
+
+Parameters and details: [page of the Cycles Set Normal node|Node:vop/cycles_set_normal].
+
+== Cycles Tangent == (tangent)
+
+A tangent direction.
+
+Parameters and details: [page of the Cycles Tangent node|Node:vop/cycles_tangent].
+
+== Cycles Texture Coordinate == (texture_coordinate)
+
+All the texture coordinates of the point.
+
+:fig: [Image:/images/cycles/texture_coordinate.jpg]
+    """Texture Coordinate Generated shown through an Emission. Nodes: Cycles Texture Coordinate: ; Cycles Emission: `color` from Cycles Texture Coordinate `generated`, `strength` 1."""
+
+Parameters and details: [page of the Cycles Texture Coordinate node|Node:vop/cycles_texture_coordinate].
+
+== Cycles UV Map == (uvmap)
+
+The coordinates of a UV map.
+
+:fig: [Image:/images/cycles/uvmap.jpg]
+    """UV Map shown through an Emission. Nodes: Cycles UV Map: `attribute` "st"; Cycles Emission: `color` from Cycles UV Map `UV`, `strength` 1."""
+
+Parameters and details: [page of the Cycles UV Map node|Node:vop/cycles_uvmap].
+
+== Cycles Value == (value)
+
+A constant number.
+
+Parameters and details: [page of the Cycles Value node|Node:vop/cycles_value].
+
+== Cycles Vector Curves == (vector_curves)
+
+Remaps a vector through curves.
+
+Parameters and details: [page of the Cycles Vector Curves node|Node:vop/cycles_vector_curves].
+
+== Cycles Vector Displacement == (vector_displacement)
+
+Moves the surface by a vector, e.g. from a displacement map.
+
+Parameters and details: [page of the Cycles Vector Displacement node|Node:vop/cycles_vector_displacement].
+
+== Cycles Vector Rotate == (vector_rotate)
+
+Rotates a vector.
+
+Parameters and details: [page of the Cycles Vector Rotate node|Node:vop/cycles_vector_rotate].
+
+== Cycles Vector Transform == (vector_transform)
+
+Converts a vector between world, object and camera space.
+
+Parameters and details: [page of the Cycles Vector Transform node|Node:vop/cycles_vector_transform].
+
+== Cycles Color Attribute == (vertex_color)
+
+Reads a color attribute.
+
+Parameters and details: [page of the Cycles Color Attribute node|Node:vop/cycles_vertex_color].
+
+== Cycles Volume Info == (volume_info)
+
+Reads the grids of a volume at the point.
+
+Parameters and details: [page of the Cycles Volume Info node|Node:vop/cycles_volume_info].
+
+== Cycles Wireframe == (wireframe)
+
+Edges of the polygons as a mask.
+
+Parameters and details: [page of the Cycles Wireframe node|Node:vop/cycles_wireframe].
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]
+* [Cycles native nodes: surface shaders|/cycles/native_shaders]
+* [Cycles native nodes: volumes|/cycles/native_volumes]
+* [Cycles native nodes: textures, colors and converters|/cycles/native_textures]

@@ -1,0 +1,43 @@
+#usda 1.0
+(
+    doc = "The RenderSettings prim as the Karma Render Settings LOP of Houdini 22 authors it by default, plus holdout Matte, width scale 3 and overrideobject *"
+)
+over "Render"
+{
+    over "settings"
+    {
+        token karma:object:blurstyle = "Rotation Blur"
+        bool karma:object:causticsenable = 0
+        float karma:object:causticsroughnessclamp = 0.2
+        token karma:object:cull_backface = "Off"
+        int karma:object:curve_basis = 0
+        token karma:object:curve_style = "Rounded Curves"
+        float karma:object:diffuselimit = 1
+        float karma:object:diffusequality = 1
+        int karma:object:geosamples = 2
+        int karma:object:instance_samples = 2
+        token karma:object:instance_vblur = "No Velocity Blur"
+        bool karma:object:mblur = 1
+        token karma:object:point_style = "Spheres"
+        float karma:object:reflectlimit = 4
+        float karma:object:reflectquality = 1
+        float karma:object:refractlimit = 4
+        float karma:object:refractquality = 1
+        bool karma:object:samplesfromstage = 1
+        float karma:object:ssslimit = 1
+        float karma:object:sssquality = 1
+        string karma:object:truedisplace = "True Displacement"
+        int karma:object:varianceaa_maxsamples = 9
+        int karma:object:varianceaa_minsamples = 1
+        float karma:object:varianceaa_thresh = 0.01
+        token karma:object:vblur = "No Velocity Blur"
+        float karma:object:volumelimit = 0
+        float karma:object:volumequality = 1
+        float karma:object:volumesteprate = 0.25
+        float karma:object:volumevblurscale = 1
+        int karma:object:xformsamples = 2
+        token karma:object:holdoutmode = "Matte"
+        float karma:object:width_scale = 3
+        string karma:global:overrideobject = "*"
+    }
+}

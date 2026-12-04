@@ -1,0 +1,184 @@
+Per-object face culling, as Karma's Backface Culling (`karma:object:cull_backface`: 0 off, 1 back faces, 2 front
+faces). Object::face_culling (int, 0 by default) sets the object flag SD_OBJECT_CULL_BACKFACE or
+SD_OBJECT_CULL_FRONTFACE on meshes. Rays of every type (camera, bounces, shadow rays, which go from the surface towards
+the light) then pass through the triangles they meet from the culled side, as Karma 22 does (measured: a quad facing the
+camera and the light with back faces culled is seen but casts no shadow). The side is the one the winding faces in the
+object's own space, so a mirroring transform keeps it (as Cycles' shading normal does); a mesh whose mirroring
+transform was applied to its vertices flips the test. Checked in the triangle intersection of Cycles' BVH (CUDA, CPU
+without Embree), Embree's filters for the closest hit and the shadow rays, and OptiX's any-hit programs for the
+closest hit and the shadow rays. Local rays (SSS, bevel, AO) and volume objects are never culled (a volume's entries and
+exits must pair up). Kernel change: the GPU kernels have to be rebuilt.
+
+--- a/src/kernel/device/cpu/bvh.h
++++ b/src/kernel/device/cpu/bvh.h
+@@ -265,6 +265,18 @@
+ 
+ /* Ray filter functions. */
+ 
++/* Face culling (Object::face_culling) of a triangle hit: the ray and Embree's geometric normal are
++ * in the same space. Curves and points are never culled (their objects have no culling flags). */
++ccl_device_forceinline bool kernel_embree_face_culled(KernelGlobals kg,
++                                                      const RTCRay *ray,
++                                                      const RTCHit *hit)
++{
++  return object_face_culled(kg,
++                            kernel_embree_get_hit_object(hit),
++                            dot(make_float3(ray->dir_x, ray->dir_y, ray->dir_z),
++                                make_float3(hit->Ng_x, hit->Ng_y, hit->Ng_z)) > 0.0f);
++}
++
+ /* This gets called by Embree at every valid ray/object intersection.
+  * Things like recording subsurface or shadow hits for later evaluation
+  * as well as filtering for volume objects happen here.
+@@ -301,6 +313,11 @@
+     return;
+   }
+ #endif
++
++  if (kernel_embree_face_culled(kg, (const RTCRay *)args->ray, hit)) {
++    *args->valid = 0;
++    return;
++  }
+ }
+ 
+ /* This gets called by Embree at every valid ray/object intersection.
+@@ -343,6 +360,11 @@
+   }
+ #endif
+ 
++  if (kernel_embree_face_culled(kg, ray, hit)) {
++    *args->valid = 0;
++    return;
++  }
++
+   /* If no transparent shadows or max number of hits exceeded, all light is blocked. */
+   const int flags = intersection_get_shader_flags(kg, current_isect.prim, current_isect.type);
+   if (!(flags & (SD_HAS_TRANSPARENT_SHADOW)) || ctx->num_hits >= ctx->max_hits) {
+--- a/src/kernel/device/optix/bvh.h
++++ b/src/kernel/device/optix/bvh.h
+@@ -190,6 +190,10 @@
+   }
+ #  endif
+ 
++  if (optixIsTriangleHit() && object_face_culled(nullptr, object, optixIsBackFaceHit())) {
++    return optixIgnoreIntersection();
++  }
++
+ #  ifndef __TRANSPARENT_SHADOWS__
+   /* No transparent shadows support compiled in, make opaque. */
+   optixSetPayload_5(true);
+@@ -322,6 +326,9 @@
+   int prim = optixGetPrimitiveIndex();
+   if (optixIsTriangleHit()) {
+     /* Triangle. */
++    if (object_face_culled(nullptr, object, optixIsBackFaceHit())) {
++      return optixIgnoreIntersection();
++    }
+   }
+ #ifdef __HAIR__
+   else if ((optixGetHitKind() & (~PRIMITIVE_MOTION)) != PRIMITIVE_POINT) {
+--- a/src/kernel/geom/motion_triangle_intersect.h
++++ b/src/kernel/geom/motion_triangle_intersect.h
+@@ -78,6 +78,11 @@
+     if (kernel_data_fetch(prim_visibility, prim_addr) & visibility)
+ #endif
+     {
++      if (object_face_culled(
++              kg, object, dot(dir, cross(verts[1] - verts[0], verts[2] - verts[0])) > 0.0f))
++      {
++        return false;
++      }
+       isect->t = t;
+       isect->u = u;
+       isect->v = v;
+--- a/src/kernel/geom/object.h
++++ b/src/kernel/geom/object.h
+@@ -218,6 +218,23 @@
+   return ((object_flag & SD_OBJECT_NEGATIVE_SCALE) && (object_flag & SD_OBJECT_TRANSFORM_APPLIED));
+ }
+ 
++/* Face culling of the object (Object::face_culling): `backfacing` is whether the ray meets the
++ * triangle from the side its winding faces away from, in the space the triangle is stored in. Volume
++ * objects are never culled: their entries and exits must pair up. */
++ccl_device_inline bool object_face_culled(KernelGlobals kg, const int object, bool backfacing)
++{
++  const int object_flag = kernel_data_fetch(object_flag, object);
++  if (!(object_flag & (SD_OBJECT_CULL_BACKFACE | SD_OBJECT_CULL_FRONTFACE)) ||
++      (object_flag & SD_OBJECT_HAS_VOLUME))
++  {
++    return false;
++  }
++  if (object_negative_scale_applied(object_flag)) {
++    backfacing = !backfacing;
++  }
++  return (object_flag & SD_OBJECT_CULL_BACKFACE) ? backfacing : !backfacing;
++}
++
+ /* Transform direction vector from object to world space */
+ 
+ ccl_device_inline void object_dir_transform(KernelGlobals kg,
+--- a/src/kernel/geom/triangle_intersect.h
++++ b/src/kernel/geom/triangle_intersect.h
+@@ -48,6 +48,9 @@
+     if (kernel_data_fetch(prim_visibility, prim_addr) & visibility)
+ #endif
+     {
++      if (object_face_culled(kg, object, dot(dir, cross(tri_b - tri_a, tri_c - tri_a)) > 0.0f)) {
++        return false;
++      }
+       isect->object = object;
+       isect->prim = prim;
+       isect->type = PRIMITIVE_TRIANGLE;
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -1141,6 +1141,9 @@
+   SD_OBJECT_CAUSTICS_RECEIVER = (1 << 10),
+   /* object has attribute for volume motion */
+   SD_OBJECT_HAS_VOLUME_MOTION = (1 << 11),
++  /* rays skip the back (front) faces of the object's triangles */
++  SD_OBJECT_CULL_BACKFACE = (1 << 16),
++  SD_OBJECT_CULL_FRONTFACE = (1 << 17),
+ 
+   /* object is using caustics */
+   SD_OBJECT_CAUSTICS = (SD_OBJECT_CAUSTICS_CASTER | SD_OBJECT_CAUSTICS_RECEIVER),
+@@ -1149,7 +1152,8 @@
+                      SD_OBJECT_NEGATIVE_SCALE | SD_OBJECT_HAS_VOLUME |
+                      SD_OBJECT_INTERSECTS_VOLUME | SD_OBJECT_SHADOW_CATCHER |
+                      SD_OBJECT_HAS_VOLUME_ATTRIBUTES | SD_OBJECT_CAUSTICS |
+-                     SD_OBJECT_HAS_VOLUME_MOTION)
++                     SD_OBJECT_HAS_VOLUME_MOTION | SD_OBJECT_CULL_BACKFACE |
++                     SD_OBJECT_CULL_FRONTFACE)
+ };
+ 
+ struct ccl_align(16) ShaderData
+--- a/src/scene/object.cpp
++++ b/src/scene/object.cpp
+@@ -95,6 +95,7 @@
+   SOCKET_STRING(asset_name, "Asset Name", ustring());
+ 
+   SOCKET_BOOLEAN(is_shadow_catcher, "Shadow Catcher", false);
++  SOCKET_INT(face_culling, "Face Culling", 0);
+ 
+   SOCKET_BOOLEAN(is_caustics_caster, "Cast Shadow Caustics", false);
+   SOCKET_BOOLEAN(is_caustics_receiver, "Receive Shadow Caustics", false);
+@@ -621,6 +622,10 @@
+   if (ob->use_holdout) {
+     flag |= SD_OBJECT_HOLDOUT_MASK;
+   }
++  /* Face culling of meshes: 1 back faces, 2 front faces (as the winding sees them). */
++  if (geom->is_mesh() && (ob->face_culling == 1 || ob->face_culling == 2)) {
++    flag |= ob->face_culling == 1 ? SD_OBJECT_CULL_BACKFACE : SD_OBJECT_CULL_FRONTFACE;
++  }
+   state->object_flag[ob->index] = flag;
+   state->object_volume_step[ob->index] = FLT_MAX;
+ 
+--- a/src/scene/object.h
++++ b/src/scene/object.h
+@@ -56,6 +56,7 @@
+   NODE_SOCKET_API(int, max_glossy_bounce)
+   NODE_SOCKET_API(int, max_transmission_bounce)
+   NODE_SOCKET_API(bool, is_shadow_catcher)
++  NODE_SOCKET_API(int, face_culling)
+   NODE_SOCKET_API(float, shadow_terminator_shading_offset)
+   NODE_SOCKET_API(float, shadow_terminator_geometry_offset)
+ 

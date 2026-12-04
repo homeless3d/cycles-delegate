@@ -1,0 +1,74 @@
+Rays that leave a triangle always start off its plane. Cycles 4.4 starts a bounce or shadow ray exactly on the surface and skips
+only the primitive it leaves; it moves the origin along the geometric normal (ray_offset, 256 float steps of the position) only
+when a test shows that the ray would miss its own triangle. Another primitive lying in the same plane, a duplicated or
+overlapping surface (common in production assets: props of a set modelled twice, part over part), is then hit at t = 0, so the
+surface is shadowed by its own copy: a quad with a coincident black quad renders black under a dome (exactly 0 instead of the
+albedo), and with a coincident copy of itself loses the dome's direct light (parts of a production set at 0.55 of an independent
+ray-cast reference, which starts its rays 1e-5 to 1e-3 of the scene size off the surface and does not depend on that choice).
+Other renderers start their rays off the surface (Karma's ray bias), and see one lit surface.
+integrate_surface_ray_offset now always returns ray_offset on the side the ray leaves to (the geometric normal, flipped for a ray
+that goes through), for bounce, light and AO rays; the triangle itself is still skipped. The offset is Cycles' own (Ray Tracing
+Gems, chapter 6), so geometry closer than about 1.5e-5 of the position's magnitude (1.5e-5 units near the origin) to a surface no
+longer occludes it from that surface. The self-intersection test that chose between the two cases is gone (it is no longer needed:
+the offset covers the neighbouring-triangle case it detected). Kernel only, every device.
+
+--- a/src/kernel/integrator/shade_surface.h
++++ b/src/kernel/integrator/shade_surface.h
+@@ -50,47 +50,16 @@
+     return ray_P;
+   }
+ 
+-  /* Self intersection tests already account for the case where a ray hits the
+-   * same primitive. However precision issues can still cause neighboring
+-   * triangles to be hit. Here we test if the ray-triangle intersection with
+-   * the same primitive would miss, implying that a neighboring triangle would
+-   * be hit instead.
+-   *
+-   * This relies on triangle intersection to be watertight, and the object inverse
+-   * object transform to match the one used by ray intersection exactly.
+-   *
+-   * Potential improvements:
+-   * - It appears this happens when either barycentric coordinates are small,
+-   *   or dot(sd->Ng, ray_D)  is small. Detect such cases and skip test?
+-   * - Instead of ray offset, can we tweak P to lie within the triangle?
+-   */
+-
+-  /* TODO: Investigate if there are better ray offsetting algorithms for each BVH.
+-   * Cycles and Custom BVH triangle tests aren't numerically identical, meaning
+-   * this method isn't ideal for them. */
+-
+-  float3 verts[3];
+-  if (sd->type == PRIMITIVE_TRIANGLE) {
+-    triangle_vertices(kg, sd->prim, verts);
+-  }
+-  else {
+-    kernel_assert(sd->type == PRIMITIVE_MOTION_TRIANGLE);
+-    motion_triangle_vertices(kg, sd->object, sd->prim, sd->time, verts);
+-  }
+-
+-  float3 local_ray_P = ray_P;
+-  float3 local_ray_D = ray_D;
+-
+-  if (!(sd->object_flag & SD_OBJECT_TRANSFORM_APPLIED)) {
+-    const Transform itfm = object_get_inverse_transform(kg, sd);
+-    local_ray_P = transform_point(&itfm, local_ray_P);
+-    local_ray_D = transform_direction(&itfm, local_ray_D);
+-  }
+-
+-  if (ray_triangle_intersect_self(local_ray_P, local_ray_D, verts)) {
+-    return ray_P;
+-  }
+-  return ray_offset(ray_P, sd->Ng);
++  /* Core patch 0053 (coincident-surfaces): the origin always moves off the triangle's plane, on the
++   * side the ray leaves to, by Cycles' own offset (256 float steps of the position, Ray Tracing Gems
++   * chapter 6), and the triangle itself is still skipped. Skipping only the primitive the ray leaves
++   * let the ray hit another primitive lying in the same plane at t = 0 (a duplicated or overlapping
++   * surface, common in production assets), which shadowed the surface by its own copy: black under
++   * a dome where other renderers, whose rays start off the surface, see one lit surface. Cycles
++   * offset only when a test showed that the ray would miss its own triangle (a neighbouring
++   * triangle could be hit instead): that case is covered too. */
++  (void)kg;
++  return ray_offset(ray_P, (dot(sd->Ng, ray_D) < 0.0f) ? -sd->Ng : sd->Ng);
+ }
+ 
+ ccl_device_forceinline bool integrate_surface_holdout(KernelGlobals kg,

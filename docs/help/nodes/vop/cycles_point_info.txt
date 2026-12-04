@@ -1,0 +1,34 @@
+#type: node
+#context: vop
+#internal: cycles_point_info
+
+= Cycles Point Info =
+
+"""Information about the point being shaded, for point clouds."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:point_info`.
+
+Position, radius and random value of the point a point cloud's disc comes from.
+
+@parameters
+
+@outputs
+
+Position:
+    #id: position
+
+    Position of the point. (point)
+
+Radius:
+    #id: radius
+
+    Radius of the point. (float)
+
+Random:
+    #id: random
+
+    Random value per point. (float)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

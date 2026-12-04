@@ -1,0 +1,160 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+    startTimeCode = 1
+    subLayers = [@./plate_material.usda@]
+    endTimeCode = 1
+)
+
+# The Karma Background Plate LOP's material and render settings on a holdout ground.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        float focalLength = 60
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (1,0,0,0), (0,0.94,-0.342,0), (0,0.342,0.94,0), (0,4,10,1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+    def Scope "M"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/M/grey/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5,0.5,0.5)
+                float inputs:roughness = 1.0
+                float inputs:metallic = 0.0
+                float inputs:ior = 1.5
+                
+                token outputs:surface
+            }
+        }
+        def Material "red"
+        {
+            token outputs:surface.connect = </World/M/red/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.8,0.1,0.1)
+                float inputs:roughness = 1.0
+                float inputs:metallic = 0.0
+                float inputs:ior = 1.5
+                
+                token outputs:surface
+            }
+        }
+        def Material "mirror"
+        {
+            token outputs:surface.connect = </World/M/mirror/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.9,0.9,0.9)
+                float inputs:roughness = 0.0
+                float inputs:metallic = 1.0
+                float inputs:ior = 1.5
+                
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "ground" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-6,0,-6),(6,0,-6),(6,0,6),(-6,0,6)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </materials/background>
+        int primvars:karma:object:holdoutmode = 2 (interpolation = "constant")
+    }
+    def Sphere "ball" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 1
+        rel material:binding = </World/M/red>
+        double3 xformOp:translate = (-1.5,1,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Sphere "chrome" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 1
+        rel material:binding = </World/M/mirror>
+        double3 xformOp:translate = (1.6,1,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 15000
+        float inputs:angle = 1
+        matrix4d xformOp:transform = ( (0.7071,0,0.7071,0), (0.5,0.7071,-0.5,0), (-0.5,0.7071,0.5,0), (0,0,0,1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.4
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (128, 96)
+        rel products = </Render/product>
+        int cycles:samples = 64
+        bool cycles:adaptive_sampling = 0
+        int karma:global:randomseed = 1
+        token karma:global:use_background = "Auto"
+        string karma:global:background_iprfilter = '["background", {"destination": "C", "foreground": "C", "shadows": "holdout_shadows", "backgroundfile": "", "backgroundscale": [1.0, 1.0], "backgroundtranslate": [0.0, 0.0], "extras": "holdout_diffuse"}]'
+    }
+    def RenderProduct "product"
+    {
+        token productName = "out.exr"
+        rel orderedVars = [</Render/C>, </Render/holdout_shadow>, </Render/holdout_diffuse>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4h"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "holdout_shadow" (
+        apiSchemas = ["HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        string driver:parameters:aov:husk:channel_prefix = "holdout_shadows"
+        token driver:parameters:aov:husk:format = "color3h"
+        string driver:parameters:aov:husk:name = "holdout_shadows"
+        uniform string sourceName = "holdouts;shadow;CDL"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "holdout_diffuse" (
+        apiSchemas = ["HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        string driver:parameters:aov:husk:channel_prefix = "holdout_diffuses"
+        token driver:parameters:aov:husk:format = "color3h"
+        string driver:parameters:aov:husk:name = "holdout_diffuses"
+        uniform string sourceName = "holdouts;CD.+L"
+        uniform token sourceType = "lpe"
+    }
+}

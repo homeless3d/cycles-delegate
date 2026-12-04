@@ -1,0 +1,599 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Volumes of Houdini geometry through HoudiniFieldAsset / OpenVDBAsset: named volumes and OpenVDB primitives in .bgeo.sc, .bgeo, .geo,
+# .bgeo.gz and .vdb, fieldIndex as Solaris writes it (the number of the primitive in the file, every primitive counts), tiles of a sparse VDB,
+# a vector VDB read as a colour, rotated and tapered transforms. Each cell is a 1-unit box on an emissive backdrop; the volume is an absorption of
+# 1 * density, so the middle of a uniform box shows exp(-density) (analytic), and a cell with no volume shows 1.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 140
+        float verticalAperture = 100
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 10)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DistantLight "dark"
+    {
+        float inputs:intensity = 0
+    }
+
+    def Scope "Materials"
+    {
+        def Material "m"
+        {
+            token outputs:volume.connect = </World/Materials/m/vol.outputs:out>
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                color3f inputs:absorption.connect = </World/Materials/m/a.outputs:out>
+                token outputs:out
+            }
+            def Shader "d"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+            def Shader "a"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (1, 1, 1)
+                float inputs:in2.connect = </World/Materials/m/d.outputs:out>
+                color3f outputs:out
+            }
+        }
+        def Material "rgb"
+        {
+            token outputs:volume.connect = </World/Materials/rgb/vol.outputs:out>
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                color3f inputs:absorption.connect = </World/Materials/rgb/d.outputs:out>
+                token outputs:out
+            }
+            def Shader "d"
+            {
+                uniform token info:id = "ND_geompropvalue_color3"
+                string inputs:geomprop = "density"
+                color3f outputs:out
+            }
+        }
+        def Material "backdrop"
+        {
+            token outputs:surface.connect = </World/Materials/backdrop/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:emissiveColor = (1, 1, 1)
+                token outputs:surface
+            }
+        }
+    }
+
+    def Mesh "backdrop" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-90, -90, -5), (90, -90, -5), (90, 90, -5), (-90, 90, -5)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/backdrop>
+    }
+
+    def Volume "density_0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/density_0/f>
+        double3 xformOp:translate = (-6.0, 4.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "density_3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/density_3/f>
+        double3 xformOp:translate = (-4.0, 4.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 3
+        }
+    }
+
+    def Volume "temperature_1" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/temperature_1/f>
+        double3 xformOp:translate = (-2.0, 4.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.bgeo.sc@
+            token fieldName = "temperature"
+            int fieldIndex = 1
+        }
+    }
+
+    def Volume "flame_2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/flame_2/f>
+        double3 xformOp:translate = (0.0, 4.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.bgeo.sc@
+            token fieldName = "flame"
+            int fieldIndex = 2
+        }
+    }
+
+    def Volume "noname_2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/noname_2/f>
+        double3 xformOp:translate = (2.0, 4.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.bgeo.sc@
+            token fieldName = ""
+            int fieldIndex = 2
+        }
+    }
+
+    def Volume "wrongname_1" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/wrongname_1/f>
+        double3 xformOp:translate = (4.0, 4.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.bgeo.sc@
+            token fieldName = "nope"
+            int fieldIndex = 1
+        }
+    }
+
+    def Volume "outofrange_9" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/outofrange_9/f>
+        double3 xformOp:translate = (6.0, 4.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.bgeo.sc@
+            token fieldName = ""
+            int fieldIndex = 9
+        }
+    }
+
+    def Volume "uncompressed" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/uncompressed/f>
+        double3 xformOp:translate = (-6.0, 2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.bgeo@
+            token fieldName = "density"
+            int fieldIndex = 3
+        }
+    }
+
+    def Volume "ascii" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/ascii/f>
+        double3 xformOp:translate = (-4.0, 2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.geo@
+            token fieldName = "density"
+            int fieldIndex = 3
+        }
+    }
+
+    def Volume "gzip" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/gzip/f>
+        double3 xformOp:translate = (-2.0, 2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.bgeo.gz@
+            token fieldName = "density"
+            int fieldIndex = 3
+        }
+    }
+
+    def Volume "vdb_density_3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/vdb_density_3/f>
+        double3 xformOp:translate = (0.0, 2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vdbs.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 3
+        }
+    }
+
+    def Volume "vdb_temperature_1" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/vdb_temperature_1/f>
+        double3 xformOp:translate = (2.0, 2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vdbs.bgeo.sc@
+            token fieldName = "temperature"
+            int fieldIndex = 1
+        }
+    }
+
+    def Volume "hfa_on_vdb_file" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/hfa_on_vdb_file/f>
+        double3 xformOp:translate = (4.0, 2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vdbs.vdb@
+            token fieldName = ""
+            int fieldIndex = 1
+        }
+    }
+
+    def Volume "ova_on_vdb_file" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/ova_on_vdb_file/f>
+        double3 xformOp:translate = (6.0, 2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def OpenVDBAsset "f"
+        {
+            asset filePath = @./vdbs.vdb@
+            token fieldName = "temperature"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "ova_second_density" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/ova_second_density/f>
+        double3 xformOp:translate = (-6.0, 0.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def OpenVDBAsset "f"
+        {
+            asset filePath = @./vdbs.vdb@
+            token fieldName = "density"
+            int fieldIndex = 1
+        }
+    }
+
+    def Volume "poly_6" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/poly_6/f>
+        double3 xformOp:translate = (-4.0, 0.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./polyfirst.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 6
+        }
+    }
+
+    def Volume "poly_7" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/poly_7/f>
+        double3 xformOp:translate = (-2.0, 0.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./polyfirst.bgeo.sc@
+            token fieldName = "temperature"
+            int fieldIndex = 7
+        }
+    }
+
+    def Volume "poly_0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/poly_0/f>
+        double3 xformOp:translate = (0.0, 0.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./polyfirst.bgeo.sc@
+            token fieldName = ""
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "mixed_vdb" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/mixed_vdb/f>
+        double3 xformOp:translate = (2.0, 0.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./mixed.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "mixed_volume" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/mixed_volume/f>
+        double3 xformOp:translate = (4.0, 0.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./mixed.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 1
+        }
+    }
+
+    def Volume "unnamed" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/unnamed/f>
+        double3 xformOp:translate = (6.0, 0.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./unnamed.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "packed" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/packed/f>
+        double3 xformOp:translate = (-6.0, -2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./packed.bgeo.sc@
+            token fieldName = "temperature"
+            int fieldIndex = 1
+        }
+    }
+
+    def Volume "rotated" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/rotated/f>
+        double3 xformOp:translate = (-4.0, -2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./rotated.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "taper" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/taper/f>
+        double3 xformOp:translate = (-2.0, -2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./taper.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "taper_vdb" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/taper_vdb/f>
+        double3 xformOp:translate = (0.0, -2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./tapervdb.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "sparse" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/sparse/f>
+        double3 xformOp:translate = (2.0, -2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./sparse.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "hand_named" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/hand_named/f>
+        double3 xformOp:translate = (4.0, -2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./vols.bgeo.sc@
+            token fieldName = "temperature"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "vector" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/rgb>
+        rel field:density = </World/vector/f>
+        double3 xformOp:translate = (6.0, -2.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./velvdb.bgeo.sc@
+            token fieldName = "vel"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "missing_file" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/missing_file/f>
+        double3 xformOp:translate = (-6.0, -4.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def HoudiniFieldAsset "f"
+        {
+            asset filePath = @./missing.bgeo.sc@
+            token fieldName = "density"
+            int fieldIndex = 0
+        }
+    }
+
+    def Volume "no_such_grid" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/m>
+        rel field:density = </World/no_such_grid/f>
+        double3 xformOp:translate = (-4.0, -4.0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def OpenVDBAsset "f"
+        {
+            asset filePath = @./vdbs.vdb@
+            token fieldName = "nope"
+            int fieldIndex = 0
+        }
+    }
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (168, 120)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M05_houdini_formats.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

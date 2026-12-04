@@ -1,0 +1,42 @@
+Volume::density_scale: multiplies the density of a volume that is not in object space, whatever the object's transform.
+A scene scaled to other units (Hydra's metersPerUnit) keeps a density per scene unit; object space would also divide it by
+the object's own scale along (1, 1, 1) / sqrt(3), which Karma does not do (a squashed box absorbed up to 1.22 times too much).
+
+diff --git a/src/scene/object.cpp b/src/scene/object.cpp
+index 88aab3d..013fa3e 100644
+--- a/src/scene/object.cpp
++++ b/src/scene/object.cpp
+@@ -460,6 +460,7 @@ static float object_volume_density(const Transform &tfm, Geometry *geom)
+       const float3 unit = normalize(one_float3());
+       return 1.0f / len(transform_direction(&tfm, unit));
+     }
++    return static_cast<Volume *>(geom)->get_density_scale();
+   }
+ 
+   return 1.0f;
+diff --git a/src/scene/volume.cpp b/src/scene/volume.cpp
+index 67eb5b4..2006d3c 100644
+--- a/src/scene/volume.cpp
++++ b/src/scene/volume.cpp
+@@ -30,6 +30,7 @@ NODE_DEFINE(Volume)
+   SOCKET_FLOAT(step_size, "Step Size", 0.0f);
+   SOCKET_BOOLEAN(object_space, "Object Space", false);
+   SOCKET_FLOAT(velocity_scale, "Velocity Scale", 1.0f);
++  SOCKET_FLOAT(density_scale, "Density Scale", 1.0f);
+ 
+   return type;
+ }
+diff --git a/src/scene/volume.h b/src/scene/volume.h
+index 1d15d14..349a68a 100644
+--- a/src/scene/volume.h
++++ b/src/scene/volume.h
+@@ -19,6 +19,9 @@ class Volume : public Mesh {
+   NODE_SOCKET_API(float, clipping)
+   NODE_SOCKET_API(float, step_size)
+   NODE_SOCKET_API(bool, object_space)
++  /* Multiplies the density of a volume that is not in object space, whatever the object's
++   * transform: a density per scene unit when the scene is scaled to other units. */
++  NODE_SOCKET_API(float, density_scale)
+   NODE_SOCKET_API(float, velocity_scale)
+ 
+   void clear(bool preserve_shaders = false) override;

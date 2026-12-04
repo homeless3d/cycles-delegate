@@ -1,0 +1,70 @@
+GPU memory limit (DeviceInfo::memory_limit, cycles:gpu_memory_limit): the device reports at most this much memory to
+Cycles' allocator, which moves textures and scene data to host memory beyond it, as it does when a GPU is really full.
+
+diff --git a/src/device/device.cpp b/src/device/device.cpp
+index 44fa798..68c4b05 100644
+--- a/src/device/device.cpp
++++ b/src/device/device.cpp
+@@ -555,6 +555,15 @@ void GPUDevice::init_host_memory(const size_t preferred_texture_headroom,
+             << " bytes. (" << string_human_readable_size(map_host_limit) << ")";
+ }
+ 
++void GPUDevice::get_limited_memory_info(size_t &total, size_t &free)
++{
++  get_device_memory_info(total, free);
++  if (info.memory_limit > 0) {
++    total = min(total, info.memory_limit);
++    free = min(free, info.memory_limit > device_mem_in_use ? info.memory_limit - device_mem_in_use : 0);
++  }
++}
++
+ void GPUDevice::move_textures_to_host(size_t size, const size_t headroom, const bool for_texture)
+ {
+   static thread_mutex move_mutex;
+@@ -564,7 +573,7 @@ void GPUDevice::move_textures_to_host(size_t size, const size_t headroom, const
+    * calling take into account memory freed by another thread. */
+   size_t total = 0;
+   size_t free = 0;
+-  get_device_memory_info(total, free);
++  get_limited_memory_info(total, free);
+   if (size + headroom < free) {
+     return;
+   }
+@@ -664,7 +673,7 @@ GPUDevice::Mem *GPUDevice::generic_alloc(device_memory &mem, const size_t pitch_
+ 
+   size_t total = 0;
+   size_t free = 0;
+-  get_device_memory_info(total, free);
++  get_limited_memory_info(total, free);
+ 
+   /* Allocate in device memory. */
+   if ((!mem.move_to_host && (size + headroom) < free) || (mem.type == MEM_DEVICE_ONLY)) {
+diff --git a/src/device/device.h b/src/device/device.h
+index c8e03b6..0fcd5f0 100644
+--- a/src/device/device.h
++++ b/src/device/device.h
+@@ -96,6 +96,7 @@ class DeviceInfo {
+                                                       * kernels (Metal only). */
+   DenoiserTypeMask denoisers;                        /* Supported denoiser types. */
+   int cpu_threads;
++  size_t memory_limit; /* Device memory Cycles may fill before it spills to host memory, 0 = all. */
+   vector<DeviceInfo> multi_devices;
+   string error_msg;
+ 
+@@ -105,6 +106,7 @@ class DeviceInfo {
+     id = "CPU";
+     num = 0;
+     cpu_threads = 0;
++    memory_limit = 0;
+     display_device = false;
+     has_nanovdb = false;
+     has_mnee = true;
+@@ -403,6 +405,8 @@ class GPUDevice : public Device {
+ 
+   /* total - amount of device memory, free - amount of available device memory */
+   virtual void get_device_memory_info(size_t &total, size_t &free) = 0;
++  /* get_device_memory_info() with DeviceInfo::memory_limit applied. */
++  void get_limited_memory_info(size_t &total, size_t &free);
+ 
+   /* Device side memory. */
+   virtual bool alloc_device(void *&device_pointer, const size_t size) = 0;

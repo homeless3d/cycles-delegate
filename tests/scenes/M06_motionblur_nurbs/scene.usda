@@ -1,0 +1,135 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    framesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+# Deformation blur of NURBS curves (order 2, width 0.5) and patches (bilinear 1 x 1) from their control points: points samples
+# (0 -> 4 -> 0 over the shutter), velocities (96 u/s: x -2 .. 2) and accelerations (see M06_motionblur_karma_velocity), as Karma 22.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 200
+        float verticalAperture = 100
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Material "emit"
+    {
+        token outputs:surface.connect = </World/emit/s.outputs:surface>
+        def Shader "s"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0, 0, 0)
+            color3f inputs:emissiveColor = (1, 1, 1)
+            float inputs:specular = 0
+            token outputs:surface
+        }
+    }
+    def Material "emitcd"
+    {
+        token outputs:surface.connect = </World/emitcd/s.outputs:surface>
+        def Shader "s"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0, 0, 0)
+            color3f inputs:emissiveColor.connect = </World/emitcd/cd.outputs:result>
+            float inputs:specular = 0
+            token outputs:surface
+        }
+        def Shader "cd"
+        {
+            uniform token info:id = "UsdPrimvarReader_float3"
+            string inputs:varname = "displayColor"
+            float3 outputs:result
+        }
+    }
+    def NurbsCurves "curve_samples" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/emit>
+        int[] curveVertexCounts = [2]
+        int[] order = [2]
+        double[] knots = [0, 0, 1, 1]
+        double2[] ranges = [(0, 1)]
+        float[] widths = [0.5] (interpolation = "constant")
+        point3f[] points.timeSamples = { 1: [(-4, 3.5, 0), (-4, 4.5, 0)], 2: [(4, 3.5, 0), (4, 4.5, 0)], 3: [(-4, 3.5, 0), (-4, 4.5, 0)] }
+    }
+    def NurbsCurves "curve_accel" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/emit>
+        int[] curveVertexCounts = [2]
+        int[] order = [2]
+        double[] knots = [0, 0, 1, 1]
+        double2[] ranges = [(0, 1)]
+        float[] widths = [0.5] (interpolation = "constant")
+        point3f[] points = [(0, 1.5, 0), (0, 2.5, 0)]
+        int primvars:karma:object:vblur = 2
+        int primvars:karma:object:geosamples = 5
+        vector3f[] velocities = [(48, 0, 0), (48, 0, 0)] (interpolation = "vertex")
+        vector3f[] accelerations = [(6912, 0, 0), (6912, 0, 0)] (interpolation = "vertex")
+    }
+    def NurbsPatch "patch_samples" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/emit>
+        int uVertexCount = 2
+        int vVertexCount = 2
+        int uOrder = 2
+        int vOrder = 2
+        double[] uKnots = [0, 0, 1, 1]
+        double[] vKnots = [0, 0, 1, 1]
+        double2 uRange = (0, 1)
+        double2 vRange = (0, 1)
+        point3f[] points.timeSamples = { 1: [(-4.5, -0.5, 0), (-3.5, -0.5, 0), (-4.5, 0.5, 0), (-3.5, 0.5, 0)], 2: [(3.5, -0.5, 0), (4.5, -0.5, 0), (3.5, 0.5, 0), (4.5, 0.5, 0)], 3: [(-4.5, -0.5, 0), (-3.5, -0.5, 0), (-4.5, 0.5, 0), (-3.5, 0.5, 0)] }
+    }
+    def NurbsPatch "patch_velocity" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/emit>
+        int uVertexCount = 2
+        int vVertexCount = 2
+        int uOrder = 2
+        int vOrder = 2
+        double[] uKnots = [0, 0, 1, 1]
+        double[] vKnots = [0, 0, 1, 1]
+        double2 uRange = (0, 1)
+        double2 vRange = (0, 1)
+        point3f[] points = [(-0.5, -2.5, 0), (0.5, -2.5, 0), (-0.5, -1.5, 0), (0.5, -1.5, 0)]
+        int primvars:karma:object:vblur = 1
+        vector3f[] velocities = [(96, 0, 0), (96, 0, 0), (96, 0, 0), (96, 0, 0)] (interpolation = "vertex")
+    }
+    def NurbsPatch "patch_accel" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/emit>
+        int uVertexCount = 2
+        int vVertexCount = 2
+        int uOrder = 2
+        int vOrder = 2
+        double[] uKnots = [0, 0, 1, 1]
+        double[] vKnots = [0, 0, 1, 1]
+        double2 uRange = (0, 1)
+        double2 vRange = (0, 1)
+        point3f[] points = [(-0.5, -4.5, 0), (0.5, -4.5, 0), (-0.5, -3.5, 0), (0.5, -3.5, 0)]
+        int primvars:karma:object:vblur = 2
+        vector3f[] velocities = [(48, 0, 0), (48, 0, 0), (48, 0, 0), (48, 0, 0)] (interpolation = "vertex")
+        vector3f[] accelerations = [(6912, 0, 0), (6912, 0, 0), (6912, 0, 0), (6912, 0, 0)] (interpolation = "vertex")
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (400, 200)
+        int karma:global:samplesperpixel = 256
+        int karma:global:pathtracedsamples = 256
+        int cycles:samples = 256
+    }
+}

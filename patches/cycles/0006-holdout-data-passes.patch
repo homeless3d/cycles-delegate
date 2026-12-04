@@ -1,0 +1,17 @@
+A fully held out surface still writes its data passes: depth, normal, position, ids, Cryptomatte (Matte in Karma has them).
+
+diff --git a/src/kernel/integrator/shade_surface.h b/src/kernel/integrator/shade_surface.h
+index 3e3ca72..b11b301 100644
+--- a/src/kernel/integrator/shade_surface.h
++++ b/src/kernel/integrator/shade_surface.h
+@@ -746,6 +746,10 @@ ccl_device int integrate_surface(KernelGlobals kg,
+ 
+       /* Evaluate holdout. */
+       if (!integrate_surface_holdout(kg, state, &sd, render_buffer)) {
++#ifdef __PASSES__
++        /* A fully held out surface keeps its depth, normal and ids (as Karma's matte does). */
++        film_write_data_passes(kg, state, &sd, render_buffer);
++#endif
+         return LABEL_NONE;
+       }
+ 

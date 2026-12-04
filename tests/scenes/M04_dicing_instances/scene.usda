@@ -1,0 +1,108 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# A displaced mesh shared by instances is diced once by Cycles: for the instance nearest to the camera. A point instancer at
+# the origin places its one instance of a 2x2 plane at x = 20, where a perspective camera 4 units away looks at it 10 degrees
+# down. The plane's texture lifts a ridge 0.06 wide and 0.3 high across its middle (u 0.49..0.51): about 6 px wide and 20 px
+# above the far edge of the plane. The mesh used to be diced for the prototype's own place, the origin, 20 units from the
+# camera: five times coarser, the ridge came out as a low, wide bump or not at all.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        float focalLength = 50
+        float horizontalAperture = 36
+        float verticalAperture = 18
+        float2 clippingRange = (0.1, 1000)
+        double3 xformOp:translate = (20, 0.7, 4)
+        float xformOp:rotateX = -10
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "ridge"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ridge/ss.outputs:out>
+            token outputs:mtlx:displacement.connect = </World/Materials/ridge/disp.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.8, 0.8, 0.8)
+                token outputs:out
+            }
+            def Shader "disp"
+            {
+                uniform token info:id = "ND_displacement_float"
+                float inputs:displacement.connect = </World/Materials/ridge/tex.outputs:out>
+                float inputs:scale = 0.3
+                token outputs:out
+            }
+            def Shader "tex"
+            {
+                uniform token info:id = "ND_image_float"
+                asset inputs:file = @./ridge.png@
+                float outputs:out
+            }
+        }
+    }
+
+    def PointInstancer "instancer"
+    {
+        rel prototypes = [</World/instancer/protos/plane>]
+        int[] protoIndices = [0]
+        point3f[] positions = [(20, 0, 0)]
+
+        def Scope "protos"
+        {
+            def Mesh "plane" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                int[] faceVertexCounts = [4]
+                int[] faceVertexIndices = [0, 1, 2, 3]
+                point3f[] points = [(-1, 0, 1), (1, 0, 1), (1, 0, -1), (-1, 0, -1)]
+                uniform token subdivisionScheme = "none"
+                texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+                    interpolation = "vertex"
+                )
+                rel material:binding = </World/Materials/ridge>
+            }
+        }
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (256, 128)
+        int cycles:samples = 4
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_dicing_instances.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

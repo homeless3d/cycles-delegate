@@ -1,0 +1,201 @@
+= Cycles native nodes: surface shaders =
+
+"""Principled BSDF, the other closures, hair, emission, Mix and Add Shader, on the shaderball."""
+
+Every picture is the same scene: Houdini's shaderball with the material of the node on its shell. See [Cycles native nodes|/cycles/native_nodes#images] for the light and camera setup. The values under each picture are the parameters the picture was rendered with.
+
+== Cycles Add Shader == (add_closure)
+
+Adds two shaders: the light of both.
+
+:fig: [Image:/images/cycles/add_closure.jpg]
+    """Add Shader: diffuse and emission. Nodes: Cycles Diffuse BSDF: `color` (0.1, 0.3, 0.8); Cycles Emission: `color` (1, 0.5, 0.1), `strength` 0.4; Cycles Add Shader: `closure1` from Cycles Diffuse BSDF `BSDF`, `closure2` from Cycles Emission `emission`."""
+
+Parameters and details: [page of the Cycles Add Shader node|Node:vop/cycles_add_closure].
+
+== Cycles Diffuse BSDF == (diffuse_bsdf)
+
+Matte reflection: light scattered equally in all directions (Lambert, or Oren-Nayar when rough).
+
+:fig: [Image:/images/cycles/diffuse_bsdf.jpg]
+    """Diffuse BSDF. Parameters: `color` (0.2, 0.5, 0.8), `roughness` 0."""
+
+Parameters and details: [page of the Cycles Diffuse BSDF node|Node:vop/cycles_diffuse_bsdf].
+
+== Cycles Emission == (emission)
+
+Light emitted by the surface (or, with the Volume signature, by a volume).
+
+:fig: [Image:/images/cycles/emission.jpg]
+    """Emission. Parameters: `color` (1, 0.45, 0.1), `strength` 1."""
+
+:fig: [Image:/images/cycles/emission_volume.jpg]
+    """Emission with the Volume signature. Parameters: `color` (0.2, 0.5, 0.8), `strength` 6."""
+
+Parameters and details: [page of the Cycles Emission node|Node:vop/cycles_emission].
+
+== Cycles Glass BSDF == (glass_bsdf)
+
+Glass: reflection and refraction with a Fresnel mix, for closed solid geometry.
+
+:fig: [Image:/images/cycles/glass_bsdf.jpg]
+    """Glass BSDF. Parameters: `color` (0.95, 1, 0.98), `roughness` 0, `IOR` 1.45, `distribution` "multi_ggx"."""
+
+Parameters and details: [page of the Cycles Glass BSDF node|Node:vop/cycles_glass_bsdf].
+
+== Cycles Glossy BSDF == (glossy_bsdf)
+
+Shiny, mirror-like reflection of a dielectric-free (metal-like) surface.
+
+:fig: [Image:/images/cycles/glossy_bsdf.jpg]
+    """Glossy BSDF: Roughness 0.15. Parameters: `color` (0.9, 0.9, 0.9), `roughness` 0.15, `distribution` "multi_ggx"."""
+
+:fig: [Image:/images/cycles/glossy_bsdf_aniso.jpg]
+    """Glossy BSDF: Anisotropy 0.8. Parameters: `color` (0.9, 0.9, 0.9), `roughness` 0.3, `anisotropy` 0.8, `distribution` "multi_ggx"."""
+
+Parameters and details: [page of the Cycles Glossy BSDF node|Node:vop/cycles_glossy_bsdf].
+
+== Cycles Hair BSDF == (hair_bsdf)
+
+Simple hair shading: a reflection or a transmission lobe along the strand.
+
+:fig: [Image:/images/cycles/hair_bsdf.jpg]
+    """Hair BSDF: reflection, on the ball's surface. Parameters: `color` (0.6, 0.35, 0.15), `component` "reflection", `offset` 0, `roughness_u` 0.1, `roughness_v` 0.1. A mesh has no strand direction: the shader gets the surface tangent, so this shows the lobe on a surface, not on hair."""
+
+Parameters and details: [page of the Cycles Hair BSDF node|Node:vop/cycles_hair_bsdf].
+
+== Cycles Holdout == (holdout)
+
+Cuts a hole in the render: the surface renders as alpha 0 and black.
+
+Parameters and details: [page of the Cycles Holdout node|Node:vop/cycles_holdout].
+
+== Cycles Metallic BSDF == (metallic_bsdf)
+
+Reflection of a conductor, with either a physical Fresnel (IOR and extinction) or the artist-friendly F82 tint.
+
+:fig: [Image:/images/cycles/metallic_bsdf.jpg]
+    """Metallic BSDF: conductor with edge tint. Parameters: `color` (0.95, 0.64, 0.54), `roughness` 0.2, `fresnel_type` "f82", `edge_tint` (0.96, 0.93, 0.89), `distribution` "multi_ggx"."""
+
+Parameters and details: [page of the Cycles Metallic BSDF node|Node:vop/cycles_metallic_bsdf].
+
+== Cycles Mix Shader == (mix_closure)
+
+Blends two shaders.
+
+:fig: [Image:/images/cycles/mix_closure.jpg]
+    """Mix Shader: diffuse and glass. Nodes: Cycles Diffuse BSDF: `color` (0.8, 0.1, 0.05); Cycles Glass BSDF: `color` (1, 1, 1), `roughness` 0, `IOR` 1.45; Cycles Mix Shader: `fac` 0.5, `closure1` from Cycles Diffuse BSDF `BSDF`, `closure2` from Cycles Glass BSDF `BSDF`."""
+
+Parameters and details: [page of the Cycles Mix Shader node|Node:vop/cycles_mix_closure].
+
+== Cycles Principled BSDF == (principled_bsdf)
+
+Cycles' all-purpose physically based surface shader: diffuse, metal, glass, subsurface, sheen, coat and emission in one node.
+
+:fig: [Image:/images/cycles/principled_plastic.jpg]
+    """Plastic: base color, roughness 0.25. Parameters: `base_color` (0.8, 0.08, 0.04), `roughness` 0.25, `ior` 1.5, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_metal.jpg]
+    """Metal: Metallic 1. Parameters: `base_color` (1, 0.71, 0.29), `metallic` 1, `roughness` 0.25, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_glass.jpg]
+    """Glass: Transmission Weight 1, Roughness 0. Parameters: `base_color` (1, 1, 1), `transmission_weight` 1, `roughness` 0, `ior` 1.45, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_subsurface.jpg]
+    """Skin-like: Subsurface Weight 1, random walk. Parameters: `base_color` (0.9, 0.45, 0.35), `roughness` 0.4, `subsurface_weight` 1, `subsurface_radius` (1, 0.2, 0.1), `subsurface_scale` 0.05, `subsurface_method` "random_walk", `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_coat.jpg]
+    """Car paint: metallic base under a Coat. Parameters: `base_color` (0.05, 0.12, 0.6), `metallic` 0.6, `roughness` 0.45, `coat_weight` 1, `coat_roughness` 0.03, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_sheen.jpg]
+    """Velvet: Sheen Weight 1. Parameters: `base_color` (0.5, 0.05, 0.1), `roughness` 0.8, `sheen_weight` 1, `sheen_roughness` 0.3, `sheen_tint` (1, 0.8, 0.9), `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_anisotropic.jpg]
+    """Brushed metal: Anisotropic 0.9. Parameters: `base_color` (0.9, 0.9, 0.92), `metallic` 1, `roughness` 0.3, `anisotropic` 0.9, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_emission.jpg]
+    """Emission: color and strength. Parameters: `base_color` (0.05, 0.05, 0.05), `roughness` 0.5, `emission_color` (1, 0.45, 0.1), `emission_strength` 1.5, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_thinfilm.jpg]
+    """Thin film: thickness 600 nm. Parameters: `base_color` (0.05, 0.05, 0.05), `roughness` 0.05, `thin_film_thickness` 600, `thin_film_ior` 1.33, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Principled BSDF node|Node:vop/cycles_principled_bsdf].
+
+== Cycles Principled Hair BSDF == (principled_hair_bsdf)
+
+Physically based hair and fur: reflection, transmission and secondary reflection lobes, with melanin or direct coloring.
+
+:fig: [Image:/images/cycles/principled_hair_bsdf.jpg]
+    """Principled Hair BSDF (Chiang), on the ball's surface. Parameters: `model` "Chiang", `parametrization` "Direct coloring", `color` (0.35, 0.17, 0.06), `roughness` 0.3, `radial_roughness` 0.3, `coat` 0, `ior` 1.55. A mesh has no strand direction: the shader gets the surface tangent, so this shows the lobes on a surface, not on hair."""
+
+Parameters and details: [page of the Cycles Principled Hair BSDF node|Node:vop/cycles_principled_hair_bsdf].
+
+== Cycles Ray Portal BSDF == (ray_portal_bsdf)
+
+The end of a light portal: sends the ray on to a given position and direction.
+
+Parameters and details: [page of the Cycles Ray Portal BSDF node|Node:vop/cycles_ray_portal_bsdf].
+
+== Cycles Refraction BSDF == (refraction_bsdf)
+
+Refraction only, without the reflection that glass has.
+
+:fig: [Image:/images/cycles/refraction_bsdf.jpg]
+    """Refraction BSDF. Parameters: `color` (0.8, 1, 0.9), `roughness` 0.1, `IOR` 1.33, `distribution` "ggx"."""
+
+Parameters and details: [page of the Cycles Refraction BSDF node|Node:vop/cycles_refraction_bsdf].
+
+== Cycles Sheen BSDF == (sheen_bsdf)
+
+The soft rim of light of cloth and dust.
+
+:fig: [Image:/images/cycles/sheen_bsdf.jpg]
+    """Sheen BSDF. Parameters: `color` (0.8, 0.5, 0.9), `roughness` 0.4, `distribution` "microfiber"."""
+
+Parameters and details: [page of the Cycles Sheen BSDF node|Node:vop/cycles_sheen_bsdf].
+
+== Cycles Subsurface Scattering == (subsurface_scattering)
+
+Light that enters the surface, scatters inside and leaves elsewhere: skin, wax, marble, milk.
+
+:fig: [Image:/images/cycles/subsurface_scattering.jpg]
+    """Subsurface Scattering: random walk. Parameters: `color` (0.8, 0.4, 0.3), `radius` (1, 0.3, 0.15), `scale` 0.05, `method` "random_walk"."""
+
+Parameters and details: [page of the Cycles Subsurface Scattering node|Node:vop/cycles_subsurface_scattering].
+
+== Cycles Toon BSDF == (toon_bsdf)
+
+Cartoon shading: the lobe is a flat disc with a soft edge instead of a gradient.
+
+:fig: [Image:/images/cycles/toon_bsdf.jpg]
+    """Toon BSDF: diffuse. Parameters: `color` (0.9, 0.3, 0.1), `component` "diffuse", `size` 0.5, `smooth` 0.05."""
+
+:fig: [Image:/images/cycles/toon_bsdf_glossy.jpg]
+    """Toon BSDF: glossy. Parameters: `color` (1, 1, 1), `component` "glossy", `size` 0.3, `smooth` 0.05."""
+
+Parameters and details: [page of the Cycles Toon BSDF node|Node:vop/cycles_toon_bsdf].
+
+== Cycles Translucent BSDF == (translucent_bsdf)
+
+Light that passes diffusely through a thin surface, like a leaf or a lampshade.
+
+:fig: [Image:/images/cycles/translucent_bsdf.jpg]
+    """Translucent BSDF. Parameters: `color` (0.8, 0.6, 0.2)."""
+
+Parameters and details: [page of the Cycles Translucent BSDF node|Node:vop/cycles_translucent_bsdf].
+
+== Cycles Transparent BSDF == (transparent_bsdf)
+
+A surface that is not there: rays pass straight through, tinted by __Color__.
+
+:fig: [Image:/images/cycles/transparent_bsdf.jpg]
+    """Transparent BSDF. Parameters: `color` (0.7, 0.9, 1)."""
+
+Parameters and details: [page of the Cycles Transparent BSDF node|Node:vop/cycles_transparent_bsdf].
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]
+* [Cycles native nodes: volumes|/cycles/native_volumes]
+* [Cycles native nodes: textures, colors and converters|/cycles/native_textures]
+* [Cycles native nodes: inputs and vectors|/cycles/native_inputs]

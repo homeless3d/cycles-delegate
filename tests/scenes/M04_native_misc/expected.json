@@ -1,0 +1,261 @@
+{
+ "width": 128,
+ "height": 128,
+ "cases": [
+  {
+   "name": "sky",
+   "px": 16,
+   "py": 16,
+   "want": null,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": [
+    0.0,
+    50.0
+   ],
+   "kind": "value"
+  },
+  {
+   "name": "light_falloff",
+   "px": 48,
+   "py": 16,
+   "want": 3.0,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": null,
+   "kind": "value",
+   "blender": {
+    "mean": [
+     3.0,
+     3.0,
+     3.0
+    ],
+    "std": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "name": "hair_info",
+   "px": 80,
+   "py": 16,
+   "want": 0.0,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": null,
+   "kind": "value",
+   "blender": {
+    "mean": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "std": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "name": "particle_info",
+   "px": 112,
+   "py": 16,
+   "want": 0.0,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": null,
+   "kind": "value",
+   "blender": {
+    "mean": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "std": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "name": "point_info",
+   "px": 16,
+   "py": 48,
+   "want": 0.0,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": null,
+   "kind": "value"
+  },
+  {
+   "name": "volume_info",
+   "px": 48,
+   "py": 48,
+   "want": 0.0,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": null,
+   "kind": "value"
+  },
+  {
+   "name": "vector_transform",
+   "px": 80,
+   "py": 48,
+   "want": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": null,
+   "kind": "value",
+   "blender": {
+    "mean": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "std": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "name": "set_normal",
+   "px": 112,
+   "py": 48,
+   "want": [
+    0.0,
+    0.6,
+    0.8
+   ],
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": null,
+   "kind": "value"
+  },
+  {
+   "name": "tangent_uv",
+   "px": 16,
+   "py": 80,
+   "want": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": null,
+   "kind": "value",
+   "blender": {
+    "mean": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "std": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "name": "env_texture",
+   "px": 48,
+   "py": 80,
+   "want": null,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": [
+    0.0,
+    1.0
+   ],
+   "kind": "value"
+  },
+  {
+   "name": "ies",
+   "px": 80,
+   "py": 80,
+   "want": null,
+   "tol": 0.15,
+   "std_tol": 0.35,
+   "bounds": [
+    0.01,
+    1000.0
+   ],
+   "kind": "value",
+   "blender": {
+    "mean": [
+     70.66505432128906,
+     70.66505432128906,
+     70.66505432128906
+    ],
+    "std": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "name": "ies_inline",
+   "px": 112,
+   "py": 80,
+   "want": null,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": [
+    0.01,
+    1000.0
+   ],
+   "kind": "value"
+  },
+  {
+   "name": "metallic_bsdf",
+   "px": 16,
+   "py": 112,
+   "want": null,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": [
+    0.05,
+    1.5
+   ],
+   "kind": "surface"
+  },
+  {
+   "name": "principled_hair",
+   "px": 48,
+   "py": 112,
+   "want": null,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": [
+    0.0,
+    1.5
+   ],
+   "kind": "surface"
+  },
+  {
+   "name": "ray_portal",
+   "px": 80,
+   "py": 112,
+   "want": null,
+   "tol": 0.03,
+   "std_tol": 0.35,
+   "bounds": [
+    0.0,
+    1.5
+   ],
+   "kind": "surface"
+  }
+ ]
+}

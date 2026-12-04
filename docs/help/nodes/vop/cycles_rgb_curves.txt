@@ -1,0 +1,87 @@
+#type: node
+#context: vop
+#internal: cycles_rgb_curves
+
+= Cycles RGB Curves =
+
+"""Remaps a color through curves."""
+
+Tab menu: __Cycles / Color__. USD shader id: `cycles:rgb_curves`.
+
+A combined curve and one per channel, as Houdini ramp parameters over `min_x` to `max_x`. The result is blended with the input by __Fac__.
+
+@parameters
+
+Combined:
+    #id: curve_c
+
+    Combined curve (all channels).
+
+    Type: float ramp.
+
+Red:
+    #id: curve_r
+
+    Red curve.
+
+    Type: float ramp.
+
+Green:
+    #id: curve_g
+
+    Green curve.
+
+    Type: float ramp.
+
+Blue:
+    #id: curve_b
+
+    Blue curve.
+
+    Type: float ramp.
+
+Min X:
+    #id: min_x
+
+    Input value of the left end of the curves.
+
+    Type: float. Default: `0`.
+
+Max X:
+    #id: max_x
+
+    Input value of the right end of the curves.
+
+    Type: float. Default: `1`.
+
+Extrapolate:
+    #id: extrapolate
+
+    Continues the curves beyond the ends.
+
+    Type: toggle. Default: on.
+
+Fac:
+    #id: fac
+
+    Blend between the input and the result.
+
+    Type: float. Default: `0`. Can be wired.
+
+Color:
+    #id: value
+
+    Color to remap.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+Color:
+    #id: value
+
+    The remapped color. (color)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,413 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# kma_tangentrotate (`amount` in turns, clockwise about the axis, on the surface's own tangent and normal: Karma 21 takes (1, 0, 0) about +z by 0.25 to (0, -1, 0); it ignores an authored tangent and axis, Cycles uses them, `tangentrotate_authored`) and kma_rayimport_*
+# (ray:level and ray:isshadowray read the camera ray: 0; any other name gives `in`). The values are Karma 21's, which Cycles matches.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 60
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "tangentrotate_0"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/tangentrotate_0/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/tangentrotate_0/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_tangentrotate"
+                float inputs:amount = 0.0
+                float3 outputs:out
+            }
+        }
+        def Material "tangentrotate_quarter"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/tangentrotate_quarter/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/tangentrotate_quarter/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_tangentrotate"
+                float inputs:amount = -0.25
+                float3 outputs:out
+            }
+        }
+        def Material "tangentrotate_eighth"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/tangentrotate_eighth/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/tangentrotate_eighth/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_tangentrotate"
+                float inputs:amount = -0.125
+                float3 outputs:out
+            }
+        }
+        def Material "tangentrotate_turn"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/tangentrotate_turn/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/tangentrotate_turn/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_tangentrotate"
+                float inputs:amount = 1.0
+                float3 outputs:out
+            }
+        }
+        def Material "tangentrotate_authored"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/tangentrotate_authored/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/tangentrotate_authored/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_tangentrotate"
+                float inputs:amount = 0.25
+                float3 inputs:tangent = (0.0, 1.0, 0.0)
+                float3 inputs:axis = (0.0, 0.0, 1.0)
+                float3 outputs:out
+            }
+        }
+        def Material "rayimport_level"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/rayimport_level/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/rayimport_level/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_rayimport_float"
+                string inputs:name = "ray:level"
+                float inputs:in = 0.3
+                float outputs:out
+            }
+        }
+        def Material "rayimport_other_name"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/rayimport_other_name/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/rayimport_other_name/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_rayimport_float"
+                string inputs:name = "foo"
+                float inputs:in = 0.3
+                float outputs:out
+            }
+        }
+        def Material "rayimport_vec3"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/rayimport_vec3/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/rayimport_vec3/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_rayimport_vec3"
+                string inputs:name = "foo"
+                float3 inputs:in = (0.2, 0.4, 0.6)
+                float3 outputs:out
+            }
+        }
+        def Material "rayimport_shadow_int"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/rayimport_shadow_int/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/rayimport_shadow_int/c.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_rayimport_int"
+                string inputs:name = "ray:isshadowray"
+                int inputs:in = 5
+                int outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_convert_integer_float"
+                int inputs:in.connect = </World/Materials/rayimport_shadow_int/op.outputs:out>
+                float outputs:out
+            }
+        }
+        def Material "rayimport_int_value"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/rayimport_int_value/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/rayimport_int_value/m.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "kma_rayimport_int"
+                string inputs:name = "foo"
+                int inputs:in = 5
+                int outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_convert_integer_float"
+                int inputs:in.connect = </World/Materials/rayimport_int_value/op.outputs:out>
+                float outputs:out
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Materials/rayimport_int_value/c.outputs:out>
+                float inputs:in2 = 0.1
+                float outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_tangentrotate_0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/tangentrotate_0>
+        double3 xformOp:translate = (-2, 3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_tangentrotate_quarter" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/tangentrotate_quarter>
+        double3 xformOp:translate = (0, 3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_tangentrotate_eighth" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/tangentrotate_eighth>
+        double3 xformOp:translate = (2, 3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_tangentrotate_turn" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/tangentrotate_turn>
+        double3 xformOp:translate = (-2, 1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_tangentrotate_authored" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/tangentrotate_authored>
+        double3 xformOp:translate = (0, 1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_rayimport_level" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/rayimport_level>
+        double3 xformOp:translate = (2, 1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_rayimport_other_name" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/rayimport_other_name>
+        double3 xformOp:translate = (-2, -1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_rayimport_vec3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/rayimport_vec3>
+        double3 xformOp:translate = (0, -1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_rayimport_shadow_int" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/rayimport_shadow_int>
+        double3 xformOp:translate = (2, -1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_rayimport_int_value" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/rayimport_int_value>
+        double3 xformOp:translate = (-2, -3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (96, 128)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_karma_nodes_final.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

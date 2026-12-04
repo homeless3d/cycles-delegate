@@ -1,0 +1,91 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+# 100 single-quad instances with a float `myval` each, read by a material. check.py writes the 100 000 instance stage
+# (tools/make_m9_instance_scenes.py, instance_scale_stage) under tests/out, renders it and reports husk's peak memory.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 1
+    }
+    def Scope "Materials"
+    {
+        def Material "f"
+        {
+            token outputs:surface.connect = </World/Materials/f/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </World/Materials/f/read.outputs:result>
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+            def Shader "read"
+            {
+                uniform token info:id = "UsdPrimvarReader_float"
+                string inputs:varname = "myval"
+                float outputs:result
+            }
+        }
+    }
+    def PointInstancer "grid"
+    {
+        rel prototypes = [</World/grid/Protos/proto>]
+        int[] protoIndices = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        point3f[] positions = [(-5.985, -3.8, 0), (-5.955, -3.8, 0), (-5.925, -3.8, 0), (-5.895, -3.8, 0), (-5.865, -3.8, 0), (-5.835, -3.8, 0), (-5.805, -3.8, 0), (-5.775, -3.8, 0), (-5.745, -3.8, 0), (-5.715, -3.8, 0), (-5.685, -3.8, 0), (-5.655, -3.8, 0), (-5.625, -3.8, 0), (-5.595, -3.8, 0), (-5.565, -3.8, 0), (-5.535, -3.8, 0), (-5.505, -3.8, 0), (-5.475, -3.8, 0), (-5.445, -3.8, 0), (-5.415, -3.8, 0), (-5.385, -3.8, 0), (-5.355, -3.8, 0), (-5.325, -3.8, 0), (-5.295, -3.8, 0), (-5.265, -3.8, 0), (-5.235, -3.8, 0), (-5.205, -3.8, 0), (-5.175, -3.8, 0), (-5.145, -3.8, 0), (-5.115, -3.8, 0), (-5.085, -3.8, 0), (-5.055, -3.8, 0), (-5.025, -3.8, 0), (-4.995, -3.8, 0), (-4.965, -3.8, 0), (-4.935, -3.8, 0), (-4.905, -3.8, 0), (-4.875, -3.8, 0), (-4.845, -3.8, 0), (-4.815, -3.8, 0), (-4.785, -3.8, 0), (-4.755, -3.8, 0), (-4.725, -3.8, 0), (-4.695, -3.8, 0), (-4.665, -3.8, 0), (-4.635, -3.8, 0), (-4.605, -3.8, 0), (-4.575, -3.8, 0), (-4.545, -3.8, 0), (-4.515, -3.8, 0), (-4.485, -3.8, 0), (-4.455, -3.8, 0), (-4.425, -3.8, 0), (-4.395, -3.8, 0), (-4.365, -3.8, 0), (-4.335, -3.8, 0), (-4.305, -3.8, 0), (-4.275, -3.8, 0), (-4.245, -3.8, 0), (-4.215, -3.8, 0), (-4.185, -3.8, 0), (-4.155, -3.8, 0), (-4.125, -3.8, 0), (-4.095, -3.8, 0), (-4.065, -3.8, 0), (-4.035, -3.8, 0), (-4.005, -3.8, 0), (-3.975, -3.8, 0), (-3.945, -3.8, 0), (-3.915, -3.8, 0), (-3.885, -3.8, 0), (-3.855, -3.8, 0), (-3.825, -3.8, 0), (-3.795, -3.8, 0), (-3.765, -3.8, 0), (-3.735, -3.8, 0), (-3.705, -3.8, 0), (-3.675, -3.8, 0), (-3.645, -3.8, 0), (-3.615, -3.8, 0), (-3.585, -3.8, 0), (-3.555, -3.8, 0), (-3.525, -3.8, 0), (-3.495, -3.8, 0), (-3.465, -3.8, 0), (-3.435, -3.8, 0), (-3.405, -3.8, 0), (-3.375, -3.8, 0), (-3.345, -3.8, 0), (-3.315, -3.8, 0), (-3.285, -3.8, 0), (-3.255, -3.8, 0), (-3.225, -3.8, 0), (-3.195, -3.8, 0), (-3.165, -3.8, 0), (-3.135, -3.8, 0), (-3.105, -3.8, 0), (-3.075, -3.8, 0), (-3.045, -3.8, 0), (-3.015, -3.8, 0)]
+        float[] primvars:myval = [0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.49, 0.56, 0.63, 0.7, 0.77, 0.84, 0.91, 0.98, 0.05, 0.12, 0.19, 0.26, 0.33, 0.4, 0.47, 0.54, 0.61, 0.68, 0.75, 0.82, 0.89, 0.96, 0.03, 0.1, 0.17, 0.24, 0.31, 0.38, 0.45, 0.52, 0.59, 0.66, 0.73, 0.8, 0.87, 0.94, 0.01, 0.08, 0.15, 0.22, 0.29, 0.36, 0.43, 0.5, 0.57, 0.64, 0.71, 0.78, 0.85, 0.92, 0.99, 0.06, 0.13, 0.2, 0.27, 0.34, 0.41, 0.48, 0.55, 0.62, 0.69, 0.76, 0.83, 0.9, 0.97, 0.04, 0.11, 0.18, 0.25, 0.32, 0.39, 0.46, 0.53, 0.6, 0.67, 0.74, 0.81, 0.88, 0.95, 0.02, 0.09, 0.16, 0.23, 0.3, 0.37, 0.44, 0.51, 0.58, 0.65, 0.72, 0.79, 0.86, 0.93] (interpolation = "vertex")
+        def Scope "Protos"
+        {
+            def Mesh "proto" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                int[] faceVertexCounts = [4]
+                int[] faceVertexIndices = [0, 1, 2, 3]
+                point3f[] points = [(-0.012, -0.012, 0), (0.012, -0.012, 0), (0.012, 0.012, 0), (-0.012, 0.012, 0)]
+                uniform token subdivisionScheme = "none"
+                rel material:binding = </World/Materials/f>
+            }
+        }
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+        int cycles:samples = 16
+        bool cycles:adaptive_sampling = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M09_instance_scale.exr"
+        rel orderedVars = [</Render/color>]
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

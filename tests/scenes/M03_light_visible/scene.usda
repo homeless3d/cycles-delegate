@@ -1,0 +1,84 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# A 1x1 rect light above the plane, facing away from it and shown to the camera with
+# karma:light:renderlightgeo: its pixels are the radiance, the plane stays dark and uncovered pixels empty.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 160
+        float verticalAperture = 160
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/Materials/grey/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+        }
+    }
+
+    def Mesh "plane" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/grey>
+    }
+
+    def RectLight "light"
+    {
+        float inputs:intensity = 7
+        bool inputs:karma:light:renderlightgeo = 1
+        float inputs:width = 1
+        float inputs:height = 1
+        double3 xformOp:translate = (0, 0, 4)
+        float xformOp:rotateX = 180
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (32, 32)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M03_light_visible.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

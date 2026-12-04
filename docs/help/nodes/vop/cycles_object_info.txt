@@ -1,0 +1,49 @@
+#type: node
+#context: vop
+#internal: cycles_object_info
+
+= Cycles Object Info =
+
+"""Information about the object being shaded."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:object_info`.
+
+Position of the object, its random value and its indices. `color` and `alpha` are the object's color (display color).
+
+@parameters
+
+@outputs
+
+Location:
+    #id: location
+
+    Origin of the object in world space. (vector)
+
+Color:
+    #id: color
+
+    Color of the object. (color)
+
+Alpha:
+    #id: alpha
+
+    Alpha of the object. (float)
+
+Object Index:
+    #id: object_index
+
+    Index of the object. (float)
+
+Material Index:
+    #id: material_index
+
+    Index of the material. (float)
+
+Random:
+    #id: random
+
+    Random value per object. (float)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

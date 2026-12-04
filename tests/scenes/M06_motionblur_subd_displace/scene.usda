@@ -1,0 +1,105 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# A subdivision plane with true displacement (a plateau) that slides: by points (refined on the CPU) and by a transform (diced)
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 40
+        float focalLength = 50
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 3.4730, 19.696)
+        float xformOp:rotateX = -10
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+
+    def Material "grey"
+    {
+        token outputs:surface.connect = </World/grey/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+    def Material "true"
+    {
+        token outputs:mtlx:surface.connect = </World/true/ss.outputs:out>
+        token outputs:mtlx:displacement.connect = </World/true/disp.outputs:out>
+        def Shader "ss"
+        {
+            uniform token info:id = "ND_standard_surface_surfaceshader"
+            color3f inputs:base_color = (0.8, 0.8, 0.8)
+            token outputs:out
+        }
+        def Shader "disp"
+        {
+            uniform token info:id = "ND_displacement_float"
+            float inputs:displacement.connect = </World/true/tex.outputs:out>
+            float inputs:scale = 0.5
+            token outputs:out
+        }
+        def Shader "tex"
+        {
+            uniform token info:id = "ND_image_float"
+            asset inputs:file = @./plateau.png@
+            string inputs:uaddressmode = "clamp"
+            float outputs:out
+        }
+    }
+
+    def Mesh "by_points" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points.timeSamples = { 1: [(-6.25, 0, 1), (-3.75, 0, 1), (-3.75, 0, -1), (-6.25, 0, -1)], 2: [(-4.75, 0, 1), (-2.25, 0, 1), (-2.25, 0, -1), (-4.75, 0, -1)], 3: [(-3.25, 0, 1), (-0.75, 0, 1), (-0.75, 0, -1), (-3.25, 0, -1)] }
+        uniform token subdivisionScheme = "catmullClark"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        rel material:binding = </World/true>
+    }
+
+    def Mesh "by_transform" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(2.25, 0, 1), (4.75, 0, 1), (4.75, 0, -1), (2.25, 0, -1)]
+        uniform token subdivisionScheme = "catmullClark"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (interpolation = "vertex")
+        rel material:binding = </World/true>
+        double3 xformOp:translate.timeSamples = { 1: (-1.5, 0, 0), 2: (0, 0, 0), 3: (1.5, 0, 0) }
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 64)
+        int karma:global:samplesperpixel = 256
+        int karma:global:pathtracedsamples = 256
+        int cycles:samples = 256
+        bool cycles:adaptive_sampling = 0
+    }
+}

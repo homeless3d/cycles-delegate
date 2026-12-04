@@ -1,0 +1,158 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+    startTimeCode = 1
+    endTimeCode = 1
+)
+
+# The Karma Shadow Catcher LOP's attributes on the ground.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        float focalLength = 60
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (1,0,0,0), (0,0.94,-0.342,0), (0,0.342,0.94,0), (0,4,10,1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+    def Scope "M"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/M/grey/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5,0.5,0.5)
+                float inputs:roughness = 1.0
+                float inputs:metallic = 0.0
+                float inputs:ior = 1.5
+                
+                token outputs:surface
+            }
+        }
+        def Material "red"
+        {
+            token outputs:surface.connect = </World/M/red/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.8,0.1,0.1)
+                float inputs:roughness = 1.0
+                float inputs:metallic = 0.0
+                float inputs:ior = 1.5
+                
+                token outputs:surface
+            }
+        }
+        def Material "mirror"
+        {
+            token outputs:surface.connect = </World/M/mirror/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.9,0.9,0.9)
+                float inputs:roughness = 0.0
+                float inputs:metallic = 1.0
+                float inputs:ior = 1.5
+                
+                token outputs:surface
+            }
+        }
+        def Material "shadow_catcher_mtl"
+        {
+            token outputs:kma:surface.connect = </World/M/shadow_catcher_mtl/mtlxstandard_surface.outputs:out>
+            def Shader "mtlxstandard_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.5, 0.5, 0.5)
+                float inputs:specular = 0
+                token outputs:out
+            }
+        }
+    }
+    def Mesh "ground" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-6,0,-6),(6,0,-6),(6,0,6),(-6,0,6)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/M/shadow_catcher_mtl>
+        int primvars:karma:object:holdoutmode = 2 (interpolation = "constant")
+        string primvars:karma:object:rendervisibility = "primary" (interpolation = "constant")
+    }
+    def Sphere "ball" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 1
+        rel material:binding = </World/M/red>
+        double3 xformOp:translate = (-1.5,1,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Sphere "chrome" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 1
+        rel material:binding = </World/M/mirror>
+        double3 xformOp:translate = (1.6,1,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 15000
+        float inputs:angle = 1
+        matrix4d xformOp:transform = ( (0.7071,0,0.7071,0), (0.5,0.7071,-0.5,0), (-0.5,0.7071,0.5,0), (0,0,0,1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.4
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (128, 96)
+        rel products = </Render/product>
+        int cycles:samples = 64
+        bool cycles:adaptive_sampling = 0
+        int karma:global:randomseed = 1
+    }
+    def RenderProduct "product"
+    {
+        token productName = "out.exr"
+        rel orderedVars = [</Render/C>, </Render/shadow>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4h"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "shadow" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "shadow"
+        uniform string sourceName = "holdouts;shadow;CDL"
+        uniform token sourceType = "lpe"
+    }
+}

@@ -1,0 +1,79 @@
+#type: node
+#context: vop
+#internal: cycles_ambient_occlusion
+
+= Cycles Ambient Occlusion =
+
+"""How much of the hemisphere above the point is open: occlusion by nearby geometry."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:ambient_occlusion`.
+
+Shoots rays in the hemisphere and measures how many are blocked within __Distance__. The result darkens creases and contacts. Wire the __Color__ output to a shader's color; the __AO__ output is the float mask.
+
+TIP:
+    Not verified on curved geometry: the only scene in the tests is a flat quad (white, nothing occludes it). On the shaderball the output was 1 everywhere, creases included (Distance 0.3 and 1, __Only Local__ off), so there is no picture of it. Not investigated.
+
+== Differences from Karma ==
+
+`kma_ao` is translated to this node (M04_karma_nodes).
+
+@parameters
+
+Samples:
+    #id: samples
+
+    Number of rays per shading point.
+
+    Type: integer. Default: `16`.
+
+Color:
+    #id: color
+
+    Color the output is tinted with.
+
+    Type: color. Default: `(1, 1, 1)`. Can be wired.
+
+Distance:
+    #id: distance
+
+    Rays longer than this are not occluded.
+
+    Type: float. Default: `1`. Can be wired.
+
+Inside:
+    #id: inside
+
+    Measures the occlusion of the inside of the surface.
+
+    Type: toggle. Default: off.
+
+Only Local:
+    #id: only_local
+
+    Only the object itself occludes.
+
+    Type: toggle. Default: off.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+@outputs
+
+Color:
+    #id: color
+
+    The occlusion times __Color__. (color)
+
+AO:
+    #id: ao
+
+    The occlusion as a float. (float)
+
+@related
+
+* [Cycles Bevel|Node:vop/cycles_bevel]
+* [Cycles native nodes|/cycles/native_nodes]

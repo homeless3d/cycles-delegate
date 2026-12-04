@@ -1,0 +1,178 @@
+Per-object caustics, as Karma's Enable Caustics (`karma:object:causticsenable`) on an object. Object::caustics: 0 follows the
+integrator's caustics switches (the default, unchanged), 1 always, 2 never; it sets SD_OBJECT_CAUSTICS_ON / _OFF. The
+switches are read where the shaded object's closures are set up (SVM and OSL): whether its glossy reflection and
+refraction may be seen after a diffuse bounce. Measured with Karma 22: the flag gates the caustics an object casts (a
+glass ball with it on throws its caustic with caustics off in the render settings; with it off, none with them on); the
+value on the receiving floor changes nothing. Kernel change: the GPU kernels have to be rebuilt.
+
+--- a/src/kernel/closure/bsdf.h
++++ b/src/kernel/closure/bsdf.h
+@@ -25,6 +25,20 @@
+ 
+ CCL_NAMESPACE_BEGIN
+ 
++/* Whether the glossy reflection (refraction) of the shaded object may be seen after a diffuse bounce: the integrator's
++ * switch, unless the object says otherwise (Object::caustics, Karma's per-object Enable Caustics). */
++ccl_device_inline bool kernel_caustics_reflective(KernelGlobals kg, const ccl_private ShaderData *sd)
++{
++  return (sd->object_flag & SD_OBJECT_CAUSTICS_ON) ||
++         (!(sd->object_flag & SD_OBJECT_CAUSTICS_OFF) && kernel_data.integrator.caustics_reflective);
++}
++
++ccl_device_inline bool kernel_caustics_refractive(KernelGlobals kg, const ccl_private ShaderData *sd)
++{
++  return (sd->object_flag & SD_OBJECT_CAUSTICS_ON) ||
++         (!(sd->object_flag & SD_OBJECT_CAUSTICS_OFF) && kernel_data.integrator.caustics_refractive);
++}
++
+ /* Returns the square of the roughness of the closure if it has roughness,
+  * 0 for singular closures and 1 otherwise. */
+ ccl_device_inline float bsdf_get_specular_roughness_squared(const ccl_private ShaderClosure *sc)
+--- a/src/kernel/osl/closures_setup.h
++++ b/src/kernel/osl/closures_setup.h
+@@ -57,8 +57,8 @@
+   if ((scattering & LABEL_GLOSSY) && (path_flag & PATH_RAY_DIFFUSE)) {
+     const bool has_reflect = (scattering & LABEL_REFLECT);
+     const bool has_transmit = (scattering & LABEL_TRANSMIT);
+-    const bool reflect_caustics_disabled = !kernel_data.integrator.caustics_reflective;
+-    const bool refract_caustics_disabled = !kernel_data.integrator.caustics_refractive;
++    const bool reflect_caustics_disabled = !kernel_caustics_reflective(kg, sd);
++    const bool refract_caustics_disabled = !kernel_caustics_refractive(kg, sd);
+ 
+     /* Reflective Caustics */
+     if (reflect_caustics_disabled && has_reflect && !has_transmit) {
+@@ -467,9 +467,9 @@
+     preserve_energy = (closure->distribution == make_string("multi_ggx", 16842698693386468366ull));
+   }
+ 
+-  const bool reflective_caustics = (kernel_data.integrator.caustics_reflective ||
++  const bool reflective_caustics = (kernel_caustics_reflective(kg, sd) ||
+                                     (path_flag & PATH_RAY_DIFFUSE) == 0);
+-  const bool refractive_caustics = (kernel_data.integrator.caustics_refractive ||
++  const bool refractive_caustics = (kernel_caustics_refractive(kg, sd) ||
+                                     (path_flag & PATH_RAY_DIFFUSE) == 0);
+ 
+   fresnel->reflection_tint = reflective_caustics ? rgb_to_spectrum(closure->reflection_tint) :
+--- a/src/kernel/svm/closure.h
++++ b/src/kernel/svm/closure.h
+@@ -218,9 +218,9 @@
+       }
+ 
+ #ifdef __CAUSTICS_TRICKS__
+-      const bool reflective_caustics = (kernel_data.integrator.caustics_reflective ||
++      const bool reflective_caustics = (kernel_caustics_reflective(kg, sd) ||
+                                         (path_flag & PATH_RAY_DIFFUSE) == 0);
+-      const bool refractive_caustics = (kernel_data.integrator.caustics_refractive ||
++      const bool refractive_caustics = (kernel_caustics_refractive(kg, sd) ||
+                                         (path_flag & PATH_RAY_DIFFUSE) == 0);
+ #else
+       const bool reflective_caustics = true;
+@@ -518,7 +518,7 @@
+     case CLOSURE_BSDF_PHYSICAL_CONDUCTOR:
+     case CLOSURE_BSDF_F82_CONDUCTOR: {
+ #ifdef __CAUSTICS_TRICKS__
+-      if (!kernel_data.integrator.caustics_reflective && (path_flag & PATH_RAY_DIFFUSE)) {
++      if (!kernel_caustics_reflective(kg, sd) && (path_flag & PATH_RAY_DIFFUSE)) {
+         break;
+       }
+ #endif
+@@ -603,7 +603,7 @@
+     case CLOSURE_BSDF_ASHIKHMIN_SHIRLEY_ID:
+     case CLOSURE_BSDF_MICROFACET_MULTI_GGX_ID: {
+ #ifdef __CAUSTICS_TRICKS__
+-      if (!kernel_data.integrator.caustics_reflective && (path_flag & PATH_RAY_DIFFUSE)) {
++      if (!kernel_caustics_reflective(kg, sd) && (path_flag & PATH_RAY_DIFFUSE)) {
+         break;
+       }
+ #endif
+@@ -669,7 +669,7 @@
+     case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:
+     case CLOSURE_BSDF_MICROFACET_BECKMANN_REFRACTION_ID: {
+ #ifdef __CAUSTICS_TRICKS__
+-      if (!kernel_data.integrator.caustics_refractive && (path_flag & PATH_RAY_DIFFUSE)) {
++      if (!kernel_caustics_refractive(kg, sd) && (path_flag & PATH_RAY_DIFFUSE)) {
+         break;
+       }
+ #endif
+@@ -704,9 +704,9 @@
+     case CLOSURE_BSDF_MICROFACET_BECKMANN_GLASS_ID:
+     case CLOSURE_BSDF_MICROFACET_MULTI_GGX_GLASS_ID: {
+ #ifdef __CAUSTICS_TRICKS__
+-      const bool reflective_caustics = (kernel_data.integrator.caustics_reflective ||
++      const bool reflective_caustics = (kernel_caustics_reflective(kg, sd) ||
+                                         (path_flag & PATH_RAY_DIFFUSE) == 0);
+-      const bool refractive_caustics = (kernel_data.integrator.caustics_refractive ||
++      const bool refractive_caustics = (kernel_caustics_refractive(kg, sd) ||
+                                         (path_flag & PATH_RAY_DIFFUSE) == 0);
+       if (!(reflective_caustics || refractive_caustics)) {
+         break;
+@@ -780,7 +780,7 @@
+     }
+     case CLOSURE_BSDF_PHONG_ID: {
+ #ifdef __CAUSTICS_TRICKS__
+-      if (!kernel_data.integrator.caustics_reflective && (path_flag & PATH_RAY_DIFFUSE)) {
++      if (!kernel_caustics_reflective(kg, sd) && (path_flag & PATH_RAY_DIFFUSE)) {
+         break;
+       }
+ #endif
+@@ -799,7 +799,7 @@
+     }
+     case CLOSURE_BSDF_GLOSSY_TOON_ID:
+ #ifdef __CAUSTICS_TRICKS__
+-      if (!kernel_data.integrator.caustics_reflective && (path_flag & PATH_RAY_DIFFUSE)) {
++      if (!kernel_caustics_reflective(kg, sd) && (path_flag & PATH_RAY_DIFFUSE)) {
+         break;
+       }
+       ATTR_FALLTHROUGH;
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -1149,6 +1149,9 @@
+   SD_OBJECT_NOT_LIGHT_SOURCE = (1 << 18),
+   /* a shadow catcher that indirect rays see as Karma's background holdout (Object::is_background_holdout) */
+   SD_OBJECT_BACKGROUND_HOLDOUT = (1 << 19),
++  /* the object casts caustics whatever the integrator says, or never (Object::caustics 1 or 2) */
++  SD_OBJECT_CAUSTICS_ON = (1 << 20),
++  SD_OBJECT_CAUSTICS_OFF = (1 << 21),
+ 
+   /* object is using caustics */
+   SD_OBJECT_CAUSTICS = (SD_OBJECT_CAUSTICS_CASTER | SD_OBJECT_CAUSTICS_RECEIVER),
+@@ -1159,7 +1162,7 @@
+                      SD_OBJECT_HAS_VOLUME_ATTRIBUTES | SD_OBJECT_CAUSTICS |
+                      SD_OBJECT_HAS_VOLUME_MOTION | SD_OBJECT_CULL_BACKFACE |
+                      SD_OBJECT_CULL_FRONTFACE | SD_OBJECT_NOT_LIGHT_SOURCE |
+-                     SD_OBJECT_BACKGROUND_HOLDOUT)
++                     SD_OBJECT_BACKGROUND_HOLDOUT | SD_OBJECT_CAUSTICS_ON | SD_OBJECT_CAUSTICS_OFF)
+ };
+ 
+ struct ccl_align(16) ShaderData
+--- a/src/scene/object.cpp
++++ b/src/scene/object.cpp
+@@ -98,6 +98,7 @@
+   SOCKET_INT(face_culling, "Face Culling", 0);
+   SOCKET_BOOLEAN(is_light_source, "Light Source", true);
+   SOCKET_BOOLEAN(is_background_holdout, "Background Holdout", false);
++  SOCKET_INT(caustics, "Caustics", 0);
+ 
+   SOCKET_BOOLEAN(is_caustics_caster, "Cast Shadow Caustics", false);
+   SOCKET_BOOLEAN(is_caustics_receiver, "Receive Shadow Caustics", false);
+@@ -638,6 +639,10 @@
+   if (ob->is_shadow_catcher && ob->is_background_holdout) {
+     flag |= SD_OBJECT_BACKGROUND_HOLDOUT;
+   }
++  /* Caustics the object casts: 0 the integrator's switches, 1 always, 2 never. */
++  if (ob->caustics == 1 || ob->caustics == 2) {
++    flag |= ob->caustics == 1 ? SD_OBJECT_CAUSTICS_ON : SD_OBJECT_CAUSTICS_OFF;
++  }
+   state->object_flag[ob->index] = flag;
+   state->object_volume_step[ob->index] = FLT_MAX;
+ 
+--- a/src/scene/object.h
++++ b/src/scene/object.h
+@@ -59,6 +59,7 @@
+   NODE_SOCKET_API(int, face_culling)
+   NODE_SOCKET_API(bool, is_light_source)
+   NODE_SOCKET_API(bool, is_background_holdout)
++  NODE_SOCKET_API(int, caustics)
+   NODE_SOCKET_API(float, shadow_terminator_shading_offset)
+   NODE_SOCKET_API(float, shadow_terminator_geometry_offset)
+ 

@@ -1,0 +1,145 @@
+Rolling shutter along a direction, as Karma: time = clamp(time * scale + offset, 0, 1) with the offset growing along a direction of
+the image, optionally through a ramp (Camera::ROLLING_SHUTTER_DIRECTION, ROLLING_SHUTTER_KERNEL_DIRECTION in the kernel).
+
+diff --git a/src/kernel/camera/camera.h b/src/kernel/camera/camera.h
+index 01c8efc..0d1df00 100644
+--- a/src/kernel/camera/camera.h
++++ b/src/kernel/camera/camera.h
+@@ -376,7 +376,22 @@ ccl_device_inline void camera_sample(KernelGlobals kg,
+      *
+      * Might want to support more models in the future.
+      */
+-    if (kernel_data.cam.rolling_shutter_type) {
++    if (kernel_data.cam.rolling_shutter_type == ROLLING_SHUTTER_KERNEL_DIRECTION) {
++      /* Each point of the image opens at its own offset along a direction of the image and stays
++       * open for a fixed fraction of the shutter. Times past the end of the shutter stay at it. */
++      const float dir_x = kernel_data.cam.rolling_shutter_dir_x;
++      const float dir_y = kernel_data.cam.rolling_shutter_dir_y;
++      float offset = (dir_x * (raster.x / kernel_data.cam.width - 0.5f) +
++                      dir_y * (raster.y / kernel_data.cam.height - 0.5f)) /
++                         (fabsf(dir_x) + fabsf(dir_y)) +
++                     0.5f;
++      const int ramp_offset = kernel_data.cam.rolling_shutter_ramp_offset;
++      if (ramp_offset >= 0) {
++        offset = lookup_table_read(kg, saturatef(offset), ramp_offset, RAMP_TABLE_SIZE);
++      }
++      ray->time = saturatef(ray->time * kernel_data.cam.rolling_shutter_duration + offset);
++    }
++    else if (kernel_data.cam.rolling_shutter_type) {
+       /* Time corresponding to a fully rolling shutter only effect:
+        * top of the frame is time 0.0, bottom of the frame is time 1.0.
+        */
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+index fb1de55..f7ec504 100644
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -1263,6 +1263,9 @@ struct LocalIntersection {
+  * must match exactly. Structs are padded to ensure 16 byte alignment, and we
+  * do not use float3 because its size may not be the same on all devices. */
+ 
++/* Camera::ROLLING_SHUTTER_DIRECTION, as the kernel sees it. */
++#define ROLLING_SHUTTER_KERNEL_DIRECTION 2
++
+ struct KernelCamera {
+   /* type */
+   int type;
+@@ -1346,6 +1349,12 @@ struct KernelCamera {
+   float rolling_shutter_duration;
+ 
+   int motion_position;
++
++  /* Rolling shutter along a direction: time = clamp(time * duration + offset(dir), 0, 1). */
++  int rolling_shutter_ramp_offset;
++  float rolling_shutter_dir_x;
++  float rolling_shutter_dir_y;
++  int pad_rolling_shutter;
+ };
+ static_assert_align(KernelCamera, 16);
+ 
+diff --git a/src/scene/camera.cpp b/src/scene/camera.cpp
+index d038627..3ca8cbb 100644
+--- a/src/scene/camera.cpp
++++ b/src/scene/camera.cpp
+@@ -53,11 +53,15 @@ NODE_DEFINE(Camera)
+   static NodeEnum rolling_shutter_type_enum;
+   rolling_shutter_type_enum.insert("none", ROLLING_SHUTTER_NONE);
+   rolling_shutter_type_enum.insert("top", ROLLING_SHUTTER_TOP);
++  rolling_shutter_type_enum.insert("direction", ROLLING_SHUTTER_DIRECTION);
+   SOCKET_ENUM(rolling_shutter_type,
+               "Rolling Shutter Type",
+               rolling_shutter_type_enum,
+               ROLLING_SHUTTER_NONE);
+   SOCKET_FLOAT(rolling_shutter_duration, "Rolling Shutter Duration", 0.1f);
++  SOCKET_FLOAT(rolling_shutter_dir_x, "Rolling Shutter Direction X", 0.0f);
++  SOCKET_FLOAT(rolling_shutter_dir_y, "Rolling Shutter Direction Y", -1.0f);
++  SOCKET_FLOAT_ARRAY(rolling_shutter_ramp, "Rolling Shutter Ramp", array<float>());
+ 
+   SOCKET_FLOAT_ARRAY(shutter_curve, "Shutter Curve", array<float>());
+ 
+@@ -157,6 +161,7 @@ NODE_DEFINE(Camera)
+ Camera::Camera() : Node(get_node_type())
+ {
+   shutter_table_offset = TABLE_OFFSET_INVALID;
++  rolling_shutter_ramp_offset = TABLE_OFFSET_INVALID;
+ 
+   width = 1024;
+   height = 512;
+@@ -475,6 +480,8 @@ void Camera::update(Scene *scene)
+   /* Rolling shutter effect */
+   kcam->rolling_shutter_type = rolling_shutter_type;
+   kcam->rolling_shutter_duration = rolling_shutter_duration;
++  kcam->rolling_shutter_dir_x = rolling_shutter_dir_x;
++  kcam->rolling_shutter_dir_y = rolling_shutter_dir_y;
+ 
+   /* Set further update flags */
+   clear_modified();
+@@ -511,6 +518,14 @@ void Camera::device_update(Device * /*device*/, DeviceScene *dscene, Scene *scen
+     kernel_camera.shutter_table_offset = (int)shutter_table_offset;
+   }
+ 
++  scene->lookup_tables->remove_table(&rolling_shutter_ramp_offset);
++  kernel_camera.rolling_shutter_ramp_offset = TABLE_OFFSET_INVALID;
++  if (rolling_shutter_ramp.size() == RAMP_TABLE_SIZE) {
++    vector<float> ramp_table(rolling_shutter_ramp.begin(), rolling_shutter_ramp.end());
++    rolling_shutter_ramp_offset = scene->lookup_tables->add_table(dscene, ramp_table);
++    kernel_camera.rolling_shutter_ramp_offset = (int)rolling_shutter_ramp_offset;
++  }
++
+   dscene->data.cam = kernel_camera;
+ 
+   const size_t num_motion_steps = kernel_camera_motion.size();
+@@ -565,6 +580,7 @@ void Camera::device_update_volume(Device * /*device*/, DeviceScene *dscene, Scen
+ void Camera::device_free(Device * /*device*/, DeviceScene *dscene, Scene *scene)
+ {
+   scene->lookup_tables->remove_table(&shutter_table_offset);
++  scene->lookup_tables->remove_table(&rolling_shutter_ramp_offset);
+   dscene->camera_motion.free();
+ }
+ 
+diff --git a/src/scene/camera.h b/src/scene/camera.h
+index ff36fbb..5e0ae16 100644
+--- a/src/scene/camera.h
++++ b/src/scene/camera.h
+@@ -36,6 +36,9 @@ class Camera : public Node {
+     ROLLING_SHUTTER_NONE = 0,
+     /* Sensor is being scanned vertically from top to bottom. */
+     ROLLING_SHUTTER_TOP = 1,
++    /* Each point opens at its offset along a direction and stays open for
++     * rolling_shutter_duration of the shutter (ROLLING_SHUTTER_KERNEL_DIRECTION). */
++    ROLLING_SHUTTER_DIRECTION = 2,
+ 
+     ROLLING_SHUTTER_NUM_TYPES,
+   };
+@@ -60,6 +63,12 @@ class Camera : public Node {
+    * rolling shutter effect.
+    */
+   NODE_SOCKET_API(float, rolling_shutter_duration)
++  /* ROLLING_SHUTTER_DIRECTION: the direction in the image along which the offset grows from 0 to 1,
++   * and an optional table of RAMP_TABLE_SIZE values remapping the offset. */
++  NODE_SOCKET_API(float, rolling_shutter_dir_x)
++  NODE_SOCKET_API(float, rolling_shutter_dir_y)
++  NODE_SOCKET_API_ARRAY(array<float>, rolling_shutter_ramp)
++  size_t rolling_shutter_ramp_offset;
+ 
+   /* depth of field */
+   NODE_SOCKET_API(float, focaldistance)

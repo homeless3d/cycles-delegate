@@ -1,0 +1,314 @@
+#type: node
+#context: vop
+#internal: cycles_principled_bsdf
+
+= Cycles Principled BSDF =
+
+"""Cycles' all-purpose physically based surface shader: diffuse, metal, glass, subsurface, sheen, coat and emission in one node."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:principled_bsdf`.
+
+:fig: [Image:/images/cycles/principled_plastic.jpg]
+    """Plastic: base color, roughness 0.25. Parameters: `base_color` (0.8, 0.08, 0.04), `roughness` 0.25, `ior` 1.5, `specular_ior_level` 0.5."""
+
+The Principled BSDF layers a diffuse base, a specular reflection, optional transmission, subsurface scattering, a sheen layer, a clear coat and
+emission. It is the node to start from for almost every surface: set __Base Color__ and __Roughness__, then raise __Metallic__, __Transmission Weight__,
+__Subsurface Weight__ or __Coat Weight__ for metals, glass, skin or car paint.
+
+The three weights that change what the base is, in the order Cycles applies them: __Metallic__ replaces the dielectric (non-metal) base by a conductor
+colored by __Base Color__, __Transmission Weight__ turns the rest into glass-like refraction and __Subsurface Weight__ replaces the diffuse of what is left
+by subsurface scattering. The coat sits on top of everything; __Emission Color__ is added.
+
+The Houdini node keeps the Cycles defaults, which are the core's and not Blender's interface defaults: __Specular IOR Level__ is `0` (no dielectric
+specular at all; Blender's interface sets `0.5`, the neutral value). Set it to `0.5` for the look the pictures on this page have.
+
+:fig: [Image:/images/cycles/principled_metal.jpg]
+    """Metal: Metallic 1. Parameters: `base_color` (1, 0.71, 0.29), `metallic` 1, `roughness` 0.25, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_glass.jpg]
+    """Glass: Transmission Weight 1, Roughness 0. Parameters: `base_color` (1, 1, 1), `transmission_weight` 1, `roughness` 0, `ior` 1.45, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_subsurface.jpg]
+    """Skin-like: Subsurface Weight 1, random walk. Parameters: `base_color` (0.9, 0.45, 0.35), `roughness` 0.4, `subsurface_weight` 1, `subsurface_radius` (1, 0.2, 0.1), `subsurface_scale` 0.05, `subsurface_method` "random_walk", `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_coat.jpg]
+    """Car paint: metallic base under a Coat. Parameters: `base_color` (0.05, 0.12, 0.6), `metallic` 0.6, `roughness` 0.45, `coat_weight` 1, `coat_roughness` 0.03, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_sheen.jpg]
+    """Velvet: Sheen Weight 1. Parameters: `base_color` (0.5, 0.05, 0.1), `roughness` 0.8, `sheen_weight` 1, `sheen_roughness` 0.3, `sheen_tint` (1, 0.8, 0.9), `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_anisotropic.jpg]
+    """Brushed metal: Anisotropic 0.9. Parameters: `base_color` (0.9, 0.9, 0.92), `metallic` 1, `roughness` 0.3, `anisotropic` 0.9, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_emission.jpg]
+    """Emission: color and strength. Parameters: `base_color` (0.05, 0.05, 0.05), `roughness` 0.5, `emission_color` (1, 0.45, 0.1), `emission_strength` 1.5, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/principled_thinfilm.jpg]
+    """Thin film: thickness 600 nm. Parameters: `base_color` (0.05, 0.05, 0.05), `roughness` 0.05, `thin_film_thickness` 600, `thin_film_ior` 1.33, `specular_ior_level` 0.5."""
+
+TIP:
+    Thin film has no Karma test and Cycles 4.4.0 leaves metals out of it.
+
+TIP:
+    A Principled BSDF with __Transmission Weight__ 1 wants closed geometry; the shaderball's shell is closed, a flat card is not.
+
+== Differences from Karma ==
+
+The nearest Karma node is [MtlX Standard Surface|Node:vop/mtlxstandard_surface]. The delegate renders Standard Surface and OpenPBR materials through this same closure
+and measures them against Karma 22 within about 12 % on the test scenes (docs/karma_parity.md in the delegate's repository); metals, sheen and clear coat differ most, sheen by about 0.09
+absolute. Karma and Storm ignore `outputs:cycles:surface`: they show the UsdPreviewSurface that the Material Library writes next to a Principled BSDF (base color,
+metallic, roughness, IOR, opacity, coat and emission parameters carry over) and nothing else of this node.
+
+@parameters
+
+~~~~ Base ~~~~
+
+Distribution:
+    #id: distribution
+
+    Microfacet distribution of the specular and transmission lobes. `ggx` is single scattering GGX; `multi_ggx` adds the energy that single scattering loses between microfacets, so rough metals and glass stay brighter.
+
+    Type: menu. Default: `multi_ggx`. Values: `ggx`, `multi_ggx`.
+
+Base Color:
+    #id: base_color
+
+    Color of the diffuse reflection, of the metal's reflectance when __Metallic__ is 1, and of the subsurface and sheen tints.
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Metallic:
+    #id: metallic
+
+    Blends from a dielectric (0) to a metal (1). A metal has no diffuse, no transmission and reflects with __Base Color__.
+
+    Type: float. Default: `0`. Can be wired.
+
+Roughness:
+    #id: roughness
+
+    Roughness of the specular, metal and transmission lobes. 0 is a mirror, 1 fully rough.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+IOR:
+    #id: ior
+
+    Index of refraction of the dielectric: sets the strength of the specular reflection at grazing angles and the bending of transmitted light.
+
+    Type: float. Default: `1.5`. Can be wired.
+
+Alpha:
+    #id: alpha
+
+    Opacity: 1 is opaque, 0 lets every ray through as if the surface was not there.
+
+    Type: float. Default: `1`. Can be wired.
+
+Diffuse Roughness:
+    #id: diffuse_roughness
+
+    Roughness of the diffuse lobe. 0 is Lambert; higher values flatten the shading like a rough powdery surface (Oren-Nayar).
+
+    Type: float. Default: `0`. Can be wired.
+
+~~~~ Subsurface ~~~~
+
+Subsurface Method:
+    #id: subsurface_method
+
+    How subsurface scattering is computed. `burley` is a fast diffusion approximation; `random_walk` follows light inside the object and respects thickness and the real shape; `random_walk_skin` is the random walk with a physically based skin model (it uses __Subsurface IOR__ and __Subsurface Anisotropy__).
+
+    Type: menu. Default: `random_walk`. Values: `burley`, `random_walk`, `random_walk_skin`.
+
+Subsurface Weight:
+    #id: subsurface_weight
+
+    Blends the diffuse base to subsurface scattering. 0 off, 1 fully subsurface.
+
+    Type: float. Default: `0`. Can be wired.
+
+Subsurface Scale:
+    #id: subsurface_scale
+
+    Scale of the scattering distances, in scene units, multiplied with __Subsurface Radius__.
+
+    Type: float. Default: `0.1`. Can be wired.
+
+Subsurface Radius:
+    #id: subsurface_radius
+
+    Mean free path of red, green and blue light: how far each color travels inside the object. Different values per channel tint the scattering (skin: red travels farthest).
+
+    Type: vector. Default: `(0.1, 0.1, 0.1)`. Can be wired.
+
+Subsurface IOR:
+    #id: subsurface_ior
+
+    Index of refraction of the subsurface medium. Used by the `random_walk_skin` method only.
+
+    Type: float. Default: `1.4`. Can be wired.
+
+Subsurface Anisotropy:
+    #id: subsurface_anisotropy
+
+    Direction light prefers to scatter in inside the medium: 0 uniform, towards 1 forwards. Random walk methods only.
+
+    Type: float. Default: `0`. Can be wired.
+
+~~~~ Specular ~~~~
+
+Specular IOR Level:
+    #id: specular_ior_level
+
+    Strength of the dielectric specular reflection. 0.5 is the neutral value (the reflection of __IOR__), 0 removes it, 1 doubles the reflectance at normal incidence. The core's default is 0.
+
+    Type: float. Default: `0`. Can be wired.
+
+Specular Tint:
+    #id: specular_tint
+
+    Tints the dielectric specular reflection at normal incidence.
+
+    Type: color. Default: `(1, 1, 1)`. Can be wired.
+
+Anisotropic:
+    #id: anisotropic
+
+    Stretches the specular and metal highlights along or across the tangent: 0 round, 1 a thin streak (brushed metal).
+
+    Type: float. Default: `0`. Can be wired.
+
+Anisotropic Rotation:
+    #id: anisotropic_rotation
+
+    Rotates the direction of the anisotropy around the normal, in turns (1 is a full rotation).
+
+    Type: float. Default: `0`. Can be wired.
+
+~~~~ Transmission ~~~~
+
+Transmission Weight:
+    #id: transmission_weight
+
+    Blends the dielectric from opaque to transmission: 1 is glass-like refraction with __Base Color__ as the tint.
+
+    Type: float. Default: `0`. Can be wired.
+
+~~~~ Sheen ~~~~
+
+Sheen Weight:
+    #id: sheen_weight
+
+    Strength of the sheen layer: the soft rim of light on fabrics and dust.
+
+    Type: float. Default: `0`. Can be wired.
+
+Sheen Roughness:
+    #id: sheen_roughness
+
+    Roughness of the sheen: low values give a tight rim, high a broad one.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Sheen Tint:
+    #id: sheen_tint
+
+    Color of the sheen.
+
+    Type: color. Default: `(1, 1, 1)`. Can be wired.
+
+~~~~ Coat ~~~~
+
+Coat Weight:
+    #id: coat_weight
+
+    Strength of the clear coat layer on top of the surface (car paint, lacquer). 0 off.
+
+    Type: float. Default: `0`. Can be wired.
+
+Coat Roughness:
+    #id: coat_roughness
+
+    Roughness of the coat. 0 is a mirror coat.
+
+    Type: float. Default: `0.03`. Can be wired.
+
+Coat IOR:
+    #id: coat_ior
+
+    Index of refraction of the coat.
+
+    Type: float. Default: `1.5`. Can be wired.
+
+Coat Tint:
+    #id: coat_tint
+
+    Color the coat absorbs the light below it with: it tints what is under the coat.
+
+    Type: color. Default: `(1, 1, 1)`. Can be wired.
+
+~~~~ Emission ~~~~
+
+Emission Color:
+    #id: emission_color
+
+    Color of the light the surface emits.
+
+    Type: color. Default: `(1, 1, 1)`. Can be wired.
+
+Emission Strength:
+    #id: emission_strength
+
+    Strength of the emission, multiplied with __Emission Color__.
+
+    Type: float. Default: `0`. Can be wired.
+
+~~~~ Thin Film ~~~~
+
+Thin Film Thickness:
+    #id: thin_film_thickness
+
+    Thickness of a thin transparent layer on the surface, in nanometers. 0 is off; hundreds of nanometers give soap-bubble and oil-slick interference colors. Cycles 4.4.0 applies it to the dielectric and transmission lobes, not to the metal (Blender 5.2 does).
+
+    Type: float. Default: `0`. Can be wired.
+
+Thin Film IOR:
+    #id: thin_film_ior
+
+    Index of refraction of the thin film layer.
+
+    Type: float. Default: `1.3`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+Tangent:
+    #id: tangent
+
+    Direction of the anisotropy. Not wired: the surface's default tangent (what the [Geometry|Node:vop/cycles_geometry] node's Tangent output gives). Connector only: wire it to override the default.
+
+Coat Normal:
+    #id: coat_normal
+
+    Normal of the coat, independent of the base's. Not wired: the interpolated surface normal. Connector only: wire it to override the default.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure): wire it to the Surface output of the material. (closure)
+
+@related
+
+* [Cycles Glossy BSDF|Node:vop/cycles_glossy_bsdf]
+* [Cycles Glass BSDF|Node:vop/cycles_glass_bsdf]
+* [Cycles Subsurface Scattering|Node:vop/cycles_subsurface_scattering]
+* [Cycles Principled Hair BSDF|Node:vop/cycles_principled_hair_bsdf]
+* [Cycles Principled Volume|Node:vop/cycles_principled_volume]
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,103 @@
+Background::portal_block: with portals the background only lights what sees it through one, as Karma measures it. Cycles portals only guide sampling. No
+light sampling method but portals, and rays that escape outside one get nothing. Camera rays still see the background.
+
+diff --git a/src/kernel/data_template.h b/src/kernel/data_template.h
+index bfa4516..1fcc683 100644
+--- a/src/kernel/data_template.h
++++ b/src/kernel/data_template.h
+@@ -42,7 +42,7 @@ KERNEL_STRUCT_MEMBER(background, int, lightgroup)
+ /* Light Index. */
+ KERNEL_STRUCT_MEMBER(background, int, light_index)
+ /* Padding. */
+-KERNEL_STRUCT_MEMBER(background, int, pad1)
++KERNEL_STRUCT_MEMBER(background, int, portal_block)
+ KERNEL_STRUCT_MEMBER(background, int, pad2)
+ KERNEL_STRUCT_MEMBER(background, int, pad3)
+ KERNEL_STRUCT_END(KernelBackground)
+diff --git a/src/kernel/integrator/shade_background.h b/src/kernel/integrator/shade_background.h
+index f2dcc22..f917c4a 100644
+--- a/src/kernel/integrator/shade_background.h
++++ b/src/kernel/integrator/shade_background.h
+@@ -97,6 +97,15 @@ ccl_device_inline void integrate_background(KernelGlobals kg,
+   }
+ #endif /* __MNEE__ */
+ 
++  /* With blocking portals the background only lights what sees it through one. */
++  if (kernel_data.background.portal_block && !(path_flag & PATH_RAY_CAMERA)) {
++    const float3 ray_P = INTEGRATOR_STATE(state, ray, P);
++    const float3 ray_D = INTEGRATOR_STATE(state, ray, D);
++    if (background_portal_pdf(kg, ray_P, ray_D, -1, nullptr) == 0.0f) {
++      eval_background = false;
++    }
++  }
++
+   /* Evaluate background shader. */
+   Spectrum L = zero_spectrum();
+ 
+diff --git a/src/kernel/light/background.h b/src/kernel/light/background.h
+index 559a8e8..2c79b5d 100644
+--- a/src/kernel/light/background.h
++++ b/src/kernel/light/background.h
+@@ -339,6 +339,16 @@ ccl_device_inline float3 background_light_sample(KernelGlobals kg,
+     }
+   }
+ 
++  if (kernel_data.background.portal_block) {
++    /* Light only comes through the portals: none if they all face the other way. */
++    sun_method_pdf = 0.0f;
++    map_method_pdf = 0.0f;
++    if (portal_method_pdf == 0.0f) {
++      *pdf = 0.0f;
++      return zero_float3();
++    }
++  }
++
+   float pdf_fac = (portal_method_pdf + sun_method_pdf + map_method_pdf);
+   if (pdf_fac == 0.0f) {
+     /* Use uniform as a fallback if we can't use any strategy. */
+@@ -430,6 +440,12 @@ ccl_device float background_light_pdf(KernelGlobals kg, const float3 P, float3 d
+   float sun_method_pdf = kernel_data.background.sun_weight;
+   float map_method_pdf = kernel_data.background.map_weight;
+ 
++  if (kernel_data.background.portal_block) {
++    /* Light only comes through the portals. */
++    sun_method_pdf = 0.0f;
++    map_method_pdf = 0.0f;
++  }
++
+   float portal_pdf = 0.0f;
+   /* Portals are a special case here since we need to compute their pdf in order
+    * to find out if we can sample them. */
+diff --git a/src/scene/background.cpp b/src/scene/background.cpp
+index 0983a02..e1bffb4 100644
+--- a/src/scene/background.cpp
++++ b/src/scene/background.cpp
+@@ -25,6 +25,7 @@ NODE_DEFINE(Background)
+   SOCKET_UINT(visibility, "Visibility", PATH_RAY_ALL_VISIBILITY);
+ 
+   SOCKET_BOOLEAN(transparent, "Transparent", false);
++  SOCKET_BOOLEAN(portal_block, "Portal Block", false);
+   SOCKET_BOOLEAN(transparent_glass, "Transparent Glass", false);
+   SOCKET_FLOAT(transparent_roughness_threshold, "Transparent Roughness Threshold", 0.0f);
+ 
+@@ -67,6 +68,7 @@ void Background::device_update(Device *device, DeviceScene *dscene, Scene *scene
+   KernelBackground *kbackground = &dscene->data.background;
+ 
+   kbackground->transparent = transparent;
++  kbackground->portal_block = portal_block;
+   kbackground->surface_shader = scene->shader_manager->get_shader_id(bg_shader);
+ 
+   if (transparent && transparent_glass) {
+diff --git a/src/scene/background.h b/src/scene/background.h
+index af3d297..957713c 100644
+--- a/src/scene/background.h
++++ b/src/scene/background.h
+@@ -25,6 +25,8 @@ class Background : public Node {
+   NODE_SOCKET_API(Shader *, shader)
+ 
+   NODE_SOCKET_API(bool, transparent)
++  /* Light from the background only reaches what sees it through a portal. */
++  NODE_SOCKET_API(bool, portal_block)
+   NODE_SOCKET_API(bool, transparent_glass)
+   NODE_SOCKET_API(float, transparent_roughness_threshold)
+ 

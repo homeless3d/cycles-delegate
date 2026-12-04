@@ -1,0 +1,66 @@
+#type: node
+#context: vop
+#internal: cycles_float_curve
+
+= Cycles Float Curve =
+
+"""Remaps a float through a curve."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:float_curve`.
+
+A curve over `min_x` to `max_x`, as a Houdini ramp.
+
+@parameters
+
+Curve:
+    #id: curve
+
+    The curve.
+
+    Type: float ramp.
+
+Min X:
+    #id: min_x
+
+    Input value of the left end.
+
+    Type: float. Default: `0`.
+
+Max X:
+    #id: max_x
+
+    Input value of the right end.
+
+    Type: float. Default: `1`.
+
+Extrapolate:
+    #id: extrapolate
+
+    Continues the curve beyond the ends.
+
+    Type: toggle. Default: on.
+
+Factor:
+    #id: fac
+
+    Blend with the input.
+
+    Type: float. Default: `0`. Can be wired.
+
+Value:
+    #id: value
+
+    Value to remap.
+
+    Type: float. Default: `0`. Can be wired.
+
+@outputs
+
+Value:
+    #id: value
+
+    The remapped value. (float)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

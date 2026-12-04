@@ -1,0 +1,77 @@
+A GPU other programs are using: the path states stay within a third of its free memory, so it renders slower rather than
+failing with "out of GPU memory". DeviceInfo::free_memory says how much was free when the device was listed.
+
+diff --git a/src/device/cuda/device.cpp b/src/device/cuda/device.cpp
+index 4c45003..7632eb1 100644
+--- a/src/device/cuda/device.cpp
++++ b/src/device/cuda/device.cpp
+@@ -160,6 +160,16 @@ void device_cuda_info(vector<DeviceInfo> &devices)
+       }
+     }
+ 
++    CUdevice cu_device = 0;
++    CUcontext cu_context = nullptr;
++    if (cuDeviceGet(&cu_device, num) == CUDA_SUCCESS &&
++        cuCtxCreate(&cu_context, 0, cu_device) == CUDA_SUCCESS)
++    {
++      size_t total = 0;
++      cuMemGetInfo(&info.free_memory, &total);
++      cuCtxDestroy(cu_context);
++    }
++
+     int pci_location[3] = {0, 0, 0};
+     cuDeviceGetAttribute(&pci_location[0], CU_DEVICE_ATTRIBUTE_PCI_DOMAIN_ID, num);
+     cuDeviceGetAttribute(&pci_location[1], CU_DEVICE_ATTRIBUTE_PCI_BUS_ID, num);
+diff --git a/src/device/cuda/queue.cpp b/src/device/cuda/queue.cpp
+index 648e4f2..28e10fe 100644
+--- a/src/device/cuda/queue.cpp
++++ b/src/device/cuda/queue.cpp
+@@ -44,6 +44,14 @@ int CUDADeviceQueue::num_concurrent_states(const size_t state_size) const
+     }
+   }
+ 
++  /* A GPU other programs are using renders slower rather than failing: the states stay within a
++   * third of the memory that is free now. */
++  size_t total = 0, free = 0;
++  cuda_device_->get_limited_memory_info(total, free);
++  if (free > 0 && state_size > 0) {
++    num_states = min(size_t(num_states), max(free / 3 / state_size, size_t(1024)));
++  }
++
+   VLOG_DEVICE_STATS << "GPU queue concurrent states: " << num_states << ", using up to "
+                     << string_human_readable_size(num_states * state_size);
+ 
+diff --git a/src/device/device.h b/src/device/device.h
+index 0fcd5f0..8a487de 100644
+--- a/src/device/device.h
++++ b/src/device/device.h
+@@ -97,6 +97,7 @@ class DeviceInfo {
+   DenoiserTypeMask denoisers;                        /* Supported denoiser types. */
+   int cpu_threads;
+   size_t memory_limit; /* Device memory Cycles may fill before it spills to host memory, 0 = all. */
++  size_t free_memory;  /* Device memory free when the device was listed, 0 = not known. */
+   vector<DeviceInfo> multi_devices;
+   string error_msg;
+ 
+@@ -107,6 +108,7 @@ class DeviceInfo {
+     num = 0;
+     cpu_threads = 0;
+     memory_limit = 0;
++    free_memory = 0;
+     display_device = false;
+     has_nanovdb = false;
+     has_mnee = true;
+@@ -405,9 +407,13 @@ class GPUDevice : public Device {
+ 
+   /* total - amount of device memory, free - amount of available device memory */
+   virtual void get_device_memory_info(size_t &total, size_t &free) = 0;
++
++ public:
+   /* get_device_memory_info() with DeviceInfo::memory_limit applied. */
+   void get_limited_memory_info(size_t &total, size_t &free);
+ 
++ protected:
++
+   /* Device side memory. */
+   virtual bool alloc_device(void *&device_pointer, const size_t size) = 0;
+   virtual void free_device(void *device_pointer) = 0;

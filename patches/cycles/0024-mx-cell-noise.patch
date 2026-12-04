@@ -1,0 +1,143 @@
+White Noise Texture: two more dimensions, "MX2D" and "MX3D", that hash the integer cell the way MaterialX's cellnoise2d / cellnoise3d
+and mx_vcellnoise do. Cycles' own white noise hashes the bits of the float coordinates (hash_float3_to_float), so a cell of 1.0 and a
+cell of 1 are different numbers; MaterialX and Karma hash floor(p) as an integer. The lookup3 hash is the same function
+(hash_uint2/3/4 are mx_hash_int), so the kernel is the existing hash on floor(p): Value is the one-channel cell noise (mx_cell_noise_float),
+Color is mx_vcellnoise (a fourth integer 0, 1, 2 per channel). In SVM and, with explicit integer arithmetic, in OSL.
+Used by the delegate for cellnoise2d / cellnoise3d, randomfloat-style hashes and the hex tiling nodes (hextiledimage, kma_*hextiling).
+
+diff --git a/src/scene/shader_nodes.cpp b/src/scene/shader_nodes.cpp
+--- a/src/scene/shader_nodes.cpp
+diff --git a/src/scene/shader_nodes.cpp b/src/scene/shader_nodes.cpp
+--- a/src/scene/shader_nodes.cpp
++++ b/src/scene/shader_nodes.cpp
+@@ -1518,6 +1518,9 @@
+   dimensions_enum.insert("2D", 2);
+   dimensions_enum.insert("3D", 3);
+   dimensions_enum.insert("4D", 4);
++  /* MaterialX's cell noise: the same Jenkins hash of the integer cell, not of the float bits. */
++  dimensions_enum.insert("MX2D", 5);
++  dimensions_enum.insert("MX3D", 6);
+   SOCKET_ENUM(dimensions, "Dimensions", dimensions_enum, 3);
+ 
+   SOCKET_IN_POINT(vector, "Vector", zero_float3());
+diff --git a/src/kernel/svm/white_noise.h b/src/kernel/svm/white_noise.h
+--- a/src/kernel/svm/white_noise.h
++++ b/src/kernel/svm/white_noise.h
+@@ -9,6 +9,23 @@
+ 
+ CCL_NAMESPACE_BEGIN
+ 
++/* MaterialX cell noise (mx_cellnoise2d / mx_cellnoise3d / mx_vcellnoise): lookup3 of the integer cell, as
++ * MaterialX and Karma hash it (hash_uint2/3/4 are the same functions). Color is mx_vcellnoise of the cell
++ * (a fourth integer 0, 1, 2 for the three channels); Value is the one-channel cell noise. */
++ccl_device_inline void svm_mx_cell_noise(const uint dimensions,
++                                         const float3 p,
++                                         ccl_private float *value,
++                                         ccl_private float3 *color)
++{
++  const uint ix = (uint)(int)floorf(p.x);
++  const uint iy = (uint)(int)floorf(p.y);
++  const uint iz = (dimensions == 6) ? (uint)(int)floorf(p.z) : 0u;
++  *value = (dimensions == 6) ? hash_uint3_to_float(ix, iy, iz) : hash_uint2_to_float(ix, iy);
++  *color = make_float3(hash_uint4_to_float(ix, iy, iz, 0u),
++                       hash_uint4_to_float(ix, iy, iz, 1u),
++                       hash_uint4_to_float(ix, iy, iz, 2u));
++}
++
+ ccl_device_noinline void svm_node_tex_white_noise(KernelGlobals kg,
+                                                   ccl_private ShaderData *sd,
+                                                   ccl_private float *stack,
+@@ -26,6 +43,19 @@
+   const float3 vector = stack_load_float3(stack, vector_stack_offset);
+   const float w = stack_load_float(stack, w_stack_offset);
+ 
++  if (dimensions >= 5) {
++    float mx_value;
++    float3 mx_color;
++    svm_mx_cell_noise(dimensions, vector, &mx_value, &mx_color);
++    if (stack_valid(color_stack_offset)) {
++      stack_store_float3(stack, color_stack_offset, mx_color);
++    }
++    if (stack_valid(value_stack_offset)) {
++      stack_store_float(stack, value_stack_offset, mx_value);
++    }
++    return;
++  }
++
+   if (stack_valid(color_stack_offset)) {
+     float3 color;
+     switch (dimensions) {
+diff --git a/src/kernel/osl/shaders/node_white_noise_texture.osl b/src/kernel/osl/shaders/node_white_noise_texture.osl
+--- a/src/kernel/osl/shaders/node_white_noise_texture.osl
++++ b/src/kernel/osl/shaders/node_white_noise_texture.osl
+@@ -9,6 +9,55 @@
+ 
+ #define vector3 point
+ 
++/* MaterialX's cell noise: lookup3 on the integer cell. OSL ints are signed, so the rotations mask what an arithmetic
++ * shift drags in, and the final unsigned value is rebuilt for the float. */
++int mx_rotl32(int x, int k)
++{
++  return (x << k) | ((x >> (32 - k)) & ((1 << k) - 1));
++}
++
++int mx_bjfinal(int ka, int kb, int kc)
++{
++  int a = ka;
++  int b = kb;
++  int c = kc;
++  c ^= b; c -= mx_rotl32(b, 14);
++  a ^= c; a -= mx_rotl32(c, 11);
++  b ^= a; b -= mx_rotl32(a, 25);
++  c ^= b; c -= mx_rotl32(b, 16);
++  a ^= c; a -= mx_rotl32(c, 4);
++  b ^= a; b -= mx_rotl32(a, 14);
++  c ^= b; c -= mx_rotl32(b, 24);
++  return c;
++}
++
++int mx_hash(int x, int y, int z, int count)
++{
++  int seed = -559038737 + (count << 2) + 13; /* 0xdeadbeef */
++  return mx_bjfinal(seed + x, seed + y, seed + z);
++}
++
++int mx_hash4(int x, int y, int z, int w)
++{
++  int a = -559038737 + 16 + 13 + x;
++  int b = -559038737 + 16 + 13 + y;
++  int c = -559038737 + 16 + 13 + z;
++  a -= c; a ^= mx_rotl32(c, 4); c += b;
++  b -= a; b ^= mx_rotl32(a, 6); a += c;
++  c -= b; c ^= mx_rotl32(b, 8); b += a;
++  a -= c; a ^= mx_rotl32(c, 16); c += b;
++  b -= a; b ^= mx_rotl32(a, 19); a += c;
++  c -= b; c ^= mx_rotl32(b, 4); b += a;
++  a += w;
++  return mx_bjfinal(a, b, c);
++}
++
++float mx_bits_to_01(int bits)
++{
++  float f = bits < 0 ? float(bits) + 4294967296.0 : float(bits);
++  return f / 4294967295.0;
++}
++
+ shader node_white_noise_texture(string dimensions = "3D",
+                                 point Vector = point(0.0, 0.0, 0.0),
+                                 float W = 0.0,
+@@ -31,6 +80,14 @@
+     Value = noise("hash", Vector, W);
+     Color = hash_vector4_to_color(vector4(Vector[0], Vector[1], Vector[2], W));
+   }
++  else if (dimensions == "MX2D" || dimensions == "MX3D") {
++    int ix = (int)floor(Vector[0]);
++    int iy = (int)floor(Vector[1]);
++    int iz = dimensions == "MX3D" ? (int)floor(Vector[2]) : 0;
++    Value = dimensions == "MX3D" ? mx_bits_to_01(mx_hash(ix, iy, iz, 3)) : mx_bits_to_01(mx_hash(ix, iy, 0, 2));
++    Color = color(mx_bits_to_01(mx_hash4(ix, iy, iz, 0)), mx_bits_to_01(mx_hash4(ix, iy, iz, 1)),
++                  mx_bits_to_01(mx_hash4(ix, iy, iz, 2)));
++  }
+   else {
+     warning("%s", "Unknown dimension!");
+   }

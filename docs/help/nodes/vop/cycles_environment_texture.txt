@@ -1,0 +1,73 @@
+#type: node
+#context: vop
+#internal: cycles_environment_texture
+
+= Cycles Environment Texture =
+
+"""Reads an image as a spherical environment (HDRI), looked up by direction."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:environment_texture`.
+
+Maps a lat-long (`equirectangular`) or mirror ball image onto directions. Not wired, __Vector__ is the Generated coordinate: wire a direction (for example the [Geometry|Node:vop/cycles_geometry] `normal` or `incoming`) to it.
+
+@parameters
+
+Filename:
+    #id: filename
+
+    Image file. UDIM patterns (`<UDIM>`) are found next to the file name.
+
+    Type: file.
+
+Colorspace:
+    #id: colorspace
+
+    Color space of the file: `auto` (the file's own), `raw` (no conversion), `sRGB`, or the name of an OCIO color space.
+
+    Type: menu. Default: `auto`. Values: `auto`, `raw`, `sRGB`.
+
+Alpha Type:
+    #id: alpha_type
+
+    How the alpha of the file is treated.
+
+    Type: menu. Default: `auto`. Values: `unassociated`, `associated`, `channel_packed`, `ignore`, `auto`.
+
+Interpolation:
+    #id: interpolation
+
+    Interpolation used to look up pixels.
+
+    Type: menu. Default: `linear`. Values: `linear`, `closest`, `cubic`, `smart`.
+
+Projection:
+    #id: projection
+
+    `equirectangular` (lat-long) or `mirror_ball`.
+
+    Type: menu. Default: `equirectangular`. Values: `equirectangular`, `mirror_ball`.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color of the image. (color)
+
+Alpha:
+    #id: alpha
+
+    The alpha of the image. (float)
+
+@related
+
+* [Cycles Image Texture|Node:vop/cycles_image_texture]
+* [Cycles Sky Texture|Node:vop/cycles_sky_texture]
+* [Cycles native nodes|/cycles/native_nodes]

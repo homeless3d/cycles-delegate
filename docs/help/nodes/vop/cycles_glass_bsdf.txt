@@ -1,0 +1,65 @@
+#type: node
+#context: vop
+#internal: cycles_glass_bsdf
+
+= Cycles Glass BSDF =
+
+"""Glass: reflection and refraction with a Fresnel mix, for closed solid geometry."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:glass_bsdf`.
+
+:fig: [Image:/images/cycles/glass_bsdf.jpg]
+    """Glass BSDF. Parameters: `color` (0.95, 1, 0.98), `roughness` 0, `IOR` 1.45, `distribution` "multi_ggx"."""
+
+Mixes a reflection and a refraction according to the Fresnel equations of __IOR__. A surface with this shader needs a closed shell: rays that enter are refracted and leave through the other side.
+
+@parameters
+
+Color:
+    #id: color
+
+    Tint of the transmitted light.
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Distribution:
+    #id: distribution
+
+    Microfacet distribution of the reflection and refraction.
+
+    Type: menu. Default: `ggx`. Values: `beckmann`, `ggx`, `multi_ggx`.
+
+Roughness:
+    #id: roughness
+
+    Roughness: 0 is clear glass, higher values frost it.
+
+    Type: float. Default: `0`. Can be wired.
+
+IOR:
+    #id: IOR
+
+    Index of refraction: 1 is no bending, 1.45 glass, 1.33 water.
+
+    Type: float. Default: `1.5`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Refraction BSDF|Node:vop/cycles_refraction_bsdf]
+* [Cycles Principled BSDF|Node:vop/cycles_principled_bsdf]
+* [Cycles Transparent BSDF|Node:vop/cycles_transparent_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

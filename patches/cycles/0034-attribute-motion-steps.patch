@@ -1,0 +1,267 @@
+Attributes that change over the shutter (Karma blurs primvars that change on prims that move): Attribute::motion_steps copies
+of an attribute's elements, one after the other, at uniform times from the open to the close of the shutter. The attribute map
+and AttributeDescriptor carry the number of copies and their stride; primitive_surface_attribute_* reads the two copies around
+the ray's time and interpolates them linearly (values and derivatives), for every element and primitive type of surfaces
+(triangles, curves, points; subdivision patches too: the n-gon centres of every copy are interpolated). Byte colours,
+matrices and voxel attributes have no copies.
+
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -952,6 +952,10 @@
+   NodeAttributeType type;
+   uint flags; /* see enum AttributeFlag */
+   int offset;
++  /* An attribute that changes over the shutter: motion_steps copies of it at uniform times
++   * from its open to its close, motion_stride values apart (0 for one that does not change). */
++  int motion_steps;
++  int motion_stride;
+ };
+ 
+ /* For looking up attributes on objects and geometry. */
+@@ -961,6 +965,8 @@
+   uint16_t element; /* AttributeElement. */
+   uint8_t type;     /* NodeAttributeType. */
+   uint8_t flags;    /* AttributeFlag. */
++  int motion_steps; /* Copies at uniform times over the shutter, 0 when it does not change. */
++  int motion_stride;
+ };
+ 
+ /* Closure data */
+diff --git a/src/kernel/geom/attribute.h b/src/kernel/geom/attribute.h
+--- a/src/kernel/geom/attribute.h
++++ b/src/kernel/geom/attribute.h
+@@ -87,6 +87,8 @@
+                                                           attr_map.offset;
+   desc.type = (NodeAttributeType)attr_map.type;
+   desc.flags = (AttributeFlag)attr_map.flags;
++  desc.motion_steps = attr_map.motion_steps;
++  desc.motion_stride = attr_map.motion_stride;
+ 
+   return desc;
+ }
+diff --git a/src/kernel/geom/primitive.h b/src/kernel/geom/primitive.h
+--- a/src/kernel/geom/primitive.h
++++ b/src/kernel/geom/primitive.h
+@@ -29,7 +29,7 @@
+  * attributes for performance, mainly for GPU performance to avoid bringing in
+  * heavy volume interpolation code. */
+ 
+-ccl_device_forceinline float primitive_surface_attribute_float(KernelGlobals kg,
++ccl_device_forceinline float primitive_surface_attribute_float_step(KernelGlobals kg,
+                                                                const ccl_private ShaderData *sd,
+                                                                const AttributeDescriptor desc,
+                                                                ccl_private float *dfdx,
+@@ -62,7 +62,7 @@
+   }
+ }
+ 
+-ccl_device_forceinline float2 primitive_surface_attribute_float2(KernelGlobals kg,
++ccl_device_forceinline float2 primitive_surface_attribute_float2_step(KernelGlobals kg,
+                                                                  const ccl_private ShaderData *sd,
+                                                                  const AttributeDescriptor desc,
+                                                                  ccl_private float2 *dfdx,
+@@ -95,7 +95,7 @@
+   }
+ }
+ 
+-ccl_device_forceinline float3 primitive_surface_attribute_float3(KernelGlobals kg,
++ccl_device_forceinline float3 primitive_surface_attribute_float3_step(KernelGlobals kg,
+                                                                  const ccl_private ShaderData *sd,
+                                                                  const AttributeDescriptor desc,
+                                                                  ccl_private float3 *dfdx,
+@@ -128,7 +128,7 @@
+   }
+ }
+ 
+-ccl_device_forceinline float4 primitive_surface_attribute_float4(KernelGlobals kg,
++ccl_device_forceinline float4 primitive_surface_attribute_float4_step(KernelGlobals kg,
+                                                                  const ccl_private ShaderData *sd,
+                                                                  const AttributeDescriptor desc,
+                                                                  ccl_private float4 *dfdx,
+@@ -161,6 +161,46 @@
+   }
+ }
+ 
++/* An attribute that changes over the shutter is read at the time of the ray: its two copies
++ * around that time, interpolated linearly (with their derivatives). */
++#define PRIMITIVE_SURFACE_ATTRIBUTE_MOTION(T, NAME) \
++  ccl_device_forceinline T primitive_surface_attribute_##NAME(KernelGlobals kg, \
++                                                              const ccl_private ShaderData *sd, \
++                                                              const AttributeDescriptor desc, \
++                                                              ccl_private T *dfdx, \
++                                                              ccl_private T *dfdy) \
++  { \
++    if (desc.motion_steps < 2) { \
++      return primitive_surface_attribute_##NAME##_step(kg, sd, desc, dfdx, dfdy); \
++    } \
++    const float t = saturatef(sd->time) * (desc.motion_steps - 1); \
++    const int step = min((int)t, desc.motion_steps - 2); \
++    const float w = t - step; \
++    AttributeDescriptor desc0 = desc; \
++    desc0.offset += step * desc.motion_stride; \
++    AttributeDescriptor desc1 = desc0; \
++    desc1.offset += desc.motion_stride; \
++    T dx0, dy0, dx1, dy1; \
++    const T a = primitive_surface_attribute_##NAME##_step( \
++        kg, sd, desc0, dfdx ? &dx0 : nullptr, dfdy ? &dy0 : nullptr); \
++    const T b = primitive_surface_attribute_##NAME##_step( \
++        kg, sd, desc1, dfdx ? &dx1 : nullptr, dfdy ? &dy1 : nullptr); \
++    if (dfdx) { \
++      *dfdx = dx0 * (1.0f - w) + dx1 * w; \
++    } \
++    if (dfdy) { \
++      *dfdy = dy0 * (1.0f - w) + dy1 * w; \
++    } \
++    return a * (1.0f - w) + b * w; \
++  }
++
++PRIMITIVE_SURFACE_ATTRIBUTE_MOTION(float, float)
++PRIMITIVE_SURFACE_ATTRIBUTE_MOTION(float2, float2)
++PRIMITIVE_SURFACE_ATTRIBUTE_MOTION(float3, float3)
++PRIMITIVE_SURFACE_ATTRIBUTE_MOTION(float4, float4)
++
++#undef PRIMITIVE_SURFACE_ATTRIBUTE_MOTION
++
+ #ifdef __VOLUME__
+ /* Volume Attributes
+  *
+diff --git a/src/scene/attribute.h b/src/scene/attribute.h
+--- a/src/scene/attribute.h
++++ b/src/scene/attribute.h
+@@ -50,6 +50,10 @@
+   vector<char> buffer;
+   AttributeElement element;
+   uint flags; /* enum AttributeFlag */
++  /* An attribute that changes over the shutter holds motion_steps copies of its elements, at
++   * uniform times from the open to the close of the shutter (0 or 1: one copy). Set it before
++   * resizing; read at the time of the ray. */
++  int motion_steps = 0;
+ 
+   bool modified;
+ 
+diff --git a/src/scene/attribute.cpp b/src/scene/attribute.cpp
+--- a/src/scene/attribute.cpp
++++ b/src/scene/attribute.cpp
+@@ -152,6 +152,10 @@
+   assert(other.element == element);
+ 
+   this->flags = other.flags;
++  if (this->motion_steps != other.motion_steps) {
++    this->motion_steps = other.motion_steps;
++    modified = true;
++  }
+ 
+   if (this->buffer.size() != other.buffer.size()) {
+     this->buffer = std::move(other.buffer);
+@@ -278,6 +282,10 @@
+       break;
+   }
+ 
++  if (motion_steps > 1 && element != ATTR_ELEMENT_VOXEL) {
++    size *= motion_steps;
++  }
++
+   return size;
+ }
+ 
+@@ -839,11 +847,15 @@
+   desc.element = ATTR_ELEMENT_NONE;
+   desc.offset = 0;
+   desc.type = NODE_ATTR_FLOAT;
++  desc.motion_steps = 0;
++  desc.motion_stride = 0;
+ 
+   subd_type = TypeFloat;
+   subd_desc.element = ATTR_ELEMENT_NONE;
+   subd_desc.offset = 0;
+   subd_desc.type = NODE_ATTR_FLOAT;
++  subd_desc.motion_steps = 0;
++  subd_desc.motion_stride = 0;
+ }
+ 
+ AttributeRequest::AttributeRequest(AttributeStandard std_)
+@@ -855,11 +867,15 @@
+   desc.element = ATTR_ELEMENT_NONE;
+   desc.offset = 0;
+   desc.type = NODE_ATTR_FLOAT;
++  desc.motion_steps = 0;
++  desc.motion_stride = 0;
+ 
+   subd_type = TypeFloat;
+   subd_desc.element = ATTR_ELEMENT_NONE;
+   subd_desc.offset = 0;
+   subd_desc.type = NODE_ATTR_FLOAT;
++  subd_desc.motion_steps = 0;
++  subd_desc.motion_stride = 0;
+ }
+ 
+ /* AttributeRequestSet */
+diff --git a/src/scene/geometry_attributes.cpp b/src/scene/geometry_attributes.cpp
+--- a/src/scene/geometry_attributes.cpp
++++ b/src/scene/geometry_attributes.cpp
+@@ -114,6 +114,8 @@
+   }
+ 
+   attr_map[index].flags = desc.flags;
++  attr_map[index].motion_steps = desc.motion_steps;
++  attr_map[index].motion_stride = desc.motion_stride;
+ }
+ 
+ /* Generate an attribute map end marker, optionally including a link to another map.
+@@ -129,6 +131,8 @@
+     attr_map[index + j].offset = chain ? chain_link + j : 0; /* link to the correct sub-entry */
+     attr_map[index + j].type = 0;
+     attr_map[index + j].flags = 0;
++    attr_map[index + j].motion_steps = 0;
++    attr_map[index + j].motion_stride = 0;
+   }
+ }
+ 
+@@ -295,6 +299,12 @@
+     /* store attribute data in arrays */
+     const size_t size = mattr->element_size(geom, prim);
+ 
++    /* the copies of an attribute that changes over the shutter, one after the other */
++    const bool motion = mattr->motion_steps > 1 && mattr->element != ATTR_ELEMENT_VOXEL &&
++                        mattr->element != ATTR_ELEMENT_CORNER_BYTE && mattr->type != TypeMatrix;
++    desc.motion_steps = motion ? mattr->motion_steps : 0;
++    desc.motion_stride = motion ? int(size / mattr->motion_steps) : 0;
++
+     const AttributeElement &element = desc.element;
+     int &offset = desc.offset;
+ 
+@@ -440,6 +450,8 @@
+     /* attribute not found */
+     desc.element = ATTR_ELEMENT_NONE;
+     desc.offset = 0;
++    desc.motion_steps = 0;
++    desc.motion_stride = 0;
+   }
+ }
+ 
+diff --git a/src/scene/mesh_subdivision.cpp b/src/scene/mesh_subdivision.cpp
+--- a/src/scene/mesh_subdivision.cpp
++++ b/src/scene/mesh_subdivision.cpp
+@@ -657,8 +657,12 @@
+     }
+ #endif
+ 
+-    char *data = attr.data();
+     const size_t stride = attr.data_sizeof();
++    /* an attribute with copies over the shutter: the centres of every copy */
++    const int copies = max(attr.motion_steps, 1);
++    const size_t copy_size = attr.element_size(this, ATTR_PRIM_SUBD) / copies;
++    for (int copy = 0; copy < copies; copy++) {
++    char *data = attr.data() + copy * copy_size * stride;
+     int ngons = 0;
+ 
+     switch (attr.element) {
+@@ -736,6 +740,7 @@
+       default:
+         break;
+     }
++    }
+   }
+ 
+   /* the motion steps of the diced mesh: its control points' (which no triangle uses), then the

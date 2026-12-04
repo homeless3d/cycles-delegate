@@ -1,0 +1,272 @@
+Volumes lit as Karma lights them:
+- emissive geometry that is not a light (Shader::emission_is_light off, SD_EMISSION_NOT_LIGHT) only through the rays a
+  volume scatters while they may still scatter: no light samples from volumes, and nothing past the volume (or total)
+  bounce limit, so at volume limit 0 it does not light volumes;
+- a volume shader lit by next event estimation only (Shader::volume_nee_only, SD_VOLUME_NEE_ONLY: kma_volume with
+  modifiers): light samples have weight 1 and the rays it scatters (PATH_RAY_VOLUME_NEE_ONLY) do not count the lights they
+  hit; the modifiers give a shadow ray (the level of its origin) and the scattered ray (one level up) different
+  extinctions, and Karma's result is the shadow ray's. Other volumes keep MIS (light samples alone lose energy to the
+  indirect clamp with a peaked phase function);
+- the background light stays on for a constant background when a volume is lit by next event estimation only (Cycles
+  turns it off when the world does not vary over directions; sampling it for surfaces too darkened sphere points by 10 %,
+  as an HDRI dome already did);
+- a volume's scattered ray keeps the pdf of its whole phase mixture for MIS (it kept the sampled closure's own pdf, which
+  with several phase closures made the MIS weights not add up to 1: a white slab with two lobes 6 % too bright once the
+  dome light was sampled).
+
+diff --git a/src/kernel/integrator/path_state.h b/src/kernel/integrator/path_state.h
+index 80e78e1..4e4c16e 100644
+--- a/src/kernel/integrator/path_state.h
++++ b/src/kernel/integrator/path_state.h
+@@ -135,7 +135,8 @@ ccl_device_inline void path_state_next(KernelGlobals kg,
+     flag |= PATH_RAY_TERMINATE_AFTER_TRANSPARENT;
+   }
+ 
+-  flag &= ~(PATH_RAY_ALL_VISIBILITY | PATH_RAY_MIS_SKIP | PATH_RAY_MIS_HAD_TRANSMISSION);
++  flag &= ~(PATH_RAY_ALL_VISIBILITY | PATH_RAY_MIS_SKIP | PATH_RAY_MIS_HAD_TRANSMISSION |
++            PATH_RAY_VOLUME_NEE_ONLY);
+ 
+ #ifdef __VOLUME__
+   if (label & LABEL_VOLUME_SCATTER) {
+diff --git a/src/kernel/integrator/shade_volume.h b/src/kernel/integrator/shade_volume.h
+index fe921e8..091f949 100644
+--- a/src/kernel/integrator/shade_volume.h
++++ b/src/kernel/integrator/shade_volume.h
+@@ -821,7 +821,7 @@ ccl_device_forceinline void integrate_volume_direct_light(
+   BsdfEval phase_eval ccl_optional_struct_init;
+   const float phase_pdf = volume_shader_phase_eval(
+       kg, state, sd, phases, ls.D, &phase_eval, ls.shader);
+-  const float mis_weight = light_sample_mis_weight_nee(kg, ls.pdf, phase_pdf);
++  const float mis_weight = light_sample_mis_weight_nee_volume(kg, &ls, phase_pdf, phases->nee_only);
+   bsdf_eval_mul(&phase_eval, light_eval / ls.pdf * mis_weight);
+ 
+   /* Path termination. */
+@@ -992,8 +992,17 @@ ccl_device_forceinline bool integrate_volume_phase_scatter(
+     }
+   }
+ 
+-  /* Update path state */
+-  INTEGRATOR_STATE_WRITE(state, path, mis_ray_pdf) = phase_pdf;
++  /* Update path state. MIS against the light samples (weighted with the pdf of the whole phase
++   * mixture, light_sample_mis_weight_nee) needs the same pdf: with several phase closures the
++   * sampled closure's own pdf gave weights that do not add up to 1 (a white slab with two lobes
++   * under a dome came out 6 % too bright). */
++  float mis_phase_pdf = phase_pdf;
++  if (phases->num_closure > 1) {
++    BsdfEval mixture_eval ccl_optional_struct_init;
++    mis_phase_pdf = volume_shader_phase_eval(
++        kg, state, sd, phases, normalize(phase_wo), &mixture_eval, SHADER_USE_MIS);
++  }
++  INTEGRATOR_STATE_WRITE(state, path, mis_ray_pdf) = mis_phase_pdf;
+   const float3 previous_P = ray->P + ray->D * ray->tmin;
+   INTEGRATOR_STATE_WRITE(state, path, mis_origin_n) = sd->P - previous_P;
+   INTEGRATOR_STATE_WRITE(state, path, min_ray_pdf) = fminf(
+@@ -1006,6 +1015,9 @@ ccl_device_forceinline bool integrate_volume_phase_scatter(
+ #  endif
+ 
+   path_state_next(kg, state, label, sd->flag);
++  if (phases->nee_only) {
++    INTEGRATOR_STATE_WRITE(state, path, flag) |= PATH_RAY_VOLUME_NEE_ONLY;
++  }
+   return true;
+ }
+ 
+diff --git a/src/kernel/integrator/volume_shader.h b/src/kernel/integrator/volume_shader.h
+index 4c1d9e5..24b4c4f 100644
+--- a/src/kernel/integrator/volume_shader.h
++++ b/src/kernel/integrator/volume_shader.h
+@@ -66,6 +66,7 @@ ccl_device_inline void volume_shader_copy_phases(ccl_private ShaderVolumePhases
+                                                  const ccl_private ShaderData *ccl_restrict sd)
+ {
+   phases->num_closure = 0;
++  phases->nee_only = (sd->flag & SD_VOLUME_NEE_ONLY) != 0;
+ 
+   for (int i = 0; i < sd->num_closure; i++) {
+     const ccl_private ShaderClosure *from_sc = &sd->closure[i];
+diff --git a/src/kernel/light/sample.h b/src/kernel/light/sample.h
+index 3cad05c..e438bb7 100644
+--- a/src/kernel/light/sample.h
++++ b/src/kernel/light/sample.h
+@@ -329,6 +329,33 @@ ccl_device_inline float light_sample_mis_weight_nee(KernelGlobals kg,
+     return power_heuristic(nee_pdf, forward_pdf);
+ }
+ 
++/* Weight of a light sample at a volume scattering point, as Karma lights volumes:
++ * - emissive geometry that is not a light (SD_EMISSION_NOT_LIGHT) only through the rays a volume
++ *   scatters while they may still scatter: with Karma's default volume limit 0 it does not light
++ *   volumes at all;
++ * - a volume whose shader is lit by next event estimation only (SD_VOLUME_NEE_ONLY, kma_volume
++ *   with modifiers): its lights by light samples alone, the rays it scatters do not count the lights
++ *   they hit (PATH_RAY_VOLUME_NEE_ONLY). The modifiers give the shadow ray (the level of its origin)
++ *   and the scattered ray (one level more) different extinctions, and Karma's shadow ray decides:
++ *   under a dome its box darkens with extinctionmodifier, under emissive geometry it brightens;
++ * - any other volume: Cycles' MIS, the same estimate with less noise (light samples alone lose
++ *   energy to the indirect clamp with a peaked phase function). */
++ccl_device_inline float light_sample_mis_weight_nee_volume(KernelGlobals kg,
++                                                           const ccl_private LightSample *ls,
++                                                           const float forward_pdf,
++                                                           const bool nee_only)
++{
++  if (ls->type == LIGHT_TRIANGLE &&
++      (kernel_data_fetch(shaders, ls->shader & SHADER_MASK).flags & SD_EMISSION_NOT_LIGHT))
++  {
++    return 0.0f;
++  }
++  if (nee_only) {
++    return 1.0f;
++  }
++  return light_sample_mis_weight_nee(kg, ls->pdf, forward_pdf);
++}
++
+ /* Next event estimation sampling.
+  *
+  * Sample a position on a light in the scene, from a position on a surface or
+@@ -439,6 +466,16 @@ ccl_device_inline float light_sample_mis_weight_forward_surface(KernelGlobals kg
+                                                                 const uint32_t path_flag,
+                                                                 const ccl_private ShaderData *sd)
+ {
++  /* Emission that is not a light, hit by a ray a volume scattered: counted only while the ray may
++   * still scatter, not past the volume (or total) bounce limit (light_sample_mis_weight_nee_volume). */
++  if ((path_flag & PATH_RAY_VOLUME_SCATTER) && (sd->flag & SD_EMISSION_NOT_LIGHT)) {
++    return (path_flag & PATH_RAY_TERMINATE_AFTER_TRANSPARENT) ? 0.0f : 1.0f;
++  }
++  /* A light hit by a ray of a volume lit by next event estimation only. */
++  if (path_flag & PATH_RAY_VOLUME_NEE_ONLY) {
++    return 0.0f;
++  }
++
+   bool has_mis = !(path_flag & PATH_RAY_MIS_SKIP) &&
+                  (sd->flag & ((sd->flag & SD_BACKFACING) ? SD_MIS_BACK : SD_MIS_FRONT));
+ 
+@@ -487,6 +524,10 @@ ccl_device_inline float light_sample_mis_weight_forward_lamp(KernelGlobals kg,
+   if (path_flag & PATH_RAY_MIS_SKIP) {
+     return 1.0f;
+   }
++  /* Volumes lit by next event estimation only (light_sample_mis_weight_nee_volume). */
++  if (path_flag & PATH_RAY_VOLUME_NEE_ONLY) {
++    return 0.0f;
++  }
+ 
+   const float mis_ray_pdf = INTEGRATOR_STATE(state, path, mis_ray_pdf);
+   float pdf = ls->pdf;
+@@ -531,6 +572,10 @@ ccl_device_inline float light_sample_mis_weight_forward_background(KernelGlobals
+   if (!kernel_data.background.use_mis || (path_flag & PATH_RAY_MIS_SKIP)) {
+     return 1.0f;
+   }
++  /* Volumes lit by next event estimation only (light_sample_mis_weight_nee_volume). */
++  if (path_flag & PATH_RAY_VOLUME_NEE_ONLY) {
++    return 0.0f;
++  }
+ 
+   const float3 ray_P = INTEGRATOR_STATE(state, ray, P);
+   const float3 ray_D = INTEGRATOR_STATE(state, ray, D);
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+index aa4c052..506c1c7 100644
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -425,6 +425,9 @@ enum PathRayFlag : uint32_t {
+   /* Perform subsurface scattering. */
+   PATH_RAY_SUBSURFACE_RANDOM_WALK = (1U << 21U),
+   PATH_RAY_SUBSURFACE_DISK = (1U << 22U),
++  /* The ray left a scattering in a volume lit by next event estimation only (SD_VOLUME_NEE_ONLY):
++   * the lights it hits do not count. */
++  PATH_RAY_VOLUME_NEE_ONLY = (1U << 23U),
+   PATH_RAY_SUBSURFACE_BACKFACING = (1U << 24U),
+   PATH_RAY_SUBSURFACE = (PATH_RAY_SUBSURFACE_RANDOM_WALK | PATH_RAY_SUBSURFACE_DISK |
+                          PATH_RAY_SUBSURFACE_BACKFACING),
+@@ -1056,6 +1059,12 @@ enum ShaderDataFlag {
+   SD_BSDF_HAS_TRANSMISSION = (1 << 11),
+   /* Shader has ray portal closure. */
+   SD_RAY_PORTAL = (1 << 12),
++  /* Shader flag: the emission of a surface that is not a light (Shader::emission_is_light off).
++   * Volumes see it only through the rays they scatter (light_sample_mis_weight_nee_volume). */
++  SD_EMISSION_NOT_LIGHT = (1 << 13),
++  /* Shader flag: a volume lit from lights by next event estimation only (Shader::volume_nee_only),
++   * as Karma lights volumes whose modifiers change the extinction per ray level. */
++  SD_VOLUME_NEE_ONLY = (1 << 14),
+ 
+   SD_CLOSURE_FLAGS = (SD_EMISSION | SD_BSDF | SD_BSDF_HAS_EVAL | SD_BSSRDF | SD_HOLDOUT |
+                       SD_EXTINCTION | SD_SCATTER | SD_IS_VOLUME_SHADER_EVAL | SD_BSDF_NEEDS_LCG |
+@@ -1102,7 +1111,8 @@ enum ShaderDataFlag {
+                      SD_HAS_ONLY_VOLUME | SD_HETEROGENEOUS_VOLUME | SD_HAS_BSSRDF_BUMP |
+                      SD_VOLUME_EQUIANGULAR | SD_VOLUME_MIS | SD_VOLUME_CUBIC | SD_HAS_BUMP |
+                      SD_HAS_DISPLACEMENT | SD_HAS_CONSTANT_EMISSION | SD_NEED_VOLUME_ATTRIBUTES |
+-                     SD_HAS_EMISSION | SD_HAS_RAYTRACE | SD_MIS_BACK)
++                     SD_HAS_EMISSION | SD_HAS_RAYTRACE | SD_MIS_BACK | SD_EMISSION_NOT_LIGHT |
++                     SD_VOLUME_NEE_ONLY)
+ };
+ 
+ /* Object flags. */
+@@ -1271,6 +1281,8 @@ struct ShaderVolumeClosure {
+ struct ShaderVolumePhases {
+   ShaderVolumeClosure closure[MAX_VOLUME_CLOSURE];
+   int num_closure;
++  /* The scattering volume is lit by next event estimation only (SD_VOLUME_NEE_ONLY). */
++  bool nee_only;
+ };
+ 
+ /* Volume Stack */
+diff --git a/src/scene/light.cpp b/src/scene/light.cpp
+index 034fd28..43f1697 100644
+--- a/src/scene/light.cpp
++++ b/src/scene/light.cpp
+@@ -249,9 +249,14 @@ void LightManager::test_enabled_lights(Scene *scene)
+     /* Ignore background light if:
+      * - If unsupported on a device
+      * - If we don't need it (no HDRs etc.)
+-     */
++     * A volume lit by next event estimation only (Shader::volume_nee_only) needs it, constant or not:
++     * the rays it scatters do not count the lights they hit. */
+     Shader *shader = scene->background->get_shader(scene);
+-    const bool disable_mis = !(has_portal || shader->has_surface_spatial_varying);
++    bool volume_nee_only = false;
++    for (Shader *other : scene->shaders) {
++      volume_nee_only |= other->get_volume_nee_only();
++    }
++    const bool disable_mis = !(has_portal || shader->has_surface_spatial_varying || volume_nee_only);
+     if (disable_mis) {
+       VLOG_INFO << "Background MIS has been disabled.\n";
+     }
+diff --git a/src/scene/shader.cpp b/src/scene/shader.cpp
+index dc52536..3f18a38 100644
+--- a/src/scene/shader.cpp
++++ b/src/scene/shader.cpp
+@@ -53,6 +53,8 @@ NODE_DEFINE(Shader)
+               EMISSION_SAMPLING_AUTO);
+ 
+   SOCKET_BOOLEAN(use_transparent_shadow, "Use Transparent Shadow", true);
++  SOCKET_BOOLEAN(emission_is_light, "Emission Is Light", true);
++  SOCKET_BOOLEAN(volume_nee_only, "Volume NEE Only", false);
+   SOCKET_BOOLEAN(use_bump_map_correction, "Bump Map Correction", true);
+   SOCKET_BOOLEAN(heterogeneous_volume, "Heterogeneous Volume", true);
+ 
+@@ -537,6 +539,12 @@ void ShaderManager::device_update_common(Device * /*device*/,
+     if (!is_zero(shader->emission_estimate)) {
+       flag |= SD_HAS_EMISSION;
+     }
++    if (!shader->get_emission_is_light()) {
++      flag |= SD_EMISSION_NOT_LIGHT;
++    }
++    if (shader->get_volume_nee_only()) {
++      flag |= SD_VOLUME_NEE_ONLY;
++    }
+     if (shader->has_surface_transparent && shader->get_use_transparent_shadow()) {
+       flag |= SD_HAS_TRANSPARENT_SHADOW;
+     }
+diff --git a/src/scene/shader.h b/src/scene/shader.h
+index 2e0eb4e..da16464 100644
+--- a/src/scene/shader.h
++++ b/src/scene/shader.h
+@@ -79,6 +79,12 @@ class Shader : public Node {
+   /* sampling */
+   NODE_SOCKET_API(EmissionSampling, emission_sampling_method)
+   NODE_SOCKET_API(bool, use_transparent_shadow)
++  /* Off for an emissive surface that is not a light (Karma's emissive geometry): volumes see it
++   * only through the rays they scatter, not by next event estimation. */
++  NODE_SOCKET_API(bool, emission_is_light)
++  /* A volume lit from lights by next event estimation only: the rays it scatters do not count the
++   * lights they hit (Karma's way with kma_volume's modifiers). */
++  NODE_SOCKET_API(bool, volume_nee_only)
+   NODE_SOCKET_API(bool, use_bump_map_correction)
+   NODE_SOCKET_API(bool, heterogeneous_volume)
+   NODE_SOCKET_API(VolumeSampling, volume_sampling_method)

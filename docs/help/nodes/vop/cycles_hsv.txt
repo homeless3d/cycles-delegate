@@ -1,0 +1,64 @@
+#type: node
+#context: vop
+#internal: cycles_hsv
+
+= Cycles Hue/Saturation/Value =
+
+"""Shifts hue, saturation and value of a color."""
+
+Tab menu: __Cycles / Color__. USD shader id: `cycles:hsv`.
+
+:fig: [Image:/images/cycles/hsv.jpg]
+    """Hue/Saturation/Value shifts the hue of a colored Noise. Nodes: Cycles Noise Texture: `dimensions` "3D", `scale` 4, `detail` 3, `roughness` 0.5; Cycles Color Ramp: `fac` from Cycles Noise Texture `fac`, `interpolate` on, `ramp` 0: (0.02, 0.05, 0.3), 0.5: (0.9, 0.3, 0.1), 1: (1, 0.9, 0.5); Cycles Hue/Saturation/Value: `hue` 0.8, `saturation` 1.2, `value` 1, `fac` 1, `color` from Cycles Color Ramp `color`; Cycles Principled BSDF: `base_color` from Cycles Hue/Saturation/Value `color`, `roughness` 0.4, `specular_ior_level` 0.5. The same Noise and Color Ramp as the Color Ramp picture, shifted by Hue 0.8."""
+
+Converts to HSV, changes the three, converts back. __Hue__ 0.5 is no change.
+
+@parameters
+
+Hue:
+    #id: hue
+
+    Shift of the hue, 0.5 is neutral.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Saturation:
+    #id: saturation
+
+    Saturation multiplier, 1 is neutral.
+
+    Type: float. Default: `1`. Can be wired.
+
+Value:
+    #id: value
+
+    Value multiplier, 1 is neutral.
+
+    Type: float. Default: `1`. Can be wired.
+
+Fac:
+    #id: fac
+
+    Blend between the input and the result.
+
+    Type: float. Default: `1`. Can be wired.
+
+Color:
+    #id: color
+
+    Color to adjust.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+Color:
+    #id: color
+
+    The adjusted color. (color)
+
+@related
+
+* [Cycles Gamma|Node:vop/cycles_gamma]
+* [Cycles Brightness/Contrast|Node:vop/cycles_brightness_contrast]
+* [Cycles native nodes|/cycles/native_nodes]

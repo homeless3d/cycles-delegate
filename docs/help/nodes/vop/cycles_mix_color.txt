@@ -1,0 +1,71 @@
+#type: node
+#context: vop
+#internal: cycles_mix_color
+
+= Cycles Mix Color =
+
+"""Blends two colors with a blend mode."""
+
+Tab menu: __Cycles / Color__. USD shader id: `cycles:mix_color`.
+
+:fig: [Image:/images/cycles/mix_color.jpg]
+    """Mix Color multiplies a Checker by a Gradient. Nodes: Cycles Checker Texture: `scale` 8, `color1` (1, 1, 1), `color2` (0.2, 0.2, 0.2); Cycles Color Ramp: `fac` from Cycles Checker Texture `fac`, `ramp` 0: (0.9, 0.1, 0.05), 1: (0.1, 0.3, 0.9); Cycles Mix Color: `blend_type` "multiply", `fac` 1, `a` from Cycles Checker Texture `color`, `b` from Cycles Color Ramp `color`; Cycles Principled BSDF: `base_color` from Cycles Mix Color `result`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+The compositing blend modes (`mix`, `add`, `multiply`, `screen`, `overlay`...) on two colors, weighted by __Fac__.
+
+@parameters
+
+Type:
+    #id: blend_type
+
+    How __A__ and __B__ are combined: the usual compositing blend modes.
+
+    Type: menu. Default: `mix`. Values: `mix`, `add`, `multiply`, `subtract`, `screen`, `divide`, `difference`, `darken`, `lighten`, `overlay`, `dodge`, `burn`, `hue`, `saturation`, `value`, `color`, `soft_light`, `linear_light`, `exclusion`.
+
+Factor:
+    #id: fac
+
+    Weight of __B__.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+A:
+    #id: a
+
+    First color.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+B:
+    #id: b
+
+    Second color.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+Use Clamp Result:
+    #id: use_clamp_result
+
+    Clamps the result to 0..1.
+
+    Type: toggle. Default: off.
+
+Use Clamp:
+    #id: use_clamp
+
+    Clamps __Fac__ to 0..1.
+
+    Type: toggle. Default: on.
+
+@outputs
+
+Result:
+    #id: result
+
+    The blended color. (color)
+
+@related
+
+* [Cycles Mix Float|Node:vop/cycles_mix_float]
+* [Cycles Mix Vector|Node:vop/cycles_mix_vector]
+* [Cycles native nodes|/cycles/native_nodes]

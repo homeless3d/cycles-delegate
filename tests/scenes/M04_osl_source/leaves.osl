@@ -1,0 +1,8 @@
+// Leaves with exit(), after Ci is set.
+surface leaves(color tint = color(1, 0, 1))
+{
+    Ci = tint * emission();
+    if (tint[0] > 0)
+        exit();
+    Ci = 0;
+}

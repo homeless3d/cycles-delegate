@@ -1,0 +1,131 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# A SOP Import of a rigid body sim writes the `points`, `normals` and colours of every piece on every frame, the same values
+# each time: only the transforms move. Such samples are no motion. Left: a quad whose `points` and `displayColor` have three
+# identical samples (no motion steps). Middle: the same quad moved by its transform (object motion only). Right: a quad that
+# really deforms (its right edge 0 -> 1 -> 4 at frames 1, 2, 3, as M06_motionblur_deform).
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 60
+        float focalLength = 50
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "still" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points.timeSamples = {
+            1: [(-5, -1, 0), (-3, -1, 0), (-3, 1, 0), (-5, 1, 0)],
+            2: [(-5, -1, 0), (-3, -1, 0), (-3, 1, 0), (-5, 1, 0)],
+            3: [(-5, -1, 0), (-3, -1, 0), (-3, 1, 0), (-5, 1, 0)],
+        }
+        color3f[] primvars:displayColor.timeSamples = {
+            1: [(0.8, 0.2, 0.2)],
+            2: [(0.8, 0.2, 0.2)],
+            3: [(0.8, 0.2, 0.2)],
+        }
+        uniform token primvars:displayColor:interpolation = "constant"
+    }
+
+    def Mesh "slider" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points.timeSamples = {
+            1: [(-0.5, -1, 0), (0.5, -1, 0), (0.5, 1, 0), (-0.5, 1, 0)],
+            2: [(-0.5, -1, 0), (0.5, -1, 0), (0.5, 1, 0), (-0.5, 1, 0)],
+            3: [(-0.5, -1, 0), (0.5, -1, 0), (0.5, 1, 0), (-0.5, 1, 0)],
+        }
+        double3 xformOp:translate.timeSamples = {
+            1: (-1, 0, 0),
+            2: (0, 0, 0),
+            3: (1, 0, 0),
+        }
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "stretcher" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        double3 xformOp:translate = (3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        point3f[] points.timeSamples = {
+            1: [(-0.5, -1, 0), (0, -1, 0), (0, 1, 0), (-0.5, 1, 0)],
+            2: [(-0.5, -1, 0), (1, -1, 0), (1, 1, 0), (-0.5, 1, 0)],
+            3: [(-0.5, -1, 0), (2.5, -1, 0), (2.5, 1, 0), (-0.5, 1, 0)],
+        }
+    }
+
+    def Material "grey"
+    {
+        token outputs:surface.connect = </World/grey/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 96)
+        int cycles:samples = 64
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M06_motionblur_static_samples.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

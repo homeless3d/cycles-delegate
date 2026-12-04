@@ -1,0 +1,731 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Native Cycles Bump and Normal Map nodes: the Layer Weight facing shows the perturbed normal
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1.0
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 100
+        float verticalAperture = 60
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "bump_height"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/bump_height/show.outputs:emission>
+            def Shader "h"
+            {
+                uniform token info:id = "cycles:attribute"
+                string inputs:attribute = "height"
+                color3f outputs:color
+                float3 outputs:vector
+                float outputs:fac
+                float outputs:alpha
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "cycles:bump"
+                float inputs:height.connect = </World/Materials/bump_height/h.outputs:fac>
+                float inputs:strength = 1.0
+                float inputs:distance = 1.0
+                normal3f outputs:normal
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:layer_weight"
+                float inputs:blend = 0.5
+                normal3f inputs:normal.connect = </World/Materials/bump_height/b.outputs:normal>
+                float outputs:fresnel
+                float outputs:facing
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/bump_height/n.outputs:facing>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "bump_strong"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/bump_strong/show.outputs:emission>
+            def Shader "h"
+            {
+                uniform token info:id = "cycles:attribute"
+                string inputs:attribute = "height"
+                color3f outputs:color
+                float3 outputs:vector
+                float outputs:fac
+                float outputs:alpha
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "cycles:bump"
+                float inputs:height.connect = </World/Materials/bump_strong/h.outputs:fac>
+                float inputs:strength = 1.0
+                float inputs:distance = 4.0
+                normal3f outputs:normal
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:layer_weight"
+                float inputs:blend = 0.5
+                normal3f inputs:normal.connect = </World/Materials/bump_strong/b.outputs:normal>
+                float outputs:fresnel
+                float outputs:facing
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/bump_strong/n.outputs:facing>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "bump_invert"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/bump_invert/show.outputs:emission>
+            def Shader "h"
+            {
+                uniform token info:id = "cycles:attribute"
+                string inputs:attribute = "height"
+                color3f outputs:color
+                float3 outputs:vector
+                float outputs:fac
+                float outputs:alpha
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "cycles:bump"
+                float inputs:height.connect = </World/Materials/bump_invert/h.outputs:fac>
+                float inputs:strength = 0.8
+                float inputs:distance = 2.0
+                int inputs:invert = 1
+                normal3f outputs:normal
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:layer_weight"
+                float inputs:blend = 0.5
+                normal3f inputs:normal.connect = </World/Materials/bump_invert/b.outputs:normal>
+                float outputs:fresnel
+                float outputs:facing
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/bump_invert/n.outputs:facing>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "bump_position"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/bump_position/show.outputs:emission>
+            def Shader "g"
+            {
+                uniform token info:id = "cycles:geometry"
+                point3f outputs:position
+                normal3f outputs:normal
+                normal3f outputs:tangent
+                normal3f outputs:true_normal
+                float3 outputs:incoming
+                point3f outputs:parametric
+                float outputs:backfacing
+                float outputs:pointiness
+                float outputs:random_per_island
+            }
+            def Shader "sx"
+            {
+                uniform token info:id = "cycles:separate_xyz"
+                color3f inputs:vector.connect = </World/Materials/bump_position/g.outputs:position>
+                float outputs:x
+                float outputs:y
+                float outputs:z
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "cycles:bump"
+                float inputs:height.connect = </World/Materials/bump_position/sx.outputs:x>
+                float inputs:strength = 1.0
+                float inputs:distance = 1.0
+                normal3f outputs:normal
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:layer_weight"
+                float inputs:blend = 0.5
+                normal3f inputs:normal.connect = </World/Materials/bump_position/b.outputs:normal>
+                float outputs:fresnel
+                float outputs:facing
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/bump_position/n.outputs:facing>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "bump_vector"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/bump_vector/show.outputs:emission>
+            def Shader "h"
+            {
+                uniform token info:id = "cycles:attribute"
+                string inputs:attribute = "height"
+                color3f outputs:color
+                float3 outputs:vector
+                float outputs:fac
+                float outputs:alpha
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "cycles:bump"
+                float inputs:height.connect = </World/Materials/bump_vector/h.outputs:fac>
+                float inputs:strength = 1.0
+                float inputs:distance = 1.0
+                normal3f outputs:normal
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/bump_vector/b.outputs:normal>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "bump_fresnel"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/bump_fresnel/show.outputs:emission>
+            def Shader "h"
+            {
+                uniform token info:id = "cycles:attribute"
+                string inputs:attribute = "height"
+                color3f outputs:color
+                float3 outputs:vector
+                float outputs:fac
+                float outputs:alpha
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "cycles:bump"
+                float inputs:height.connect = </World/Materials/bump_fresnel/h.outputs:fac>
+                float inputs:strength = 1.0
+                float inputs:distance = 1.0
+                normal3f outputs:normal
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:fresnel"
+                float inputs:IOR = 1.45
+                normal3f inputs:normal.connect = </World/Materials/bump_fresnel/b.outputs:normal>
+                float outputs:fac
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/bump_fresnel/n.outputs:fac>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "bump_dot"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/bump_dot/show.outputs:emission>
+            def Shader "h"
+            {
+                uniform token info:id = "cycles:attribute"
+                string inputs:attribute = "height"
+                color3f outputs:color
+                float3 outputs:vector
+                float outputs:fac
+                float outputs:alpha
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "cycles:bump"
+                float inputs:height.connect = </World/Materials/bump_dot/h.outputs:fac>
+                float inputs:strength = 1.0
+                float inputs:distance = 1.0
+                normal3f outputs:normal
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:vector_math"
+                token inputs:math_type = "dot_product"
+                float3 inputs:vector1.connect = </World/Materials/bump_dot/b.outputs:normal>
+                float3 inputs:vector2 = (0.0, 0.0, 1.0)
+                float outputs:value
+                float3 outputs:vector
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/bump_dot/n.outputs:value>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "lw_const"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/lw_const/show.outputs:emission>
+            def Shader "c"
+            {
+                uniform token info:id = "cycles:combine_xyz"
+                float inputs:x = 0.6
+                float inputs:y = 0.0
+                float inputs:z = 0.8
+                float3 outputs:vector
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:layer_weight"
+                float inputs:blend = 0.5
+                normal3f inputs:normal.connect = </World/Materials/lw_const/c.outputs:vector>
+                float outputs:fresnel
+                float outputs:facing
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/lw_const/n.outputs:facing>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "lw_const_fresnel"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/lw_const_fresnel/show.outputs:emission>
+            def Shader "c"
+            {
+                uniform token info:id = "cycles:combine_xyz"
+                float inputs:x = 0.6
+                float inputs:y = 0.0
+                float inputs:z = 0.8
+                float3 outputs:vector
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:layer_weight"
+                float inputs:blend = 0.5
+                normal3f inputs:normal.connect = </World/Materials/lw_const_fresnel/c.outputs:vector>
+                float outputs:fresnel
+                float outputs:facing
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/lw_const_fresnel/n.outputs:fresnel>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "bump_noise"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/bump_noise/show.outputs:emission>
+            def Shader "t"
+            {
+                uniform token info:id = "cycles:noise_texture"
+                float inputs:scale = 5.0
+                float outputs:fac
+                color3f outputs:color
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "cycles:bump"
+                float inputs:height.connect = </World/Materials/bump_noise/t.outputs:fac>
+                float inputs:strength = 1.0
+                float inputs:distance = 1.0
+                normal3f outputs:normal
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:layer_weight"
+                float inputs:blend = 0.5
+                normal3f inputs:normal.connect = </World/Materials/bump_noise/b.outputs:normal>
+                float outputs:fresnel
+                float outputs:facing
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/bump_noise/n.outputs:facing>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "normal_map_tangent"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/normal_map_tangent/show.outputs:emission>
+            def Shader "c"
+            {
+                uniform token info:id = "cycles:color"
+                color3f inputs:value = (0.8, 0.5, 0.7)
+                color3f outputs:color
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "cycles:normal_map"
+                color3f inputs:color.connect = </World/Materials/normal_map_tangent/c.outputs:color>
+                float inputs:strength = 1.0
+                token inputs:space = "tangent"
+                string inputs:attribute = "st"
+                normal3f outputs:normal
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:layer_weight"
+                float inputs:blend = 0.5
+                normal3f inputs:normal.connect = </World/Materials/normal_map_tangent/m.outputs:normal>
+                float outputs:fresnel
+                float outputs:facing
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/normal_map_tangent/n.outputs:facing>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+        def Material "normal_map_object"
+        {
+            token outputs:cycles:surface.connect = </World/Materials/normal_map_object/show.outputs:emission>
+            def Shader "c"
+            {
+                uniform token info:id = "cycles:color"
+                color3f inputs:value = (0.8, 0.5, 0.7)
+                color3f outputs:color
+            }
+            def Shader "m"
+            {
+                uniform token info:id = "cycles:normal_map"
+                color3f inputs:color.connect = </World/Materials/normal_map_object/c.outputs:color>
+                float inputs:strength = 1.0
+                token inputs:space = "object"
+                normal3f outputs:normal
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "cycles:layer_weight"
+                float inputs:blend = 0.5
+                normal3f inputs:normal.connect = </World/Materials/normal_map_object/m.outputs:normal>
+                float outputs:fresnel
+                float outputs:facing
+            }
+            def Shader "show"
+            {
+                uniform token info:id = "cycles:emission"
+                color3f inputs:color.connect = </World/Materials/normal_map_object/n.outputs:facing>
+                float inputs:strength = 1.0
+                token outputs:emission
+            }
+        }
+    }
+
+    def Mesh "q_bump_height" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/bump_height>
+        double3 xformOp:translate = (-4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_bump_strong" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/bump_strong>
+        double3 xformOp:translate = (-2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_bump_invert" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/bump_invert>
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_bump_position" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/bump_position>
+        double3 xformOp:translate = (2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_bump_vector" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/bump_vector>
+        double3 xformOp:translate = (4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_bump_fresnel" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/bump_fresnel>
+        double3 xformOp:translate = (-4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_bump_dot" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/bump_dot>
+        double3 xformOp:translate = (-2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_lw_const" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/lw_const>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_lw_const_fresnel" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/lw_const_fresnel>
+        double3 xformOp:translate = (2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_bump_noise" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/bump_noise>
+        double3 xformOp:translate = (4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_normal_map_tangent" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/normal_map_tangent>
+        double3 xformOp:translate = (-4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_normal_map_object" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        color3f[] primvars:displayColor = [(0.2, 0.4, 0.6), (0.2, 0.4, 0.6), (0.9, 0.5, 0.1), (0.9, 0.5, 0.1)] (
+            interpolation = "vertex"
+        )
+        float[] primvars:height = [0, 0.25, 1, 0.5] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/normal_map_object>
+        double3 xformOp:translate = (-2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (160, 96)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_native_normals.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

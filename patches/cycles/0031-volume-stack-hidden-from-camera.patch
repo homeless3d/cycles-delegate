@@ -1,0 +1,52 @@
+A volume around the camera that camera rays do not see. integrator_volume_stack_init() only put the volumes visible to
+camera rays in the stack, so with a fog hidden from camera rays (Karma's render visibility `-primary`) every ray that
+started inside it took itself to be outside: a surface inside the fog cast its shadow rays and bounces through no fog
+at all (Karma 22 attenuates them, measured). The stack now holds every volume that contains the camera, and
+volume_shader_eval_entry() skips an entry for the ray types its object is hidden from, as it already did for shadow
+rays, with the ray's visibility as path_state_ray_visibility() computes it. Kernel change: the GPU kernels have to be
+rebuilt.
+
+--- a/src/kernel/integrator/intersect_volume_stack.h
++++ b/src/kernel/integrator/intersect_volume_stack.h
+@@ -104,7 +104,10 @@
+   int enclosed_index = 0;
+ 
+   const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+-  const uint32_t visibility = SHADOW_CATCHER_PATH_VISIBILITY(path_flag, PATH_RAY_CAMERA);
++  /* Every volume that contains the camera, also one hidden from camera rays: the rays that leave
++   * the camera ray's path inside it are in it. Shading skips it for the ray types it is hidden
++   * from (volume_shader_eval_entry). */
++  const uint32_t visibility = SHADOW_CATCHER_PATH_VISIBILITY(path_flag, PATH_RAY_ALL_VISIBILITY);
+ 
+   /* Initialize volume stack with background volume For shadow catcher the
+    * background volume is always assumed to be CG. */
+--- a/src/kernel/integrator/volume_shader.h
++++ b/src/kernel/integrator/volume_shader.h
+@@ -451,13 +451,20 @@
+   if (sd->object != OBJECT_NONE) {
+     sd->object_flag |= kernel_data_fetch(object_flag, sd->object);
+ 
+-    if (shadow && !(kernel_data_fetch(objects, sd->object).visibility &
+-                    (path_flag & PATH_RAY_ALL_VISIBILITY)))
+-    {
+-      /* If volume is invisible to shadow ray, the hit is not registered, but the volume is still
+-       * in the stack. Skip the volume in such cases. */
+-      /* NOTE: `SHADOW_CATCHER_PATH_VISIBILITY()` is omitted because `path_flag` is just
+-       * `PATH_RAY_SHADOW` when evaluating shadows. */
++    /* If volume is invisible to shadow ray, the hit is not registered, but the volume is still
++     * in the stack. Skip the volume in such cases. */
++    /* NOTE: `SHADOW_CATCHER_PATH_VISIBILITY()` is omitted because `path_flag` is just
++     * `PATH_RAY_SHADOW` when evaluating shadows. */
++    uint32_t visibility = path_flag & PATH_RAY_ALL_VISIBILITY;
++    if (!shadow) {
++      /* The same for the other rays: a volume that contains the camera is in the stack also when
++       * it is hidden from camera rays. The visibility of the ray as path_state_ray_visibility(). */
++      if (visibility & PATH_RAY_TRANSMIT) {
++        visibility &= ~(PATH_RAY_DIFFUSE | PATH_RAY_GLOSSY);
++      }
++      visibility = SHADOW_CATCHER_PATH_VISIBILITY(path_flag, visibility);
++    }
++    if (!(kernel_data_fetch(objects, sd->object).visibility & visibility)) {
+       return true;
+     }
+ 

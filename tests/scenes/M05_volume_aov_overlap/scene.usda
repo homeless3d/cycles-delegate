@@ -1,0 +1,269 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    renderSettingsPrimPath = "/Render/settings"
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def "Materials"
+    {
+        def Material "a"
+        {
+            token outputs:kma:volume.connect = </World/Materials/a/vol.outputs:out>
+
+            def Shader "density"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+
+            def Shader "scaled"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (1, 1, 1)
+                float inputs:in2.connect = </World/Materials/a/density.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                color3f inputs:absorption.connect = </World/Materials/a/scaled.outputs:out>
+                color3f inputs:aov:probe.connect = </World/Materials/a/aovval.outputs:out>
+                token outputs:out
+            }
+
+            def Shader "aovval"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (1, 0, 0)
+                color3f outputs:out
+            }
+        }
+
+        def Material "b"
+        {
+            token outputs:kma:volume.connect = </World/Materials/b/vol.outputs:out>
+
+            def Shader "density"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+
+            def Shader "scaled"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (1, 1, 1)
+                float inputs:in2.connect = </World/Materials/b/density.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                color3f inputs:absorption.connect = </World/Materials/b/scaled.outputs:out>
+                token outputs:out
+            }
+        }
+
+        def Material "g"
+        {
+            token outputs:kma:volume.connect = </World/Materials/g/vol.outputs:out>
+
+            def Shader "density"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+
+            def Shader "scaled"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (1, 1, 1)
+                float inputs:in2.connect = </World/Materials/g/density.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                color3f inputs:absorption.connect = </World/Materials/g/scaled.outputs:out>
+                color3f inputs:aov:probe.connect = </World/Materials/g/aovval.outputs:out>
+                token outputs:out
+            }
+
+            def Shader "aovval"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0, 1, 0)
+                color3f outputs:out
+            }
+        }
+
+        def Material "backdrop"
+        {
+            token outputs:surface.connect = </World/Materials/backdrop/surf.outputs:surface>
+
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:emissiveColor = (0, 0, 0)
+                token outputs:surface
+            }
+        }
+    }
+
+    def Camera "cam"
+    {
+        float focalLength = 50
+        float horizontalAperture = 75
+        token projection = "orthographic"
+        float verticalAperture = 25
+        double3 xformOp:translate = (0, 0, 10)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Volume "alone_a" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/alone_a/density>
+        rel material:binding = </World/Materials/a>
+        double3 xformOp:translate = (-2.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def Volume "withb_a" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/withb_a/density>
+        rel material:binding = </World/Materials/a>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def Volume "withb_b" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/withb_b/density>
+        rel material:binding = </World/Materials/b>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def Volume "withg_a" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/withg_a/density>
+        rel material:binding = </World/Materials/a>
+        double3 xformOp:translate = (2.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def Volume "withg_g" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/withg_g/density>
+        rel material:binding = </World/Materials/g>
+        double3 xformOp:translate = (2.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def Mesh "backdrop" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        rel material:binding = </World/Materials/backdrop>
+        point3f[] points = [(-30, -30, -5), (30, -30, -5), (30, 30, -5), (-30, 30, -5)]
+        uniform token subdivisionScheme = "none"
+    }
+
+    def DistantLight "dark"
+    {
+        float inputs:intensity = 0
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        custom int karma:global:pathtracedsamples = 256
+        custom int karma:global:samplesperpixel = 256
+        rel products = </Render/product>
+        uniform int2 resolution = (120, 40)
+        custom int samples = 256
+    }
+
+    def RenderProduct "product"
+    {
+        rel orderedVars = [
+            </Render/color>,
+            </Render/probe>,
+        ]
+        token productName = "M05_volume_aov_overlap.exr"
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        custom string driver:parameters:aov:husk:name = "color"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+    }
+
+    def RenderVar "probe"
+    {
+        uniform token dataType = "vector3f"
+        custom token driver:parameters:aov:format = "float3"
+        custom string driver:parameters:aov:name = "probe"
+        uniform string sourceName = "probe"
+        uniform token sourceType = "raw"
+    }
+}
+

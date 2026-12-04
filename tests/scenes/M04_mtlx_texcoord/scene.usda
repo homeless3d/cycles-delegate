@@ -1,0 +1,386 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# 2D texture-coordinate nodes (st spans 0..1 over the quad): place2d (both operation orders) with an explicit
+# ND_texcoord_vector2, rotate2d (clockwise, as MaterialX), ramp4 (v = 0 is the bottom row), splitlr and ramplr, the last three
+# with the default UV map (their texcoord input is defaultgeomprop UV0). Analytic values; the pixel offsets are in units of u, v
+# of the sampled pixel.
+# The bottom row is place2d with texcoord NOT connected. stdlib_defs.mtlx (Houdini 21 and 22 alike) declares that input as
+# value "0.0, 0.0", the only texcoord input of the standard library without defaultgeomprop, so the UV map is not used: Karma
+# and now Cycles compute the place2d of (0, 0), a constant. offset (-0.3, -0.6) gives (0.3, 0.6, 0). The other two give
+# (-0.1, 0) and (-0.5, -0.5), negative base colours, which is why they show black. Measured with 256 samples, 3x supersampled: the first is
+# (0.300, 0.599, 0) in Karma 22 and (0.301, 0.603, 0) in Karma 21, the other two exactly 0 in both.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 60
+        float verticalAperture = 60
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "place2d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/place2d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/place2d/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "tc"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_place2d_vector2"
+                float2 inputs:texcoord.connect = </World/Materials/place2d/tc.outputs:out>
+                float2 inputs:scale = (2.0, 2.0)
+                float2 inputs:offset = (0.1, 0.0)
+                float2 outputs:out
+            }
+        }
+        def Material "place2d_pivot"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/place2d_pivot/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/place2d_pivot/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "tc"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                float2 outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_place2d_vector2"
+                float2 inputs:texcoord.connect = </World/Materials/place2d_pivot/tc.outputs:out>
+                float2 inputs:pivot = (0.5, 0.5)
+                float2 inputs:scale = (0.5, 0.5)
+                int inputs:operationorder = 1
+                float2 outputs:out
+            }
+        }
+        def Material "rotate2d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/rotate2d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/rotate2d/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_rotate2d_vector2"
+                float2 inputs:in = (0.3, 0.6)
+                float inputs:amount = 30.0
+                float2 outputs:out
+            }
+        }
+        def Material "ramp4"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ramp4/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ramp4/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_ramp4_float"
+                float inputs:valuetl = 0.0
+                float inputs:valuetr = 0.4
+                float inputs:valuebl = 0.8
+                float inputs:valuebr = 0.2
+                float outputs:out
+            }
+        }
+        def Material "splitlr"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/splitlr/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/splitlr/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_splitlr_float"
+                float inputs:valuel = 0.2
+                float inputs:valuer = 0.8
+                float inputs:center = 0.5
+                float outputs:out
+            }
+        }
+        def Material "ramplr_texcoord"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ramplr_texcoord/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ramplr_texcoord/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_ramplr_float"
+                float inputs:valuel = 0.2
+                float inputs:valuer = 0.8
+                float outputs:out
+            }
+        }
+        def Material "place2d_unconnected"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/place2d_unconnected/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/place2d_unconnected/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_place2d_vector2"
+                float2 inputs:offset = (-0.3, -0.6)
+                float2 outputs:out
+            }
+        }
+        def Material "place2d_unconnected_scale"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/place2d_unconnected_scale/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/place2d_unconnected_scale/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_place2d_vector2"
+                float2 inputs:scale = (2.0, 2.0)
+                float2 inputs:offset = (0.1, 0.0)
+                float2 outputs:out
+            }
+        }
+        def Material "place2d_unconnected_pivot"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/place2d_unconnected_pivot/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/place2d_unconnected_pivot/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_place2d_vector2"
+                float2 inputs:pivot = (0.5, 0.5)
+                float2 inputs:scale = (0.5, 0.5)
+                int inputs:operationorder = 1
+                float2 outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_place2d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/place2d>
+        double3 xformOp:translate = (-2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_place2d_pivot" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/place2d_pivot>
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_rotate2d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/rotate2d>
+        double3 xformOp:translate = (2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ramp4" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ramp4>
+        double3 xformOp:translate = (-2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_splitlr" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/splitlr>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ramplr_texcoord" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ramplr_texcoord>
+        double3 xformOp:translate = (2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_place2d_unconnected" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/place2d_unconnected>
+        double3 xformOp:translate = (-2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_place2d_unconnected_scale" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/place2d_unconnected_scale>
+        double3 xformOp:translate = (0, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_place2d_unconnected_pivot" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/place2d_unconnected_pivot>
+        double3 xformOp:translate = (2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (96, 96)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_mtlx_texcoord.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

@@ -1,0 +1,40 @@
+#type: node
+#context: vop
+#internal: cycles_volume_info
+
+= Cycles Volume Info =
+
+"""Reads the grids of a volume at the point."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:volume_info`.
+
+Color, density, flame and temperature of the VDB grids of the volume being shaded.
+
+@parameters
+
+@outputs
+
+Color:
+    #id: color
+
+    Color grid. (color)
+
+Density:
+    #id: density
+
+    Density grid. (float)
+
+Flame:
+    #id: flame
+
+    Flame grid. (float)
+
+Temperature:
+    #id: temperature
+
+    Temperature grid. (float)
+
+@related
+
+* [Cycles Principled Volume|Node:vop/cycles_principled_volume]
+* [Cycles native nodes|/cycles/native_nodes]

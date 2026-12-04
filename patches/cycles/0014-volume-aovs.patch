@@ -1,0 +1,280 @@
+Volume AOVs: AOV Output nodes in volume shaders (OutputAOVNode::volume), written along camera rays while the volume is marched,
+each step weighted by the luminance of transmittance * (1 - exp(-extinction * step)): the pixel holds the value composited by
+opacity, premultiplied, as Karma writes a volume shader's AOV (Karma pyro shader aov_fire / aov_scatter). The march goes on after
+the scatter positions are found, only for the AOVs, when the film has AOV passes. Shadow rays leave the AOV nodes out.
+
+diff --git a/src/kernel/integrator/shade_volume.h b/src/kernel/integrator/shade_volume.h
+index f5d0ebe..796cec8 100644
+--- a/src/kernel/integrator/shade_volume.h
++++ b/src/kernel/integrator/shade_volume.h
+@@ -93,11 +93,12 @@ ccl_device_inline bool shadow_volume_shader_sample(KernelGlobals kg,
+ ccl_device_inline bool volume_shader_sample(KernelGlobals kg,
+                                             IntegratorState state,
+                                             ccl_private ShaderData *ccl_restrict sd,
+-                                            ccl_private VolumeShaderCoefficients *coeff)
++                                            ccl_private VolumeShaderCoefficients *coeff,
++                                            ccl_global float *ccl_restrict render_buffer = nullptr)
+ {
+   const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+   VOLUME_READ_LAMBDA(integrator_state_read_volume_stack(state, i))
+-  volume_shader_eval<false>(kg, state, sd, path_flag, volume_read_lambda_pass);
++  volume_shader_eval<false>(kg, state, sd, path_flag, volume_read_lambda_pass, render_buffer);
+ 
+   if (!(sd->flag & (SD_EXTINCTION | SD_SCATTER | SD_EMISSION))) {
+     return false;
+@@ -618,10 +619,23 @@ ccl_device_forceinline void volume_integrate_heterogeneous(
+ #  endif
+   Spectrum accum_emission = zero_spectrum();
+ 
++  /* Volume AOVs are written by camera rays (see svm_node_aov_check) when the film has AOV passes.
++   * They need the whole segment, so the march goes on after the scatter positions were found, only
++   * shading for the AOVs, until the transmittance in front of the step is negligible. */
++  const uint32_t aov_path_flag = INTEGRATOR_STATE(state, path, flag);
++  const bool write_aovs = render_buffer &&
++                          (kernel_data.film.pass_aov_color != PASS_UNUSED ||
++                           kernel_data.film.pass_aov_value != PASS_UNUSED) &&
++                          (aov_path_flag & PATH_RAY_TRANSPARENT_BACKGROUND) &&
++                          !(aov_path_flag & PATH_RAY_SINGLE_PASS_DONE);
++  sd->volume_aov_transmittance = throughput;
++  bool aovs_only = false;
++
+   for (int step = 0; volume_integrate_advance(step, ray, &sd->P, vstep); step++) {
+     /* compute segment */
+     VolumeShaderCoefficients coeff ccl_optional_struct_init;
+-    if (volume_shader_sample(kg, state, sd, &coeff)) {
++    sd->volume_aov_step = vstep.t.length();
++    if (volume_shader_sample(kg, state, sd, &coeff, write_aovs ? render_buffer : nullptr)) {
+       const int closure_flag = sd->flag;
+ 
+       /* Evaluate transmittance over segment. */
+@@ -629,6 +643,15 @@ ccl_device_forceinline void volume_integrate_heterogeneous(
+       const Spectrum transmittance = (closure_flag & SD_EXTINCTION) ?
+                                          volume_color_transmittance(coeff.sigma_t, dt) :
+                                          one_spectrum();
++      if (write_aovs) {
++        sd->volume_aov_transmittance *= transmittance;
++        if (aovs_only) {
++          if (reduce_max(sd->volume_aov_transmittance) < VOLUME_THROUGHPUT_EPSILON) {
++            break;
++          }
++          continue;
++        }
++      }
+ 
+       /* Emission. */
+       if (closure_flag & SD_EMISSION) {
+@@ -662,6 +685,10 @@ ccl_device_forceinline void volume_integrate_heterogeneous(
+       }
+ 
+       if (volume_integrate_should_stop(result)) {
++        if (write_aovs && reduce_max(sd->volume_aov_transmittance) >= VOLUME_THROUGHPUT_EPSILON) {
++          aovs_only = true;
++          continue;
++        }
+         break;
+       }
+     }
+diff --git a/src/kernel/integrator/volume_shader.h b/src/kernel/integrator/volume_shader.h
+index 9bc93a6..eb6620b 100644
+--- a/src/kernel/integrator/volume_shader.h
++++ b/src/kernel/integrator/volume_shader.h
+@@ -430,7 +430,8 @@ ccl_device_inline bool volume_shader_eval_entry(KernelGlobals kg,
+                                                 ConstIntegratorGenericState state,
+                                                 ccl_private ShaderData *ccl_restrict sd,
+                                                 const ccl_private VolumeStack &entry,
+-                                                const uint32_t path_flag)
++                                                const uint32_t path_flag,
++                                                ccl_global float *ccl_restrict render_buffer)
+ {
+   if (entry.shader == SHADER_NONE) {
+     return false;
+@@ -477,7 +478,8 @@ ccl_device_inline bool volume_shader_eval_entry(KernelGlobals kg,
+ #  endif
+   {
+ #  ifdef __SVM__
+-    svm_eval_nodes<node_feature_mask, SHADER_TYPE_VOLUME>(kg, state, sd, nullptr, path_flag);
++    svm_eval_nodes<node_feature_mask, SHADER_TYPE_VOLUME>(
++        kg, state, sd, render_buffer, path_flag);
+ #  endif
+   }
+ 
+@@ -489,7 +491,8 @@ ccl_device_inline void volume_shader_eval(KernelGlobals kg,
+                                           ConstIntegratorGenericState state,
+                                           ccl_private ShaderData *ccl_restrict sd,
+                                           const uint32_t path_flag,
+-                                          StackReadOp stack_read)
++                                          StackReadOp stack_read,
++                                          ccl_global float *ccl_restrict render_buffer = nullptr)
+ {
+   /* If path is being terminated, we are tracing a shadow ray or evaluating
+    * emission, then we don't need to store closures. The emission and shadow
+@@ -511,8 +514,11 @@ ccl_device_inline void volume_shader_eval(KernelGlobals kg,
+ 
+   for (int i = 0;; i++) {
+     const VolumeStack entry = stack_read(i);
+-    if (!volume_shader_eval_entry<shadow, KERNEL_FEATURE_NODE_MASK_VOLUME>(
+-            kg, state, sd, entry, path_flag))
++    /* Shadow rays write no AOVs (and their state cannot): their mask leaves the AOV nodes out. */
++    constexpr uint node_mask = shadow ? KERNEL_FEATURE_NODE_MASK_VOLUME :
++                                        KERNEL_FEATURE_NODE_MASK_VOLUME_AOV;
++    if (!volume_shader_eval_entry<shadow, node_mask>(
++            kg, state, sd, entry, path_flag, render_buffer))
+     {
+       /* Stack fully processed. */
+       return;
+diff --git a/src/kernel/svm/aov.h b/src/kernel/svm/aov.h
+index 788afcb..3ac5f45 100644
+--- a/src/kernel/svm/aov.h
++++ b/src/kernel/svm/aov.h
+@@ -10,6 +10,20 @@
+ 
+ CCL_NAMESPACE_BEGIN
+ 
++/* Weight of a volume AOV write for the current step (1 outside volume shaders). */
++ccl_device_inline float svm_node_aov_volume_weight(KernelGlobals kg, const ccl_private ShaderData *sd)
++{
++  if (!(sd->flag & SD_IS_VOLUME_SHADER_EVAL)) {
++    return 1.0f;
++  }
++  if (!(sd->flag & SD_EXTINCTION)) {
++    return 0.0f;
++  }
++  const Spectrum opacity = one_spectrum() -
++                           exp(-sd->closure_transparent_extinction * sd->volume_aov_step);
++  return spectrum_to_gray(kg, sd->volume_aov_transmittance * opacity);
++}
++
+ ccl_device_inline bool svm_node_aov_check(const uint32_t path_flag,
+                                           const ccl_global float *render_buffer)
+ {
+@@ -30,6 +44,16 @@ ccl_device void svm_node_aov_color(KernelGlobals kg,
+   IF_KERNEL_NODES_FEATURE(AOV)
+   {
+     const float3 val = stack_load_float3(stack, node.y);
++    if (sd->flag & SD_IS_VOLUME_SHADER_EVAL) {
++      /* Volume: the value composited by opacity, the weight in alpha. */
++      const float weight = svm_node_aov_volume_weight(kg, sd);
++      if (weight != 0.0f) {
++        ccl_global float *buffer = film_pass_pixel_render_buffer(kg, state, render_buffer);
++        film_write_pass_float4(buffer + kernel_data.film.pass_aov_color + node.z,
++                               make_float4(val.x * weight, val.y * weight, val.z * weight, weight));
++      }
++      return;
++    }
+     film_write_aov_pass_color(kg, state, render_buffer, node.z, val);
+   }
+ }
+@@ -44,7 +68,7 @@ ccl_device void svm_node_aov_value(KernelGlobals kg,
+ {
+   IF_KERNEL_NODES_FEATURE(AOV)
+   {
+-    const float val = stack_load_float(stack, node.y);
++    const float val = stack_load_float(stack, node.y) * svm_node_aov_volume_weight(kg, sd);
+     film_write_aov_pass_value(kg, state, render_buffer, node.z, val);
+   }
+ }
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+index c33b396..9a540e1 100644
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -157,6 +157,8 @@ enum {
+ #define KERNEL_FEATURE_NODE_MASK_VOLUME \
+   (KERNEL_FEATURE_NODE_EMISSION | KERNEL_FEATURE_NODE_VOLUME | \
+    KERNEL_FEATURE_NODE_VORONOI_EXTRA | KERNEL_FEATURE_NODE_LIGHT_PATH)
++/* Volume shaders of camera rays also write AOVs (shadow rays use the mask above). */
++#define KERNEL_FEATURE_NODE_MASK_VOLUME_AOV (KERNEL_FEATURE_NODE_MASK_VOLUME | KERNEL_FEATURE_NODE_AOV)
+ #define KERNEL_FEATURE_NODE_MASK_DISPLACEMENT \
+   (KERNEL_FEATURE_NODE_VORONOI_EXTRA | KERNEL_FEATURE_NODE_BUMP | KERNEL_FEATURE_NODE_BUMP_STATE)
+ #define KERNEL_FEATURE_NODE_MASK_BUMP KERNEL_FEATURE_NODE_MASK_DISPLACEMENT
+@@ -1217,6 +1219,12 @@ struct ccl_align(16) ShaderData
+   Spectrum closure_emission_background;
+   Spectrum closure_transparent_extinction;
+ 
++  /* Volume AOVs: transmittance of the camera ray in front of the volume step being shaded, and the
++   * step's length. AOV nodes of volume shaders write their value weighted by the luminance of
++   * transmittance * (1 - exp(-extinction * step)), so a pixel holds the opacity-composited value. */
++  Spectrum volume_aov_transmittance;
++  float volume_aov_step;
++
+   /* At the end so we can adjust size in ShaderDataTinyStorage. */
+   struct ShaderClosure closure[MAX_CLOSURE];
+ };
+diff --git a/src/scene/shader_nodes.cpp b/src/scene/shader_nodes.cpp
+index 9c495e0..5040b55 100644
+--- a/src/scene/shader_nodes.cpp
++++ b/src/scene/shader_nodes.cpp
+@@ -6586,6 +6586,7 @@ NODE_DEFINE(OutputAOVNode)
+   SOCKET_IN_FLOAT(value, "Value", 0.0f);
+ 
+   SOCKET_STRING(name, "AOV Name", ustring(""));
++  SOCKET_BOOLEAN(volume, "Volume", false);
+ 
+   return type;
+ }
+diff --git a/src/scene/shader_nodes.h b/src/scene/shader_nodes.h
+index 7c9f653..04676cc 100644
+--- a/src/scene/shader_nodes.h
++++ b/src/scene/shader_nodes.h
+@@ -204,6 +204,8 @@ class OutputAOVNode : public ShaderNode {
+   NODE_SOCKET_API(float3, color)
+ 
+   NODE_SOCKET_API(ustring, name)
++  /* Written by the volume shader (opacity-composited along camera rays) instead of the surface. */
++  NODE_SOCKET_API(bool, volume)
+ 
+   /* Don't allow output node de-duplication. */
+   bool equals(const ShaderNode & /*other*/) override
+diff --git a/src/scene/svm.cpp b/src/scene/svm.cpp
+index 1a7e601..fb07a0c 100644
+--- a/src/scene/svm.cpp
++++ b/src/scene/svm.cpp
+@@ -566,12 +566,13 @@ void SVMCompiler::generated_shared_closure_nodes(ShaderNode *root_node,
+ 
+ void SVMCompiler::find_aov_nodes_and_dependencies(ShaderNodeSet &aov_nodes,
+                                                   ShaderGraph *graph,
+-                                                  CompilerState *state)
++                                                  CompilerState *state,
++                                                  const bool volume)
+ {
+   for (ShaderNode *node : graph->nodes) {
+     if (node->special_type == SHADER_SPECIAL_TYPE_OUTPUT_AOV) {
+       OutputAOVNode *aov_node = static_cast<OutputAOVNode *>(node);
+-      if (aov_node->offset >= 0) {
++      if (aov_node->offset >= 0 && aov_node->get_volume() == volume) {
+         aov_nodes.insert(aov_node);
+         for (ShaderInput *in : node->inputs) {
+           if (in->link != nullptr) {
+@@ -806,7 +807,7 @@ void SVMCompiler::compile_type(Shader *shader, ShaderGraph *graph, ShaderType ty
+ 
+     switch (type) {
+       case SHADER_TYPE_SURFACE: /* generate surface shader */
+-        find_aov_nodes_and_dependencies(state.aov_nodes, graph, &state);
++        find_aov_nodes_and_dependencies(state.aov_nodes, graph, &state, false);
+         if (clin->link) {
+           shader->has_surface = true;
+           state.node_feature_mask = KERNEL_FEATURE_NODE_MASK_SURFACE;
+@@ -814,8 +815,9 @@ void SVMCompiler::compile_type(Shader *shader, ShaderGraph *graph, ShaderType ty
+         break;
+       case SHADER_TYPE_VOLUME: /* generate volume shader */
+         if (clin->link) {
++          find_aov_nodes_and_dependencies(state.aov_nodes, graph, &state, true);
+           shader->has_volume = true;
+-          state.node_feature_mask = KERNEL_FEATURE_NODE_MASK_VOLUME;
++          state.node_feature_mask = KERNEL_FEATURE_NODE_MASK_VOLUME_AOV;
+         }
+         break;
+       case SHADER_TYPE_DISPLACEMENT: /* generate displacement shader */
+diff --git a/src/scene/svm.h b/src/scene/svm.h
+index 8876753..effa368 100644
+--- a/src/scene/svm.h
++++ b/src/scene/svm.h
+@@ -205,7 +205,8 @@ class SVMCompiler {
+                          ShaderNode *skip_node = nullptr);
+   void find_aov_nodes_and_dependencies(ShaderNodeSet &aov_nodes,
+                                        ShaderGraph *graph,
+-                                       CompilerState *state);
++                                       CompilerState *state,
++                                       bool volume);
+   void generate_node(ShaderNode *node, ShaderNodeSet &done);
+   void generate_aov_node(ShaderNode *node, CompilerState *state);
+   void generate_closure_node(ShaderNode *node, CompilerState *state);

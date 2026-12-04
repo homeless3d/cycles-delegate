@@ -1,0 +1,40 @@
+#type: node
+#context: vop
+#internal: cycles_separate_xyz
+
+= Cycles Separate XYZ =
+
+"""Splits a vector into three floats."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:separate_xyz`.
+
+@parameters
+
+Vector:
+    #id: vector
+
+    Vector to split.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+X:
+    #id: x
+
+    X. (float)
+
+Y:
+    #id: y
+
+    Y. (float)
+
+Z:
+    #id: z
+
+    Z. (float)
+
+@related
+
+* [Cycles Combine XYZ|Node:vop/cycles_combine_xyz]
+* [Cycles native nodes|/cycles/native_nodes]

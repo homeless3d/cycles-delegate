@@ -1,0 +1,150 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    framesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+# Point instancer blur as Karma 22 makes it. y=4: positions 0 -> 4 -> 0 over the shutter with instance_samples unauthored:
+# Karma takes two samples (open and close, both at x = 0) and does not blur; Cycles' own way (cycles:motion_blur_karma off)
+# follows the stage's samples. y=2: velocities; y=0: accelerations, two samples (a straight segment x 0.5 .. 2.5); y=-2:
+# instance_samples 5; y=-4: angularVelocities 2160 deg/s about z (a quarter turn over the shutter, -45 .. 45 degrees).
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 200
+        float verticalAperture = 100
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Material "emit"
+    {
+        token outputs:surface.connect = </World/emit/s.outputs:surface>
+        def Shader "s"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0, 0, 0)
+            color3f inputs:emissiveColor = (1, 1, 1)
+            float inputs:specular = 0
+            token outputs:surface
+        }
+    }
+    def Material "emitcd"
+    {
+        token outputs:surface.connect = </World/emitcd/s.outputs:surface>
+        def Shader "s"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0, 0, 0)
+            color3f inputs:emissiveColor.connect = </World/emitcd/cd.outputs:result>
+            float inputs:specular = 0
+            token outputs:surface
+        }
+        def Shader "cd"
+        {
+            uniform token info:id = "UsdPrimvarReader_float3"
+            string inputs:varname = "displayColor"
+            float3 outputs:result
+        }
+    }
+    def PointInstancer "stage_path"
+    {
+        rel prototypes = [</World/stage_path/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions.timeSamples = { 1: [(-4, 4, 0)], 2: [(4, 4, 0)], 3: [(-4, 4, 0)] }
+        def Mesh "proto" (prepend apiSchemas = ["MaterialBindingAPI"])
+        {
+            rel material:binding = </World/emit>
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            uniform token subdivisionScheme = "none"
+            point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        }
+    }
+    def PointInstancer "velocity"
+    {
+        rel prototypes = [</World/velocity/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions = [(0, 2, 0)]
+        int primvars:karma:object:instance_vblur = 1
+        vector3f[] velocities = [(96, 0, 0)]
+        def Mesh "proto" (prepend apiSchemas = ["MaterialBindingAPI"])
+        {
+            rel material:binding = </World/emit>
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            uniform token subdivisionScheme = "none"
+            point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        }
+    }
+    def PointInstancer "accel"
+    {
+        rel prototypes = [</World/accel/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions = [(0, 0, 0)]
+        int primvars:karma:object:instance_vblur = 2
+        vector3f[] velocities = [(48, 0, 0)]
+        vector3f[] accelerations = [(6912, 0, 0)]
+        def Mesh "proto" (prepend apiSchemas = ["MaterialBindingAPI"])
+        {
+            rel material:binding = </World/emit>
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            uniform token subdivisionScheme = "none"
+            point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        }
+    }
+    def PointInstancer "accel5"
+    {
+        rel prototypes = [</World/accel5/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions = [(0, -2, 0)]
+        int primvars:karma:object:instance_vblur = 2
+        int primvars:karma:object:instance_samples = 5
+        vector3f[] velocities = [(48, 0, 0)]
+        vector3f[] accelerations = [(6912, 0, 0)]
+        def Mesh "proto" (prepend apiSchemas = ["MaterialBindingAPI"])
+        {
+            rel material:binding = </World/emit>
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            uniform token subdivisionScheme = "none"
+            point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        }
+    }
+    def PointInstancer "spin"
+    {
+        rel prototypes = [</World/spin/proto>]
+        int[] protoIndices = [0]
+        point3f[] positions = [(0, -4, 0)]
+        int primvars:karma:object:instance_vblur = 1
+        vector3f[] angularVelocities = [(0, 0, 2160)]
+        def Mesh "proto" (prepend apiSchemas = ["MaterialBindingAPI"])
+        {
+            rel material:binding = </World/emit>
+            int[] faceVertexCounts = [4]
+            int[] faceVertexIndices = [0, 1, 2, 3]
+            uniform token subdivisionScheme = "none"
+            point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        }
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (400, 200)
+        int karma:global:samplesperpixel = 256
+        int karma:global:pathtracedsamples = 256
+        int cycles:samples = 256
+    }
+}

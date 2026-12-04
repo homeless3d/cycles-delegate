@@ -1,0 +1,163 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+# Nested point instancers: the outer one has two instances (x = -3 and 3) of a prototype that is an inner point instancer of three
+# instances (x = -1.5, 0, 1.5 inside). Row y = 2.5: `myval` 0.2 and 0.8 on the outer instancer only: the three inner instances of each
+# outer instance read its value. Row y = 0.5: `myval` on both, the inner values 0.4, 0.55, 0.7 win. Row y = -1.5: the outer
+# `myval` and the inner `displayColor`, both reach the instances (squares without a material show the colour; the material
+# is bound to all of them, so they show `myval`).
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 1
+    }
+    def Scope "Materials"
+    {
+        def Material "f"
+        {
+            token outputs:surface.connect = </World/Materials/f/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </World/Materials/f/read.outputs:result>
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+            def Shader "read"
+            {
+                uniform token info:id = "UsdPrimvarReader_float"
+                string inputs:varname = "myval"
+                float outputs:result
+            }
+        }
+    }
+    def PointInstancer "outer_only"
+    {
+        rel prototypes = [</World/outer_only/Protos/inner>]
+        int[] protoIndices = [0, 0]
+        point3f[] positions = [(-3, 2.5, 0), (3, 2.5, 0)]
+        float[] primvars:myval = [0.2, 0.8] (interpolation = "vertex")
+        def Scope "Protos"
+        {
+            def PointInstancer "inner"
+            {
+                rel prototypes = [</World/outer_only/Protos/inner/Protos/proto>]
+                int[] protoIndices = [0, 0, 0]
+                point3f[] positions = [(-1.5, 0, 0), (0, 0, 0), (1.5, 0, 0)]
+                def Scope "Protos"
+                {
+                            def Mesh "proto" (
+                                prepend apiSchemas = ["MaterialBindingAPI"]
+                            )
+                            {
+                                int[] faceVertexCounts = [4]
+                                int[] faceVertexIndices = [0, 1, 2, 3]
+                                point3f[] points = [(-0.45, -0.45, 0), (0.45, -0.45, 0), (0.45, 0.45, 0), (-0.45, 0.45, 0)]
+                                uniform token subdivisionScheme = "none"
+                                rel material:binding = </World/Materials/f>
+                            }
+                }
+            }
+        }
+    }
+    def PointInstancer "both"
+    {
+        rel prototypes = [</World/both/Protos/inner>]
+        int[] protoIndices = [0, 0]
+        point3f[] positions = [(-3, 0.5, 0), (3, 0.5, 0)]
+        float[] primvars:myval = [0.2, 0.8] (interpolation = "vertex")
+        def Scope "Protos"
+        {
+            def PointInstancer "inner"
+            {
+                rel prototypes = [</World/both/Protos/inner/Protos/proto>]
+                int[] protoIndices = [0, 0, 0]
+                point3f[] positions = [(-1.5, 0, 0), (0, 0, 0), (1.5, 0, 0)]
+                float[] primvars:myval = [0.4, 0.55, 0.7] (interpolation = "vertex")
+                def Scope "Protos"
+                {
+                            def Mesh "proto" (
+                                prepend apiSchemas = ["MaterialBindingAPI"]
+                            )
+                            {
+                                int[] faceVertexCounts = [4]
+                                int[] faceVertexIndices = [0, 1, 2, 3]
+                                point3f[] points = [(-0.45, -0.45, 0), (0.45, -0.45, 0), (0.45, 0.45, 0), (-0.45, 0.45, 0)]
+                                uniform token subdivisionScheme = "none"
+                                rel material:binding = </World/Materials/f>
+                            }
+                }
+            }
+        }
+    }
+    def PointInstancer "own_names"
+    {
+        rel prototypes = [</World/own_names/Protos/inner>]
+        int[] protoIndices = [0, 0]
+        point3f[] positions = [(-3, -1.5, 0), (3, -1.5, 0)]
+        float[] primvars:myval = [0.2, 0.8] (interpolation = "vertex")
+        def Scope "Protos"
+        {
+            def PointInstancer "inner"
+            {
+                rel prototypes = [</World/own_names/Protos/inner/Protos/proto>]
+                int[] protoIndices = [0, 0, 0]
+                point3f[] positions = [(-1.5, 0, 0), (0, 0, 0), (1.5, 0, 0)]
+                color3f[] primvars:displayColor = [(1, 0, 0), (0, 1, 0), (0, 0, 1)] (interpolation = "vertex")
+                def Scope "Protos"
+                {
+                            def Mesh "proto" (
+                                prepend apiSchemas = ["MaterialBindingAPI"]
+                            )
+                            {
+                                int[] faceVertexCounts = [4]
+                                int[] faceVertexIndices = [0, 1, 2, 3]
+                                point3f[] points = [(-0.45, -0.45, 0), (0.45, -0.45, 0), (0.45, 0.45, 0), (-0.45, 0.45, 0)]
+                                uniform token subdivisionScheme = "none"
+                                rel material:binding = </World/Materials/f>
+                            }
+                }
+            }
+        }
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+        int cycles:samples = 32
+        bool cycles:adaptive_sampling = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M09_nested_instance_primvars.exr"
+        rel orderedVars = [</Render/color>]
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

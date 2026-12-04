@@ -1,0 +1,407 @@
+Karma's physical lens (kma_physicallens, $HFS/houdini/vex/include/lens.h) in the camera kernel:
+- an orthographic fisheye (PANORAMA_FISHEYE_ORTHOGRAPHIC, r = lens * sin(theta)), Karma's polar_orthographic;
+- a turn of the aperture after the anamorphic squeeze (Camera::aperture_rotation), so a squeezed bokeh turns with bokeh_rot;
+- an aperture image (Camera::bokeh_map, bokeh_map_width x bokeh_map_height weights), sampled from a table of CDFs;
+- OpenCV's radial and tangential distortion of the point of the image a ray leaves from (Camera::lens_distortion: k1 to k6,
+  p1, p2), on every projection;
+- the lens curvature of a perspective camera (Camera::lens_curvature_type, lens_curvature): the image plane bends to
+  z = 1 - (2 r - 1) * curvature;
+- a tilted plane of focus (Camera::lens_tilt_x, lens_tilt_y): the focus distance scales by -n.z / dot(n, I) along the ray.
+The lens coordinates are Karma's: x and y in [-1, 1] over the frame (KernelCamera::lens_ndc).
+
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -703,6 +703,7 @@
+   PANORAMA_FISHEYE_LENS_POLYNOMIAL = 4,
+   PANORAMA_EQUIANGULAR_CUBEMAP_FACE = 5,
+   PANORAMA_CENTRAL_CYLINDRICAL = 6,
++  PANORAMA_FISHEYE_ORTHOGRAPHIC = 7,
+   PANORAMA_NUM_TYPES,
+ };
+ 
+@@ -1407,6 +1408,22 @@
+   float rolling_shutter_dir_x;
+   float rolling_shutter_dir_y;
+   int pad_rolling_shutter;
++
++  /* Karma's physical lens (kma_physicallens). The aperture sample is turned after the anamorphic
++   * squeeze; an aperture image is sampled from a table of CDFs. The lens coordinates are x and y
++   * in [-1, 1] over the frame: raster * lens_ndc.xy + lens_ndc.zw. */
++  float aperture_rotation_cos;
++  float aperture_rotation_sin;
++  int bokeh_map_offset;
++  int bokeh_map_width;
++  int bokeh_map_height;
++  int lens_curvature_type; /* 0 none, 1 quadratic, 2 cubic */
++  float lens_curvature;
++  int use_lens_distortion;
++  float4 lens_ndc;
++  float4 lens_distortion_k;  /* OpenCV k1 k2 k3 k4 */
++  float4 lens_distortion_kp; /* OpenCV k5 k6 p1 p2 */
++  float4 lens_tilt;          /* normal of the plane of focus (x, y, z), w = 1 when tilted */
+ };
+ static_assert_align(KernelCamera, 16);
+ 
+diff --git a/src/kernel/camera/projection.h b/src/kernel/camera/projection.h
+--- a/src/kernel/camera/projection.h
++++ b/src/kernel/camera/projection.h
+@@ -115,6 +115,32 @@
+   return make_float2(0.5f - uv.x / width, uv.y / height + 0.5f);
+ }
+ 
++/* Orthographic fisheye: r = lens * sin(theta), up to fov / 2 (at most 90 degrees). */
++ccl_device float2 direction_to_fisheye_orthographic(const float3 dir,
++                                                    const float lens,
++                                                    const float width,
++                                                    const float height)
++{
++  const float r = lens * len(make_float2(dir.y, dir.z));
++  const float2 uv = r * safe_normalize(make_float2(dir.y, dir.z));
++  return make_float2(0.5f - uv.x / width, uv.y / height + 0.5f);
++}
++
++ccl_device_inline float3 fisheye_orthographic_to_direction(
++    float u, float v, const float lens, const float fov, const float width, const float height)
++{
++  u = (u - 0.5f) * width;
++  v = (v - 0.5f) * height;
++
++  const float r = sqrtf(u * u + v * v);
++  const float rmax = lens * sinf(fminf(fov * 0.5f, M_PI_2_F));
++  if (r > rmax) {
++    return zero_float3();
++  }
++
++  return fisheye_to_direction(safe_asinf(r / lens), u, v, r);
++}
++
+ ccl_device_inline float3 fisheye_equisolid_to_direction(
+     float u, float v, float lens, const float fov, const float width, const float height)
+ {
+@@ -275,6 +301,9 @@
+                                                   cam->sensorheight);
+     case PANORAMA_CENTRAL_CYLINDRICAL:
+       return central_cylindrical_to_direction(u, v, cam->central_cylindrical_range);
++    case PANORAMA_FISHEYE_ORTHOGRAPHIC:
++      return fisheye_orthographic_to_direction(
++          u, v, cam->fisheye_lens, cam->fisheye_fov, cam->sensorwidth, cam->sensorheight);
+     case PANORAMA_FISHEYE_EQUISOLID:
+     default:
+       return fisheye_equisolid_to_direction(
+@@ -301,6 +330,9 @@
+                                                   cam->sensorheight);
+     case PANORAMA_CENTRAL_CYLINDRICAL:
+       return direction_to_central_cylindrical(dir, cam->central_cylindrical_range);
++    case PANORAMA_FISHEYE_ORTHOGRAPHIC:
++      return direction_to_fisheye_orthographic(
++          dir, cam->fisheye_lens, cam->sensorwidth, cam->sensorheight);
+     case PANORAMA_FISHEYE_EQUISOLID:
+     default:
+       return direction_to_fisheye_equisolid(
+diff --git a/src/kernel/camera/camera.h b/src/kernel/camera/camera.h
+--- a/src/kernel/camera/camera.h
++++ b/src/kernel/camera/camera.h
+@@ -15,6 +15,14 @@
+ 
+ /* Perspective Camera */
+ 
++/* The anamorphic squeeze of the aperture, then its turn (Karma's bokeh rotation) */
++ccl_device_inline float2 camera_aperture_distort(ccl_constant KernelCamera *cam, float2 bokeh)
++{
++  bokeh.x *= cam->inv_aperture_ratio;
++  return make_float2(bokeh.x * cam->aperture_rotation_cos - bokeh.y * cam->aperture_rotation_sin,
++                     bokeh.x * cam->aperture_rotation_sin + bokeh.y * cam->aperture_rotation_cos);
++}
++
+ ccl_device float2 camera_sample_aperture(ccl_constant KernelCamera *cam, const float2 rand)
+ {
+   const float blades = cam->blades;
+@@ -30,10 +38,64 @@
+     bokeh = regular_polygon_sample(blades, rotation, rand);
+   }
+ 
+-  /* anamorphic lens bokeh */
+-  bokeh.x *= cam->inv_aperture_ratio;
++  return camera_aperture_distort(cam, bokeh);
++}
+ 
+-  return bokeh;
++/* One coordinate of an aperture image: inverts the CDF of `count` bins (count + 1 values at
++ * `offset`), giving a position in [0, 1] and the bin. */
++ccl_device float camera_bokeh_map_invert(
++    KernelGlobals kg, const int offset, const int count, const float u, ccl_private int *bin)
++{
++  int lo = 0;
++  int hi = count;
++  while (lo + 1 < hi) {
++    const int mid = (lo + hi) / 2;
++    if (kernel_data_fetch(lookup_table, offset + mid) <= u) {
++      lo = mid;
++    }
++    else {
++      hi = mid;
++    }
++  }
++  const float c0 = kernel_data_fetch(lookup_table, offset + lo);
++  const float c1 = kernel_data_fetch(lookup_table, offset + lo + 1);
++  *bin = lo;
++  return (float(lo) + (c1 > c0 ? (u - c0) / (c1 - c0) : 0.5f)) / float(count);
++}
++
++/* Karma's bokeh map: a point of the aperture's square [-1, 1]^2 drawn in proportion to the
++ * image (its first row at the top), then squeezed and turned as the other shapes. */
++ccl_device float2 camera_sample_bokeh_map(KernelGlobals kg, const float2 rand)
++{
++  const int offset = kernel_data.cam.bokeh_map_offset;
++  const int width = kernel_data.cam.bokeh_map_width;
++  const int height = kernel_data.cam.bokeh_map_height;
++  int row;
++  int col;
++  const float v = camera_bokeh_map_invert(kg, offset, height, rand.y, &row);
++  const float u = camera_bokeh_map_invert(
++      kg, offset + (height + 1) + row * (width + 1), width, rand.x, &col);
++  return camera_aperture_distort(&kernel_data.cam, make_float2(2.0f * u - 1.0f, 1.0f - 2.0f * v));
++}
++
++/* Karma's lens distortion (OpenCV's radial and tangential model) on the lens coordinates, x in
++ * [-1, 1] over the width and y in the same unit. */
++ccl_device float2 camera_lens_distort(ccl_constant KernelCamera *cam, const float2 raster)
++{
++  const float4 ndc = cam->lens_ndc;
++  const float aspect = fabsf(ndc.y / ndc.x);
++  const float x = raster.x * ndc.x + ndc.z;
++  const float y = (raster.y * ndc.y + ndc.w) / aspect;
++  const float r2 = x * x + y * y;
++  const float r4 = r2 * r2;
++  const float r6 = r4 * r2;
++  const float4 k = cam->lens_distortion_k;
++  const float4 kp = cam->lens_distortion_kp;
++  const float rc = (1.0f + k.x * r2 + k.y * r4 + k.z * r6) /
++                   (1.0f + k.w * r2 + kp.x * r4 + kp.y * r6);
++  const float dx = rc * x + 2.0f * kp.z * x * y + kp.w * (r2 + 2.0f * x * x);
++  const float dy = (rc * y + kp.z * (r2 + 2.0f * y * y) + 2.0f * kp.w * x * y) * aspect;
++  return make_float2((dx - ndc.z) / ndc.x, (dy - ndc.w) / ndc.y);
+ }
+ 
+ ccl_device void camera_sample_perspective(KernelGlobals kg,
+@@ -64,19 +126,45 @@
+     }
+   }
+ 
++  /* The direction through the image plane at z = 1, which Karma's lens curvature bends:
++   * z = 1 - offset, the offset growing from the centre (lens.h, karma_lens_quadraticdistort) */
++  float3 E = Pcamera / Pcamera.z;
++  if (kernel_data.cam.lens_curvature_type) {
++    const float4 ndc = kernel_data.cam.lens_ndc;
++    const float x = (raster.x * ndc.x + ndc.z) * fabsf(ndc.y / ndc.x);
++    const float y = raster.y * ndc.y + ndc.w;
++    const float r = (kernel_data.cam.lens_curvature_type == 1) ?
++                        x * x + y * y :
++                        fabsf(x * x * x) + fabsf(y * y * y);
++    E.z = 1.0f - (2.0f * r - 1.0f) * kernel_data.cam.lens_curvature;
++    if (E.z <= 0.0f) {
++      ray->tmax = 0.0f;
++      return;
++    }
++  }
++
+   float3 P = zero_float3();
+-  float3 D = Pcamera;
++  float3 D = E;
+ 
+   /* modify ray for depth of field */
+   const float aperturesize = kernel_data.cam.aperturesize;
+ 
+   if (aperturesize > 0.0f) {
+     /* sample point on aperture */
+-    const float2 lens_uv = camera_sample_aperture(&kernel_data.cam, rand_lens) * aperturesize;
+-
+-    /* compute point on plane of focus */
+-    const float ft = kernel_data.cam.focaldistance / D.z;
+-    const float3 Pfocus = D * ft;
++    const float2 lens_uv = (kernel_data.cam.bokeh_map_offset >= 0 ?
++                                camera_sample_bokeh_map(kg, rand_lens) :
++                                camera_sample_aperture(&kernel_data.cam, rand_lens)) *
++                           aperturesize;
++
++    /* compute point on plane of focus, which Karma's tilt turns (lens.h: the focus distance
++     * scales by -n.z / dot(n, I) along the ray, I looking down -z) */
++    float focus = kernel_data.cam.focaldistance;
++    const float4 tilt = kernel_data.cam.lens_tilt;
++    if (tilt.w != 0.0f) {
++      const float t = -tilt.z / (tilt.x * E.x + tilt.y * E.y - tilt.z * E.z);
++      focus = (t < 0.0f) ? 1e10f : focus * t;
++    }
++    const float3 Pfocus = E * focus;
+ 
+     /* update ray for effect of lens */
+     P = make_float3(lens_uv);
+@@ -158,7 +246,7 @@
+   }
+ 
+   /* clipping */
+-  const float z_inv = 1.0f / normalize(Pcamera).z;
++  const float z_inv = 1.0f / normalize(E).z;
+   const float nearclip = kernel_data.cam.nearclip * z_inv;
+   ray->P += nearclip * ray->D;
+   ray->dP += nearclip * ray->dD;
+@@ -412,16 +500,22 @@
+     }
+   }
+ 
++  /* Karma's lens distortion moves the point of the image a ray leaves from, whatever the
++   * projection (after the rolling shutter, which sees the undistorted point) */
++  const float2 lens_raster = kernel_data.cam.use_lens_distortion ?
++                                 camera_lens_distort(&kernel_data.cam, raster) :
++                                 raster;
++
+   /* sample */
+   if (kernel_data.cam.type == CAMERA_PERSPECTIVE) {
+-    camera_sample_perspective(kg, raster, lens_uv, ray);
++    camera_sample_perspective(kg, lens_raster, lens_uv, ray);
+   }
+   else if (kernel_data.cam.type == CAMERA_ORTHOGRAPHIC) {
+-    camera_sample_orthographic(kg, raster, lens_uv, ray);
++    camera_sample_orthographic(kg, lens_raster, lens_uv, ray);
+   }
+   else {
+     const ccl_global DecomposedTransform *cam_motion = kernel_data_array(camera_motion);
+-    camera_sample_panorama(&kernel_data.cam, cam_motion, raster, lens_uv, ray);
++    camera_sample_panorama(&kernel_data.cam, cam_motion, lens_raster, lens_uv, ray);
+   }
+ }
+ 
+diff --git a/src/scene/camera.h b/src/scene/camera.h
+--- a/src/scene/camera.h
++++ b/src/scene/camera.h
+@@ -112,6 +112,21 @@
+   /* anamorphic lens bokeh */
+   NODE_SOCKET_API(float, aperture_ratio)
+ 
++  /* Karma's physical lens: a turn of the aperture after the anamorphic squeeze (radians); an
++   * aperture image (bokeh_map_width x bokeh_map_height weights, first row at the top); the lens
++   * curvature (0 none, 1 quadratic, 2 cubic); OpenCV distortion (k1 to k6, p1, p2, or empty); the
++   * tilt of the plane of focus (radians about x and y). */
++  NODE_SOCKET_API(float, aperture_rotation)
++  NODE_SOCKET_API_ARRAY(array<float>, bokeh_map)
++  NODE_SOCKET_API(int, bokeh_map_width)
++  NODE_SOCKET_API(int, bokeh_map_height)
++  NODE_SOCKET_API(int, lens_curvature_type)
++  NODE_SOCKET_API(float, lens_curvature)
++  NODE_SOCKET_API_ARRAY(array<float>, lens_distortion)
++  NODE_SOCKET_API(float, lens_tilt_x)
++  NODE_SOCKET_API(float, lens_tilt_y)
++  size_t bokeh_map_offset;
++
+   /* sensor */
+   NODE_SOCKET_API(float, sensorwidth)
+   NODE_SOCKET_API(float, sensorheight)
+diff --git a/src/scene/camera.cpp b/src/scene/camera.cpp
+--- a/src/scene/camera.cpp
++++ b/src/scene/camera.cpp
+@@ -74,6 +74,15 @@
+   SOCKET_TRANSFORM_ARRAY(motion, "Motion", array<Transform>());
+ 
+   SOCKET_FLOAT(aperture_ratio, "Aperture Ratio", 1.0f);
++  SOCKET_FLOAT(aperture_rotation, "Aperture Rotation", 0.0f);
++  SOCKET_FLOAT_ARRAY(bokeh_map, "Bokeh Map", array<float>());
++  SOCKET_INT(bokeh_map_width, "Bokeh Map Width", 0);
++  SOCKET_INT(bokeh_map_height, "Bokeh Map Height", 0);
++  SOCKET_INT(lens_curvature_type, "Lens Curvature Type", 0);
++  SOCKET_FLOAT(lens_curvature, "Lens Curvature", 0.0f);
++  SOCKET_FLOAT_ARRAY(lens_distortion, "Lens Distortion", array<float>());
++  SOCKET_FLOAT(lens_tilt_x, "Lens Tilt X", 0.0f);
++  SOCKET_FLOAT(lens_tilt_y, "Lens Tilt Y", 0.0f);
+ 
+   static NodeEnum type_enum;
+   type_enum.insert("perspective", CAMERA_PERSPECTIVE);
+@@ -89,6 +98,7 @@
+   panorama_type_enum.insert("fisheye_equisolid", PANORAMA_FISHEYE_EQUISOLID);
+   panorama_type_enum.insert("fisheye_lens_polynomial", PANORAMA_FISHEYE_LENS_POLYNOMIAL);
+   panorama_type_enum.insert("panorama_central_cylindrical", PANORAMA_CENTRAL_CYLINDRICAL);
++  panorama_type_enum.insert("fisheye_orthographic", PANORAMA_FISHEYE_ORTHOGRAPHIC);
+   SOCKET_ENUM(panorama_type, "Panorama Type", panorama_type_enum, PANORAMA_EQUIRECTANGULAR);
+ 
+   SOCKET_FLOAT(fisheye_fov, "Fisheye FOV", M_PI_F);
+@@ -162,6 +172,7 @@
+ {
+   shutter_table_offset = TABLE_OFFSET_INVALID;
+   rolling_shutter_ramp_offset = TABLE_OFFSET_INVALID;
++  bokeh_map_offset = TABLE_OFFSET_INVALID;
+ 
+   width = 1024;
+   height = 512;
+@@ -441,6 +452,25 @@
+   /* anamorphic lens bokeh */
+   kcam->inv_aperture_ratio = 1.0f / aperture_ratio;
+ 
++  /* Karma's physical lens */
++  kcam->aperture_rotation_cos = cosf(aperture_rotation);
++  kcam->aperture_rotation_sin = sinf(aperture_rotation);
++  kcam->lens_ndc = make_float4(
++      2.0f / max(full_width, 1), 2.0f / max(full_height, 1), -1.0f, -1.0f);
++  kcam->lens_curvature_type = lens_curvature_type;
++  kcam->lens_curvature = lens_curvature;
++  kcam->use_lens_distortion = lens_distortion.size() == 8;
++  if (kcam->use_lens_distortion) {
++    kcam->lens_distortion_k = make_float4(
++        lens_distortion[0], lens_distortion[1], lens_distortion[2], lens_distortion[3]);
++    kcam->lens_distortion_kp = make_float4(
++        lens_distortion[4], lens_distortion[5], lens_distortion[6], lens_distortion[7]);
++  }
++  kcam->lens_tilt = make_float4(sinf(lens_tilt_x) * cosf(lens_tilt_y),
++                                -sinf(lens_tilt_y),
++                                cosf(lens_tilt_x) * cosf(lens_tilt_y),
++                                (lens_tilt_x != 0.0f || lens_tilt_y != 0.0f) ? 1.0f : 0.0f);
++
+   /* panorama */
+   kcam->panorama_type = panorama_type;
+   kcam->fisheye_fov = fisheye_fov;
+@@ -548,6 +578,38 @@
+     kernel_camera.rolling_shutter_ramp_offset = (int)rolling_shutter_ramp_offset;
+   }
+ 
++  /* An aperture image: the CDF of its rows (height + 1 values), then the CDF of each row
++   * (width + 1 values). */
++  scene->lookup_tables->remove_table(&bokeh_map_offset);
++  kernel_camera.bokeh_map_offset = TABLE_OFFSET_INVALID;
++  const int map_width = bokeh_map_width;
++  const int map_height = bokeh_map_height;
++  if (map_width > 0 && map_height > 0 && bokeh_map.size() == size_t(map_width) * map_height) {
++    vector<float> table((map_height + 1) + map_height * (map_width + 1));
++    float total = 0.0f;
++    for (int y = 0; y < map_height; y++) {
++      float *row = &table[(map_height + 1) + y * (map_width + 1)];
++      row[0] = 0.0f;
++      for (int x = 0; x < map_width; x++) {
++        row[x + 1] = row[x] + max(bokeh_map[y * map_width + x], 0.0f);
++      }
++      table[y + 1] = table[y] + row[map_width];
++      for (int x = 1; x <= map_width; x++) {
++        row[x] = row[map_width] > 0.0f ? row[x] / row[map_width] : float(x) / map_width;
++      }
++      total = table[y + 1];
++    }
++    if (total > 0.0f) {
++      for (int y = 1; y <= map_height; y++) {
++        table[y] /= total;
++      }
++      bokeh_map_offset = scene->lookup_tables->add_table(dscene, table);
++      kernel_camera.bokeh_map_offset = (int)bokeh_map_offset;
++      kernel_camera.bokeh_map_width = map_width;
++      kernel_camera.bokeh_map_height = map_height;
++    }
++  }
++
+   dscene->data.cam = kernel_camera;
+ 
+   const size_t num_motion_steps = kernel_camera_motion.size();
+@@ -603,6 +665,7 @@
+ {
+   scene->lookup_tables->remove_table(&shutter_table_offset);
+   scene->lookup_tables->remove_table(&rolling_shutter_ramp_offset);
++  scene->lookup_tables->remove_table(&bokeh_map_offset);
+   dscene->camera_motion.free();
+ }
+ 

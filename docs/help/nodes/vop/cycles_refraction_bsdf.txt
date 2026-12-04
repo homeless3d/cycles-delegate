@@ -1,0 +1,64 @@
+#type: node
+#context: vop
+#internal: cycles_refraction_bsdf
+
+= Cycles Refraction BSDF =
+
+"""Refraction only, without the reflection that glass has."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:refraction_bsdf`.
+
+:fig: [Image:/images/cycles/refraction_bsdf.jpg]
+    """Refraction BSDF. Parameters: `color` (0.8, 1, 0.9), `roughness` 0.1, `IOR` 1.33, `distribution` "ggx"."""
+
+Bends the light that passes through, with no reflection. Combine it with a [Glossy BSDF|Node:vop/cycles_glossy_bsdf] weighted by a [Fresnel|Node:vop/cycles_fresnel] to build glass by hand; the [Glass BSDF|Node:vop/cycles_glass_bsdf] does that in one node.
+
+@parameters
+
+Color:
+    #id: color
+
+    Tint of the transmitted light.
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Distribution:
+    #id: distribution
+
+    Microfacet distribution.
+
+    Type: menu. Default: `ggx`. Values: `beckmann`, `ggx`.
+
+Roughness:
+    #id: roughness
+
+    Roughness: 0 is clear.
+
+    Type: float. Default: `0`. Can be wired.
+
+IOR:
+    #id: IOR
+
+    Index of refraction.
+
+    Type: float. Default: `0.3`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Glass BSDF|Node:vop/cycles_glass_bsdf]
+* [Cycles Translucent BSDF|Node:vop/cycles_translucent_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

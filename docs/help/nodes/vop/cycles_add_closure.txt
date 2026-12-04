@@ -1,0 +1,47 @@
+#type: node
+#context: vop
+#internal: cycles_add_closure
+
+= Cycles Add Shader =
+
+"""Adds two shaders: the light of both."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:add_closure`. The __Signature__ menu of the node chooses a surface or a volume closure.
+
+:fig: [Image:/images/cycles/add_closure.jpg]
+    """Add Shader: diffuse and emission. Nodes: Cycles Diffuse BSDF: `color` (0.1, 0.3, 0.8); Cycles Emission: `color` (1, 0.5, 0.1), `strength` 0.4; Cycles Add Shader: `closure1` from Cycles Diffuse BSDF `BSDF`, `closure2` from Cycles Emission `emission`."""
+
+Adds the result of the two shaders. Unlike the Mix Shader there is no weight, so the energy adds up: take care with two reflective shaders. Surface or volume, by the __Signature__ menu.
+
+@parameters
+
+Signature:
+    #id: signature
+
+    Surface or volume: picks the type of the closure and with it the terminal the node feeds (Surface or Volume output of the material).
+
+    Type: menu. Default: `default` (Surface). Values: `default` (Surface), `volume` (Volume).
+
+@inputs
+
+Closure1:
+    #id: closure1
+
+    First shader. A shader (closure).
+
+Closure2:
+    #id: closure2
+
+    Second shader. A shader (closure).
+
+@outputs
+
+Closure:
+    #id: closure
+
+    The summed shader. (closure)
+
+@related
+
+* [Cycles Mix Shader|Node:vop/cycles_mix_closure]
+* [Cycles native nodes|/cycles/native_nodes]

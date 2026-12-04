@@ -1,0 +1,95 @@
+#type: node
+#context: vop
+#internal: cycles_image_texture
+
+= Cycles Image Texture =
+
+"""Reads an image file."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:image_texture`.
+
+:fig: [Image:/images/cycles/image_texture.jpg]
+    """Image Texture through a UV Map node. Nodes: Cycles UV Map: `attribute` "st"; Cycles Image Texture: `filename` graphics.exr, `interpolation` "linear", `extension` "periodic", `vector` from Cycles UV Map `UV`; Cycles Principled BSDF: `base_color` from Cycles Image Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5. `graphics.exr` of the shaderball asset."""
+
+Looks up a file at a coordinate. UDIM tile patterns are found next to the file, like `UsdUVTexture` does. Not wired, the __Vector__ is the Generated coordinate: for a UV mapping wire a [UV Map|Node:vop/cycles_uvmap] node (`attribute` `st`) to __Vector__, as the picture does.
+
+== Differences from Karma ==
+
+Same file as `UsdUVTexture` / MaterialX `image`: UDIM through `<UDIM>`, `<UVTILE>` and `%(UDIM)d` patterns gives the same image in Karma; per-input OCIO color spaces other than auto, raw and sRGB are not passed.
+
+@parameters
+
+Filename:
+    #id: filename
+
+    Image file. UDIM patterns (`<UDIM>`) are found next to the file name.
+
+    Type: file.
+
+Colorspace:
+    #id: colorspace
+
+    Color space of the file: `auto` (the file's own), `raw` (no conversion), `sRGB`, or the name of an OCIO color space.
+
+    Type: menu. Default: `auto`. Values: `auto`, `raw`, `sRGB`.
+
+Alpha Type:
+    #id: alpha_type
+
+    How the alpha of the file is interpreted: `unassociated` (straight), `associated` (premultiplied), `channel_packed`, `ignore`, `auto`.
+
+    Type: menu. Default: `auto`. Values: `unassociated`, `associated`, `channel_packed`, `ignore`, `auto`.
+
+Interpolation:
+    #id: interpolation
+
+    `linear`, `closest`, `cubic` or `smart`.
+
+    Type: menu. Default: `linear`. Values: `linear`, `closest`, `cubic`, `smart`.
+
+Extension:
+    #id: extension
+
+    What is outside 0..1: `periodic` repeats, `clamp` extends the edge, `black` is empty, `mirror` mirrors.
+
+    Type: menu. Default: `periodic`. Values: `periodic`, `clamp`, `black`, `mirror`.
+
+Projection:
+    #id: projection
+
+    `flat` (use the coordinate as is), `box`, `sphere` or `tube` projections.
+
+    Type: menu. Default: `flat`. Values: `flat`, `box`, `sphere`, `tube`.
+
+Projection Blend:
+    #id: projection_blend
+
+    Blend between the sides of the `box` projection.
+
+    Type: float. Default: `0`.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color of the image. (color)
+
+Alpha:
+    #id: alpha
+
+    The alpha of the image. (float)
+
+@related
+
+* [Cycles UV Map|Node:vop/cycles_uvmap]
+* [Cycles Environment Texture|Node:vop/cycles_environment_texture]
+* [Cycles Hue/Saturation/Value|Node:vop/cycles_hsv]
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,27 @@
+# Scenes of the reduced run (tests/run_all.sh <HFS> --quick, used for pull requests): about one per area, 26 of the 271. One name per line.
+M00_loads
+M01_triangle
+M01_camera_persp
+M02_subdiv
+M02_instancer
+M02_points
+M02_curves
+M03_distant
+M03_dome_hdri
+M03_ies
+M04_mtlx_bsdf
+M04_native_shaders
+M04_osl_fallback
+M04_displacement
+M05_vdb_density
+M05_pyro
+M06_dof
+M06_motionblur_object
+M07_aov_basic
+M07_cryptomatte
+M07_denoise
+M08_pixel_filter
+M08_samples_noise
+M09_hair_shading
+M09_ray_visibility
+M09_shadow_catcher

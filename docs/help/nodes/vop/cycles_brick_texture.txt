@@ -1,0 +1,131 @@
+#type: node
+#context: vop
+#internal: cycles_brick_texture
+
+= Cycles Brick Texture =
+
+"""A brick wall pattern with mortar."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:brick_texture`.
+
+:fig: [Image:/images/cycles/brick_texture.jpg]
+    """Brick Texture. Nodes: Cycles Brick Texture: `scale` 6, `color1` (0.6, 0.2, 0.1), `color2` (0.4, 0.12, 0.06), `mortar` (0.7, 0.7, 0.65), `mortar_size` 0.02, `mortar_smooth` 0.1, `bias` 0, `brick_width` 0.5, `row_height` 0.25; Cycles Principled BSDF: `base_color` from Cycles Brick Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Bricks in rows, each tinted between __Color 1__ and __Color 2__ by a random value per brick, with mortar between. Every __Offset Frequency__-th row is shifted by __Offset__ x the brick width, and the bricks of every __Squash Frequency__-th row are __Squash__ times as wide. Not wired, the __Vector__ input is the mesh's __Generated__ coordinate (0 to 1 across the bounding box, plain and subdivided meshes).
+
+@parameters
+
+Offset:
+    #id: offset
+
+    How far the shifted rows move, as a fraction of the brick width.
+
+    Type: float. Default: `0.5`.
+
+Offset Frequency:
+    #id: offset_frequency
+
+    Every how many rows the shift is applied.
+
+    Type: integer. Default: `2`.
+
+Squash:
+    #id: squash
+
+    Factor the brick width of the squashed rows is multiplied by.
+
+    Type: float. Default: `1`.
+
+Squash Frequency:
+    #id: squash_frequency
+
+    Every how many rows the squash is applied.
+
+    Type: integer. Default: `2`.
+
+Color1:
+    #id: color1
+
+    First brick color.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+Color2:
+    #id: color2
+
+    Second brick color.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+Mortar:
+    #id: mortar
+
+    Color of the mortar.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+Scale:
+    #id: scale
+
+    Size of the pattern.
+
+    Type: float. Default: `5`. Can be wired.
+
+Mortar Size:
+    #id: mortar_size
+
+    Thickness of the mortar.
+
+    Type: float. Default: `0.02`. Can be wired.
+
+Mortar Smooth:
+    #id: mortar_smooth
+
+    Softens the edge between mortar and brick.
+
+    Type: float. Default: `0`. Can be wired.
+
+Bias:
+    #id: bias
+
+    Shifts the random tint of the bricks: positive values favour __Color 2__, negative __Color 1__.
+
+    Type: float. Default: `0`. Can be wired.
+
+Brick Width:
+    #id: brick_width
+
+    Width of a brick.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Row Height:
+    #id: row_height
+
+    Height of a row.
+
+    Type: float. Default: `0.25`. Can be wired.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color of the brick or the mortar. (color)
+
+Fac:
+    #id: fac
+
+    The mortar mask: 1 in the mortar, 0 on the bricks. (float)
+
+@related
+
+* [Cycles Checker Texture|Node:vop/cycles_checker_texture]
+* [Cycles native nodes|/cycles/native_nodes]

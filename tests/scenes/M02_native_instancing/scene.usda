@@ -1,0 +1,145 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# USD native instancing: instanceable prims that reference prototypes. Top row: three instances of a
+# red unit cube prototype with different transforms (translate, uniform scale, rotation of 45 degrees
+# about Z). Bottom row: two instances of a green sphere (radius 0.5) prototype, and an instance of a
+# prototype that itself contains an instance of the cube (nested). 16 px/unit, 192x128.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 0.5
+    }
+
+    def "cubeA" (
+        instanceable = true
+        references = </Prototypes/cube>
+    )
+    {
+        double3 xformOp:translate = (-4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def "cubeB" (
+        instanceable = true
+        references = </Prototypes/cube>
+    )
+    {
+        double3 xformOp:translate = (0, 2, 0)
+        double3 xformOp:scale = (2, 2, 2)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def "cubeC" (
+        instanceable = true
+        references = </Prototypes/cube>
+    )
+    {
+        double3 xformOp:translate = (4, 2, 0)
+        float3 xformOp:rotateXYZ = (0, 0, 45)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+    def "ballA" (
+        instanceable = true
+        references = </Prototypes/ball>
+    )
+    {
+        double3 xformOp:translate = (-4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def "ballB" (
+        instanceable = true
+        references = </Prototypes/ball>
+    )
+    {
+        double3 xformOp:translate = (0, -2, 0)
+        double3 xformOp:scale = (1.5, 1.5, 1.5)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def "nested" (
+        instanceable = true
+        references = </Prototypes/pair>
+    )
+    {
+        double3 xformOp:translate = (4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+class Xform "Prototypes"
+{
+    def Xform "cube"
+    {
+        def Cube "geom"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.8, 0.1, 0.1)]
+        }
+    }
+    def Xform "ball"
+    {
+        def Sphere "geom"
+        {
+            double radius = 0.5
+            color3f[] primvars:displayColor = [(0.1, 0.8, 0.1)]
+        }
+    }
+    def Xform "pair"
+    {
+        def "small" (
+            instanceable = true
+            references = </Prototypes/cube>
+        )
+        {
+            double3 xformOp:translate = (-0.75, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+        def "big" (
+            instanceable = true
+            references = </Prototypes/cube>
+        )
+        {
+            double3 xformOp:translate = (0.5, 0, 0)
+            double3 xformOp:scale = (1.5, 1.5, 1.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M02_native_instancing.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

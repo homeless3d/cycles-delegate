@@ -1,0 +1,90 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# A vertex primvar of a Catmull-Clark surface is refined as the points are (OpenSubdiv's vertex interpolation), as Karma does:
+# a cube whose eight corners carry eight colours renders as a sphere of blended colours. The delegate used to hand it to Cycles
+# per face corner, which interpolates linearly across each face of the cage (the colours of the corners stay vivid). Karma 22
+# values in check.py; the colour is the emission of a black surface under a dome.
+def Xform "World"
+{
+    def DomeLight "fill"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 40
+        float verticalAperture = 40
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Material "flat"
+    {
+        token outputs:surface.connect = </World/flat/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:emissiveColor.connect = </World/flat/reader.outputs:result>
+            color3f inputs:diffuseColor = (0, 0, 0)
+            float inputs:specular = 0
+            token outputs:surface
+        }
+        def Shader "reader"
+        {
+            uniform token info:id = "UsdPrimvarReader_float3"
+            string inputs:varname = "tint"
+            float3 outputs:result
+        }
+    }
+
+    def Mesh "cube" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/flat>
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 3, 2, 2, 3, 5, 4, 4, 5, 7, 6, 6, 7, 1, 0, 1, 7, 5, 3, 6, 0, 2, 4]
+        point3f[] points = [(-1, -1, 1), (1, -1, 1), (-1, 1, 1), (1, 1, 1), (-1, 1, -1), (1, 1, -1), (-1, -1, -1), (1, -1, -1)]
+        color3f[] primvars:tint = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 1, 0), (0, 0, 1), (0, 1, 1), (1, 0, 1)] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "catmullClark"
+        double3 xformOp:rotateXYZ = (30, 40, 0)
+        double3 xformOp:scale = (1.4, 1.4, 1.4)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:scale"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (256, 256)
+        int cycles:samples = 16
+        int karma:global:pathtracedsamples = 16
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

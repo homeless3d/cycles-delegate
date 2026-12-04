@@ -1,0 +1,81 @@
+#type: node
+#context: vop
+#internal: cycles_vector_map_range
+
+= Cycles Vector Map Range =
+
+"""Remaps a vector from one range to another."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:vector_map_range`.
+
+As the Map Range, per component.
+
+@parameters
+
+Type:
+    #id: range_type
+
+    `linear`, `stepped`, `smoothstep` or `smootherstep`.
+
+    Type: menu. Default: `linear`. Values: `linear`, `stepped`, `smoothstep`, `smootherstep`.
+
+Vector:
+    #id: vector
+
+    Vector to remap.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+From_Min_FLOAT3:
+    #id: from_min
+
+    Lower end of the input range.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+From_Max_FLOAT3:
+    #id: from_max
+
+    Upper end of the input range.
+
+    Type: vector. Default: `(1, 1, 1)`. Can be wired.
+
+To_Min_FLOAT3:
+    #id: to_min
+
+    Lower end of the output range.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+To_Max_FLOAT3:
+    #id: to_max
+
+    Upper end of the output range.
+
+    Type: vector. Default: `(1, 1, 1)`. Can be wired.
+
+Steps_FLOAT3:
+    #id: steps
+
+    Number of steps (`stepped`).
+
+    Type: vector. Default: `(4, 4, 4)`. Can be wired.
+
+Use Clamp:
+    #id: use_clamp
+
+    Clamps the result.
+
+    Type: toggle. Default: off.
+
+@outputs
+
+Vector:
+    #id: vector
+
+    The remapped vector. (vector)
+
+@related
+
+* [Cycles Map Range|Node:vop/cycles_map_range]
+* [Cycles native nodes|/cycles/native_nodes]

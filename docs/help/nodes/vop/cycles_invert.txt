@@ -1,0 +1,38 @@
+#type: node
+#context: vop
+#internal: cycles_invert
+
+= Cycles Invert Color =
+
+"""Inverts a color: 1 minus the color."""
+
+Tab menu: __Cycles / Color__. USD shader id: `cycles:invert`.
+
+Blends between the color and its inverse by __Fac__.
+
+@parameters
+
+Fac:
+    #id: fac
+
+    Amount of the inversion.
+
+    Type: float. Default: `1`. Can be wired.
+
+Color:
+    #id: color
+
+    Color to invert.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+Color:
+    #id: color
+
+    The inverted color. (color)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

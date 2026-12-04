@@ -1,0 +1,279 @@
+= Cycles native nodes: textures, colors and converters =
+
+"""Procedural and image textures, and the nodes that turn their output into colors."""
+
+Every picture is the same scene: Houdini's shaderball with the material of the node on its shell. See [Cycles native nodes|/cycles/native_nodes#images] for the light and camera setup. The values under each picture are the parameters the picture was rendered with.
+
+== Cycles Blackbody == (blackbody)
+
+The color of a hot body of a temperature.
+
+Parameters and details: [page of the Cycles Blackbody node|Node:vop/cycles_blackbody].
+
+== Cycles Brick Texture == (brick_texture)
+
+A brick wall pattern with mortar.
+
+:fig: [Image:/images/cycles/brick_texture.jpg]
+    """Brick Texture. Nodes: Cycles Brick Texture: `scale` 6, `color1` (0.6, 0.2, 0.1), `color2` (0.4, 0.12, 0.06), `mortar` (0.7, 0.7, 0.65), `mortar_size` 0.02, `mortar_smooth` 0.1, `bias` 0, `brick_width` 0.5, `row_height` 0.25; Cycles Principled BSDF: `base_color` from Cycles Brick Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Brick Texture node|Node:vop/cycles_brick_texture].
+
+== Cycles Brightness/Contrast == (brightness_contrast)
+
+Brightness and contrast of a color.
+
+Parameters and details: [page of the Cycles Brightness/Contrast node|Node:vop/cycles_brightness_contrast].
+
+== Cycles Checker Texture == (checker_texture)
+
+A checkerboard of two colors.
+
+:fig: [Image:/images/cycles/checker_texture.jpg]
+    """Checker Texture. Nodes: Cycles Checker Texture: `scale` 8, `color1` (0.8, 0.8, 0.8), `color2` (0.1, 0.1, 0.1); Cycles Principled BSDF: `base_color` from Cycles Checker Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Checker Texture node|Node:vop/cycles_checker_texture].
+
+== Cycles Clamp == (clamp)
+
+Limits a value.
+
+Parameters and details: [page of the Cycles Clamp node|Node:vop/cycles_clamp].
+
+== Cycles Combine Color == (combine_color)
+
+Builds a color from three channels.
+
+Parameters and details: [page of the Cycles Combine Color node|Node:vop/cycles_combine_color].
+
+== Cycles Combine XYZ == (combine_xyz)
+
+Builds a vector from three floats.
+
+Parameters and details: [page of the Cycles Combine XYZ node|Node:vop/cycles_combine_xyz].
+
+== Cycles Environment Texture == (environment_texture)
+
+Reads an image as a spherical environment (HDRI), looked up by direction.
+
+Parameters and details: [page of the Cycles Environment Texture node|Node:vop/cycles_environment_texture].
+
+== Cycles Float Curve == (float_curve)
+
+Remaps a float through a curve.
+
+Parameters and details: [page of the Cycles Float Curve node|Node:vop/cycles_float_curve].
+
+== Cycles Gabor Texture == (gabor_texture)
+
+Gabor noise: stripes with a direction, like brushed or wood-grain structure.
+
+:fig: [Image:/images/cycles/gabor_texture.jpg]
+    """Gabor Texture: 3D. Nodes: Cycles Gabor Texture: `type` "3D", `scale` 8, `frequency` 2, `anisotropy` 1; Cycles Principled BSDF: `base_color` from Cycles Gabor Texture `value`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Gabor Texture node|Node:vop/cycles_gabor_texture].
+
+== Cycles Gamma == (gamma)
+
+Applies a gamma power to a color.
+
+Parameters and details: [page of the Cycles Gamma node|Node:vop/cycles_gamma].
+
+== Cycles Gradient Texture == (gradient_texture)
+
+Gradients: linear, radial, spherical and more.
+
+:fig: [Image:/images/cycles/gradient_texture.jpg]
+    """Gradient Texture: radial. Nodes: Cycles Gradient Texture: `gradient_type` "radial"; Cycles Principled BSDF: `base_color` from Cycles Gradient Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Gradient Texture node|Node:vop/cycles_gradient_texture].
+
+== Cycles Hue/Saturation/Value == (hsv)
+
+Shifts hue, saturation and value of a color.
+
+:fig: [Image:/images/cycles/hsv.jpg]
+    """Hue/Saturation/Value shifts the hue of a colored Noise. Nodes: Cycles Noise Texture: `dimensions` "3D", `scale` 4, `detail` 3, `roughness` 0.5; Cycles Color Ramp: `fac` from Cycles Noise Texture `fac`, `interpolate` on, `ramp` 0: (0.02, 0.05, 0.3), 0.5: (0.9, 0.3, 0.1), 1: (1, 0.9, 0.5); Cycles Hue/Saturation/Value: `hue` 0.8, `saturation` 1.2, `value` 1, `fac` 1, `color` from Cycles Color Ramp `color`; Cycles Principled BSDF: `base_color` from Cycles Hue/Saturation/Value `color`, `roughness` 0.4, `specular_ior_level` 0.5. The same Noise and Color Ramp as the Color Ramp picture, shifted by Hue 0.8."""
+
+Parameters and details: [page of the Cycles Hue/Saturation/Value node|Node:vop/cycles_hsv].
+
+== Cycles IES Texture == (ies_light)
+
+Looks up the intensity of an IES light profile by direction.
+
+Parameters and details: [page of the Cycles IES Texture node|Node:vop/cycles_ies_light].
+
+== Cycles Image Texture == (image_texture)
+
+Reads an image file.
+
+:fig: [Image:/images/cycles/image_texture.jpg]
+    """Image Texture through a UV Map node. Nodes: Cycles UV Map: `attribute` "st"; Cycles Image Texture: `filename` graphics.exr, `interpolation` "linear", `extension` "periodic", `vector` from Cycles UV Map `UV`; Cycles Principled BSDF: `base_color` from Cycles Image Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5. `graphics.exr` of the shaderball asset."""
+
+Parameters and details: [page of the Cycles Image Texture node|Node:vop/cycles_image_texture].
+
+== Cycles Invert Color == (invert)
+
+Inverts a color: 1 minus the color.
+
+Parameters and details: [page of the Cycles Invert Color node|Node:vop/cycles_invert].
+
+== Cycles Light Falloff == (light_falloff)
+
+Changes how the light of a light shader falls off with distance.
+
+Parameters and details: [page of the Cycles Light Falloff node|Node:vop/cycles_light_falloff].
+
+== Cycles Magic Texture == (magic_texture)
+
+A psychedelic pattern of sine waves.
+
+:fig: [Image:/images/cycles/magic_texture.jpg]
+    """Magic Texture. Nodes: Cycles Magic Texture: `depth` 3, `scale` 4, `distortion` 1.5; Cycles Principled BSDF: `base_color` from Cycles Magic Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Magic Texture node|Node:vop/cycles_magic_texture].
+
+== Cycles Map Range == (map_range)
+
+Remaps a float from one range to another.
+
+:fig: [Image:/images/cycles/map_range.jpg]
+    """Map Range turns a Noise into a mask. Nodes: Cycles Noise Texture: `dimensions` "3D", `scale` 5, `detail` 2, `roughness` 0.5; Cycles Map Range: `range_type` "smoothstep", `value` from Cycles Noise Texture `fac`, `from_min` 0.45, `from_max` 0.55, `to_min` 0, `to_max` 1; Cycles Principled BSDF: `base_color` from Cycles Map Range `result`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Map Range node|Node:vop/cycles_map_range].
+
+== Cycles Math == (math)
+
+Math on floats: arithmetic, trigonometry, rounding, comparisons.
+
+Parameters and details: [page of the Cycles Math node|Node:vop/cycles_math].
+
+== Cycles Mix Color == (mix_color)
+
+Blends two colors with a blend mode.
+
+:fig: [Image:/images/cycles/mix_color.jpg]
+    """Mix Color multiplies a Checker by a Gradient. Nodes: Cycles Checker Texture: `scale` 8, `color1` (1, 1, 1), `color2` (0.2, 0.2, 0.2); Cycles Color Ramp: `fac` from Cycles Checker Texture `fac`, `ramp` 0: (0.9, 0.1, 0.05), 1: (0.1, 0.3, 0.9); Cycles Mix Color: `blend_type` "multiply", `fac` 1, `a` from Cycles Checker Texture `color`, `b` from Cycles Color Ramp `color`; Cycles Principled BSDF: `base_color` from Cycles Mix Color `result`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Mix Color node|Node:vop/cycles_mix_color].
+
+== Cycles Mix Float == (mix_float)
+
+Blends two floats.
+
+Parameters and details: [page of the Cycles Mix Float node|Node:vop/cycles_mix_float].
+
+== Cycles Mix Vector == (mix_vector)
+
+Blends two vectors.
+
+Parameters and details: [page of the Cycles Mix Vector node|Node:vop/cycles_mix_vector].
+
+== Cycles Noise Texture == (noise_texture)
+
+Smooth fractal noise: clouds, marble, rock.
+
+:fig: [Image:/images/cycles/noise_texture.jpg]
+    """Noise Texture. Nodes: Cycles Noise Texture: `dimensions` "3D", `type` "fBM", `scale` 6, `detail` 4, `roughness` 0.5, `lacunarity` 2; Cycles Principled BSDF: `base_color` from Cycles Noise Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Noise Texture node|Node:vop/cycles_noise_texture].
+
+== Cycles Point Density == (point_density_texture)
+
+Density of a point cloud or voxel file at a position.
+
+Parameters and details: [page of the Cycles Point Density node|Node:vop/cycles_point_density_texture].
+
+== Cycles RGB Curves == (rgb_curves)
+
+Remaps a color through curves.
+
+Parameters and details: [page of the Cycles RGB Curves node|Node:vop/cycles_rgb_curves].
+
+== Cycles Color Ramp == (rgb_ramp)
+
+Turns a float into a color through a ramp.
+
+:fig: [Image:/images/cycles/rgb_ramp.jpg]
+    """Color Ramp on a Noise Texture. Nodes: Cycles Noise Texture: `dimensions` "3D", `scale` 4, `detail` 3, `roughness` 0.5; Cycles Color Ramp: `fac` from Cycles Noise Texture `fac`, `interpolate` on, `ramp` 0: (0.02, 0.05, 0.3), 0.5: (0.9, 0.3, 0.1), 1: (1, 0.9, 0.5); Cycles Principled BSDF: `base_color` from Cycles Color Ramp `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Color Ramp node|Node:vop/cycles_rgb_ramp].
+
+== Cycles RGB to BW == (rgb_to_bw)
+
+Converts a color to a gray value (luminance).
+
+Parameters and details: [page of the Cycles RGB to BW node|Node:vop/cycles_rgb_to_bw].
+
+== Cycles Separate Color == (separate_color)
+
+Splits a color into three channels.
+
+Parameters and details: [page of the Cycles Separate Color node|Node:vop/cycles_separate_color].
+
+== Cycles Separate XYZ == (separate_xyz)
+
+Splits a vector into three floats.
+
+Parameters and details: [page of the Cycles Separate XYZ node|Node:vop/cycles_separate_xyz].
+
+== Cycles Sky Texture == (sky_texture)
+
+Procedural sky: Preetham, Hosek-Wilkie or the Nishita atmosphere with a sun.
+
+Parameters and details: [page of the Cycles Sky Texture node|Node:vop/cycles_sky_texture].
+
+== Cycles Vector Map Range == (vector_map_range)
+
+Remaps a vector from one range to another.
+
+Parameters and details: [page of the Cycles Vector Map Range node|Node:vop/cycles_vector_map_range].
+
+== Cycles Vector Math == (vector_math)
+
+Math on vectors: dot, cross, normalize, reflect...
+
+Parameters and details: [page of the Cycles Vector Math node|Node:vop/cycles_vector_math].
+
+== Cycles Voronoi Texture == (voronoi_texture)
+
+Cellular noise: distance to random points, cell colors and positions.
+
+:fig: [Image:/images/cycles/voronoi_texture.jpg]
+    """Voronoi Texture. Nodes: Cycles Voronoi Texture: `dimensions` "3D", `feature` "f1", `metric` "euclidean", `scale` 8, `randomness` 1; Cycles Principled BSDF: `base_color` from Cycles Voronoi Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+:fig: [Image:/images/cycles/voronoi_edge.jpg]
+    """Voronoi Texture: Distance To Edge. Nodes: Cycles Voronoi Texture: `dimensions` "3D", `feature` "distance_to_edge", `scale` 8, `randomness` 1; Cycles Principled BSDF: `base_color` from Cycles Voronoi Texture `distance`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Voronoi Texture node|Node:vop/cycles_voronoi_texture].
+
+== Cycles Wave Texture == (wave_texture)
+
+Bands or rings, with noise distortion: wood grain, marble veins.
+
+:fig: [Image:/images/cycles/wave_texture.jpg]
+    """Wave Texture: bands. Nodes: Cycles Wave Texture: `wave_type` "bands", `bands_direction` "diagonal", `profile` "sine", `scale` 5, `distortion` 4, `detail` 2, `detail_scale` 1, `detail_roughness` 0.5, `phase` 0; Cycles Principled BSDF: `base_color` from Cycles Wave Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Parameters and details: [page of the Cycles Wave Texture node|Node:vop/cycles_wave_texture].
+
+== Cycles Wavelength == (wavelength)
+
+The color of a wavelength of light.
+
+Parameters and details: [page of the Cycles Wavelength node|Node:vop/cycles_wavelength].
+
+== Cycles White Noise Texture == (white_noise_texture)
+
+A random value per point: no coherence, no scale.
+
+:fig: [Image:/images/cycles/white_noise_texture.jpg]
+    """White Noise Texture: one random color per cell. Nodes: Cycles Texture Coordinate: ; Cycles Mapping: `mapping_type` "point", `vector` from Cycles Texture Coordinate `generated`, `scale` (24, 24, 24); Cycles Vector Math: `math_type` "floor", `vector1` from Cycles Mapping `vector`; Cycles White Noise Texture: `dimensions` "3D", `vector` from Cycles Vector Math `vector`; Cycles Principled BSDF: `base_color` from Cycles White Noise Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5. The white noise of a coordinate is different at every point, so the picture feeds it the coordinate rounded down to a cell: Mapping (scale 24), then Vector Math `floor`."""
+
+Parameters and details: [page of the Cycles White Noise Texture node|Node:vop/cycles_white_noise_texture].
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]
+* [Cycles native nodes: surface shaders|/cycles/native_shaders]
+* [Cycles native nodes: volumes|/cycles/native_volumes]
+* [Cycles native nodes: inputs and vectors|/cycles/native_inputs]

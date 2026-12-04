@@ -1,0 +1,43 @@
+#type: node
+#context: vop
+#internal: cycles_normal
+
+= Cycles Normal =
+
+"""A fixed direction and the dot product with a normal."""
+
+Tab menu: __Cycles / Vector__. USD shader id: `cycles:normal`.
+
+Outputs the unit vector of __Direction__ and its dot product with the input __Normal__.
+
+@parameters
+
+direction:
+    #id: direction
+
+    The fixed direction.
+
+    Type: vector. Default: `(0, 0, 0)`.
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+Normal:
+    #id: normal
+
+    The normalized direction. (normal)
+
+Dot:
+    #id: dot
+
+    Dot product of the normal and the direction. (float)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,29 @@
+#type: node
+#context: vop
+#internal: cycles_rgb_to_bw
+
+= Cycles RGB to BW =
+
+"""Converts a color to a gray value (luminance)."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:rgb_to_bw`.
+
+@parameters
+
+Color:
+    #id: color
+
+    Color to convert.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+Val:
+    #id: val
+
+    The luminance. (float)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

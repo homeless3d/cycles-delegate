@@ -1,0 +1,150 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Transmission of standard_surface (transmission 1, IOR 1.5, smooth) on two spheres in front of twelve red and green
+# stripes under a dome of 1: the sphere inverts and squeezes the stripes (left), and with transmission_color
+# (0.3, 0.9, 0.3) shows them tinted green (right). The check compares the red channel along the horizontal diameter
+# with Karma 22's render (15 % tolerance, floor 0.05), and asserts the inversion: the stripe seen through the middle
+# of the clear sphere is not the one behind it.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 40
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "clear"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/clear/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (1, 1, 1)
+                float inputs:transmission = 1
+                float inputs:specular_roughness = 0
+                float inputs:specular_IOR = 1.5
+                token outputs:out
+            }
+        }
+        def Material "tinted"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/tinted/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (1, 1, 1)
+                float inputs:transmission = 1
+                color3f inputs:transmission_color = (0.3, 0.9, 0.3)
+                float inputs:specular_roughness = 0
+                float inputs:specular_IOR = 1.5
+                token outputs:out
+            }
+        }
+        def Material "red"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/red/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.9, 0.1, 0.1)
+                float inputs:specular = 0
+                token outputs:out
+            }
+        }
+        def Material "green"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/green/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.1, 0.9, 0.1)
+                float inputs:specular = 0
+                token outputs:out
+            }
+        }
+    }
+
+    def Sphere "clear" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 1.4
+        rel material:binding = </World/Materials/clear>
+        double3 xformOp:translate = (-3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Sphere "tinted" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 1.4
+        rel material:binding = </World/Materials/tinted>
+        double3 xformOp:translate = (3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "stripes_red" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+        point3f[] points = [(-6, -3, -3), (-5, -3, -3), (-5, 3, -3), (-6, 3, -3), (-4, -3, -3), (-3, -3, -3), (-3, 3, -3), (-4, 3, -3), (-2, -3, -3), (-1, -3, -3), (-1, 3, -3), (-2, 3, -3), (0, -3, -3), (1, -3, -3), (1, 3, -3), (0, 3, -3), (2, -3, -3), (3, -3, -3), (3, 3, -3), (2, 3, -3), (4, -3, -3), (5, -3, -3), (5, 3, -3), (4, 3, -3)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/red>
+    }
+    def Mesh "stripes_green" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+        point3f[] points = [(-5, -3, -3), (-4, -3, -3), (-4, 3, -3), (-5, 3, -3), (-3, -3, -3), (-2, -3, -3), (-2, 3, -3), (-3, 3, -3), (-1, -3, -3), (0, -3, -3), (0, 3, -3), (-1, 3, -3), (1, -3, -3), (2, -3, -3), (2, 3, -3), (1, 3, -3), (3, -3, -3), (4, -3, -3), (4, 3, -3), (3, 3, -3), (5, -3, -3), (6, -3, -3), (6, 3, -3), (5, 3, -3)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/green>
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 64)
+        rel products = </Render/product>
+        int cycles:samples = 256
+        int karma:global:samplesperpixel = 256
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_transmission.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

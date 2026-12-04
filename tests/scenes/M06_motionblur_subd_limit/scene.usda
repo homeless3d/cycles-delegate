@@ -1,0 +1,124 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# A subdivision cube that moves, refined on the CPU at level 2 (above), against the still one diced by Cycles (below); on the right with every edge creased
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 400
+        float verticalAperture = 200
+        float focalLength = 50
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Material "grey"
+    {
+        token outputs:surface.connect = </World/grey/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.4
+    }
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 10000
+        float3 xformOp:rotateXYZ = (-35, 40, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def Mesh "moving" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "catmullClark"
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+        point3f[] points.timeSamples = { 1: [(-9.58, 2.5, -2.5), (-4.58, 2.5, -2.5), (-4.58, 7.5, -2.5), (-9.58, 7.5, -2.5), (-9.58, 2.5, 2.5), (-4.58, 2.5, 2.5), (-4.58, 7.5, 2.5), (-9.58, 7.5, 2.5)], 2: [(-9.5, 2.5, -2.5), (-4.5, 2.5, -2.5), (-4.5, 7.5, -2.5), (-9.5, 7.5, -2.5), (-9.5, 2.5, 2.5), (-4.5, 2.5, 2.5), (-4.5, 7.5, 2.5), (-9.5, 7.5, 2.5)], 3: [(-9.42, 2.5, -2.5), (-4.42, 2.5, -2.5), (-4.42, 7.5, -2.5), (-9.42, 7.5, -2.5), (-9.42, 2.5, 2.5), (-4.42, 2.5, 2.5), (-4.42, 7.5, 2.5), (-9.42, 7.5, 2.5)] }
+        int primvars:cycles:object:subd_motion_level = 2
+    }
+
+    def Mesh "still" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "catmullClark"
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+        point3f[] points = [(-9.5, -7.5, -2.5), (-4.5, -7.5, -2.5), (-4.5, -2.5, -2.5), (-9.5, -2.5, -2.5), (-9.5, -7.5, 2.5), (-4.5, -7.5, 2.5), (-4.5, -2.5, 2.5), (-9.5, -2.5, 2.5)]
+        int primvars:cycles:object:subd_motion_level = 2
+    }
+
+    def Mesh "moving_sharp" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "catmullClark"
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+        point3f[] points.timeSamples = { 1: [(4.42, 2.5, -2.5), (9.42, 2.5, -2.5), (9.42, 7.5, -2.5), (4.42, 7.5, -2.5), (4.42, 2.5, 2.5), (9.42, 2.5, 2.5), (9.42, 7.5, 2.5), (4.42, 7.5, 2.5)], 2: [(4.5, 2.5, -2.5), (9.5, 2.5, -2.5), (9.5, 7.5, -2.5), (4.5, 7.5, -2.5), (4.5, 2.5, 2.5), (9.5, 2.5, 2.5), (9.5, 7.5, 2.5), (4.5, 7.5, 2.5)], 3: [(4.58, 2.5, -2.5), (9.58, 2.5, -2.5), (9.58, 7.5, -2.5), (4.58, 7.5, -2.5), (4.58, 2.5, 2.5), (9.58, 2.5, 2.5), (9.58, 7.5, 2.5), (4.58, 7.5, 2.5)] }
+        int[] creaseLengths = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+        int[] creaseIndices = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7]
+        float[] creaseSharpnesses = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+        int primvars:cycles:object:subd_motion_level = 2
+    }
+
+    def Mesh "still_sharp" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "catmullClark"
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+        point3f[] points = [(4.5, -7.5, -2.5), (9.5, -7.5, -2.5), (9.5, -2.5, -2.5), (4.5, -2.5, -2.5), (4.5, -7.5, 2.5), (9.5, -7.5, 2.5), (9.5, -2.5, 2.5), (4.5, -2.5, 2.5)]
+        int[] creaseLengths = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+        int[] creaseIndices = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7]
+        float[] creaseSharpnesses = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+        int primvars:cycles:object:subd_motion_level = 2
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (400, 200)
+        int karma:global:samplesperpixel = 256
+        int karma:global:pathtracedsamples = 256
+        int cycles:samples = 256
+        bool cycles:adaptive_sampling = 0
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M06_motionblur_subd_limit.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

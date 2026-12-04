@@ -1,0 +1,59 @@
+#type: node
+#context: vop
+#internal: cycles_particle_info
+
+= Cycles Particle Info =
+
+"""Information about the particle (instance) being shaded."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:particle_info`.
+
+For point instancers: the instance's index, age, size and velocity.
+
+@parameters
+
+@outputs
+
+Index:
+    #id: index
+
+    Index. (float)
+
+Random:
+    #id: random
+
+    Random value per particle. (float)
+
+Age:
+    #id: age
+
+    Age in frames. (float)
+
+Lifetime:
+    #id: lifetime
+
+    Lifetime in frames. (float)
+
+Location:
+    #id: location
+
+    Position. (point)
+
+Size:
+    #id: size
+
+    Size. (float)
+
+Velocity:
+    #id: velocity
+
+    Velocity. (vector)
+
+Angular Velocity:
+    #id: angular_velocity
+
+    Angular velocity. (vector)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

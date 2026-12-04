@@ -1,0 +1,107 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+# Cryptomatte of instances: a point instancer and native instances. Karma 22 gives every instance of a prototype one name, the scene path of the prototype or of its first
+# native instance, never Hydra's internal paths.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 160
+        float verticalAperture = 160
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def PointInstancer "points"
+    {
+        rel prototypes = [</World/points/protos/ball>, </World/points/protos/box>]
+        int[] protoIndices = [0, 1, 0]
+        point3f[] positions = [(-5, 3, 0), (0, 3, 0), (5, 3, 0)]
+        def Scope "protos"
+        {
+            def Sphere "ball"
+            {
+                double radius = 1
+            }
+            def Cube "box"
+            {
+                double size = 2
+            }
+        }
+    }
+    def Xform "native_a" (
+        instanceable = true
+        references = </Protos/thing>
+    )
+    {
+        double3 xformOp:translate = (-3, -3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Xform "native_b" (
+        instanceable = true
+        references = </Protos/thing>
+    )
+    {
+        double3 xformOp:translate = (3, -3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 1
+    }
+}
+class "Protos"
+{
+    def Xform "thing"
+    {
+        def Sphere "s"
+        {
+            double radius = 1
+        }
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int karma:global:pathtracedsamples = 16
+        int karma:global:samplesperpixel = 16
+        int cycles:samples = 16
+        int2 resolution = (64, 64)
+        rel products = </Render/product>
+    }
+    def RenderProduct "product"
+    {
+        token productName = "M07_cryptomatte_instances.exr"
+        rel orderedVars = [</Render/C>, </Render/CryptoObject>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "CryptoObject" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float3"
+        custom token driver:parameters:aov:format = "float3"
+        custom string driver:parameters:aov:name = "CryptoObject"
+        uniform string sourceName = "__name"
+        uniform token sourceType = "primvar"
+        custom bool driver:parameters:aov:karma:cryptomatte = 1
+        custom int driver:parameters:aov:karma:cryptomatterank = 6
+    }
+}

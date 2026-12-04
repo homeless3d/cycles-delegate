@@ -1,0 +1,49 @@
+#type: node
+#context: vop
+#internal: cycles_separate_color
+
+= Cycles Separate Color =
+
+"""Splits a color into three channels."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:separate_color`.
+
+In RGB, HSV or HSL.
+
+@parameters
+
+Type:
+    #id: color_type
+
+    `rgb`, `hsv` or `hsl`.
+
+    Type: menu. Default: `rgb`. Values: `rgb`, `hsv`, `hsl`.
+
+Color:
+    #id: color
+
+    Color to split.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+Red:
+    #id: r
+
+    First channel: red, or hue. (float)
+
+Green:
+    #id: g
+
+    Second channel: green, or saturation. (float)
+
+Blue:
+    #id: b
+
+    Third channel: blue, or value (HSV) / lightness (HSL). (float)
+
+@related
+
+* [Cycles Combine Color|Node:vop/cycles_combine_color]
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,312 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    renderSettingsPrimPath = "/Render/settings"
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def "Materials"
+    {
+        def Material "blue"
+        {
+            token outputs:kma:surface.connect = </World/Materials/blue/std.outputs:out>
+            color3f outputs:probe.connect = </World/Materials/blue/aovval.outputs:out>
+
+            def Shader "std"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:aov:probe.connect = </World/Materials/blue/aovval.outputs:out>
+                color3f inputs:base_color = (0.5, 0.5, 0.5)
+                token outputs:out
+            }
+
+            def Shader "aovval"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0.2, 0.5, 0.8)
+                color3f outputs:out
+            }
+        }
+
+        def Material "green"
+        {
+            token outputs:kma:surface.connect = </World/Materials/green/std.outputs:out>
+            color3f outputs:probe.connect = </World/Materials/green/aovval.outputs:out>
+
+            def Shader "std"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:aov:probe.connect = </World/Materials/green/aovval.outputs:out>
+                color3f inputs:base_color = (0.5, 0.5, 0.5)
+                token outputs:out
+            }
+
+            def Shader "aovval"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (0, 1, 0)
+                color3f outputs:out
+            }
+        }
+
+        def Material "half"
+        {
+            token outputs:kma:surface.connect = </World/Materials/half/std.outputs:out>
+            color3f outputs:probe.connect = </World/Materials/half/aovval.outputs:out>
+
+            def Shader "std"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:aov:probe.connect = </World/Materials/half/aovval.outputs:out>
+                color3f inputs:base_color = (0.5, 0.5, 0.5)
+                color3f inputs:opacity = (0.5, 0.5, 0.5)
+                token outputs:out
+            }
+
+            def Shader "aovval"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (1, 0, 0)
+                color3f outputs:out
+            }
+        }
+
+        def Material "glass"
+        {
+            token outputs:kma:surface.connect = </World/Materials/glass/std.outputs:out>
+            color3f outputs:probe.connect = </World/Materials/glass/aovval.outputs:out>
+
+            def Shader "std"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:aov:probe.connect = </World/Materials/glass/aovval.outputs:out>
+                color3f inputs:base_color = (1, 1, 1)
+                float inputs:transmission = 1
+                token outputs:out
+            }
+
+            def Shader "aovval"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (1, 0, 0)
+                color3f outputs:out
+            }
+        }
+
+        def Material "vout"
+        {
+            token outputs:kma:volume.connect = </World/Materials/vout/vol.outputs:out>
+            color3f outputs:probe.connect = </World/Materials/vout/aovval.outputs:out>
+
+            def Shader "density"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+
+            def Shader "scaled"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (1, 1, 1)
+                float inputs:in2.connect = </World/Materials/vout/density.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                color3f inputs:absorption.connect = </World/Materials/vout/scaled.outputs:out>
+                token outputs:out
+            }
+
+            def Shader "aovval"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (1, 0, 0)
+                color3f outputs:out
+            }
+        }
+
+        def Material "vin"
+        {
+            token outputs:kma:volume.connect = </World/Materials/vin/vol.outputs:out>
+
+            def Shader "density"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+
+            def Shader "scaled"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (1, 1, 1)
+                float inputs:in2.connect = </World/Materials/vin/density.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                color3f inputs:absorption.connect = </World/Materials/vin/scaled.outputs:out>
+                color3f inputs:aov:probe.connect = </World/Materials/vin/aovval.outputs:out>
+                token outputs:out
+            }
+
+            def Shader "aovval"
+            {
+                uniform token info:id = "ND_constant_color3"
+                color3f inputs:value = (1, 0, 0)
+                color3f outputs:out
+            }
+        }
+    }
+
+    def Camera "cam"
+    {
+        float focalLength = 50
+        float horizontalAperture = 125
+        token projection = "orthographic"
+        float verticalAperture = 25
+        double3 xformOp:translate = (0, 0, 10)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "opaque" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        rel material:binding = </World/Materials/blue>
+        point3f[] points = [(-6, -1, 0), (-4, -1, 0), (-4, 1, 0), (-6, 1, 0)]
+        uniform token subdivisionScheme = "none"
+    }
+
+    def Mesh "half" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        rel material:binding = </World/Materials/half>
+        point3f[] points = [(-3.5, -1, 1), (-1.5, -1, 1), (-1.5, 1, 1), (-3.5, 1, 1)]
+        uniform token subdivisionScheme = "none"
+    }
+
+    def Mesh "half_back" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        rel material:binding = </World/Materials/green>
+        point3f[] points = [(-3.5, -1, 0), (-1.5, -1, 0), (-1.5, 1, 0), (-3.5, 1, 0)]
+        uniform token subdivisionScheme = "none"
+    }
+
+    def Mesh "glass" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        rel material:binding = </World/Materials/glass>
+        point3f[] points = [(-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)]
+        uniform token subdivisionScheme = "none"
+    }
+
+    def Mesh "glass_back" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        rel material:binding = </World/Materials/green>
+        point3f[] points = [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]
+        uniform token subdivisionScheme = "none"
+    }
+
+    def Volume "vout" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/vout/density>
+        rel material:binding = </World/Materials/vout>
+        double3 xformOp:translate = (2.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def Volume "vin" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/vin/density>
+        rel material:binding = </World/Materials/vin>
+        double3 xformOp:translate = (5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 1
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        custom string cycles:shading_system = "osl"
+        custom int karma:global:pathtracedsamples = 64
+        custom int karma:global:samplesperpixel = 64
+        rel products = </Render/product>
+        uniform int2 resolution = (200, 40)
+        custom int samples = 64
+    }
+
+    def RenderProduct "product"
+    {
+        rel orderedVars = [
+            </Render/color>,
+            </Render/probe>,
+        ]
+        token productName = "M07_karma_aov_surface_osl.exr"
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        custom string driver:parameters:aov:husk:name = "color"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+    }
+
+    def RenderVar "probe"
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3f"
+        custom string driver:parameters:aov:name = "probe"
+        uniform string sourceName = "probe"
+        uniform token sourceType = "raw"
+    }
+}
+

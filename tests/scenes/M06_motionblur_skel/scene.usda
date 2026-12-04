@@ -1,0 +1,121 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 2
+    framesPerSecond = 24
+    metersPerUnit = 1
+    renderSettingsPrimPath = "/Render/settings"
+    startTimeCode = 2
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+# A skinned bar (UsdSkel): the lower half is bound to the root joint, the upper half to a joint at y = 2 that turns 60 degrees a
+# frame about z (frames 1, 2, 3: +60, 0, -60). The shutter spans frames 1.5 to 2.5, so the upper half sweeps a fan of +-30
+# degrees about the joint. Hydra hands skinned points over as the output of an ext computation (the skinning), not as a primvar
+# with time samples: they were rendered at the frame alone, without deformation blur.
+def Xform "World"
+{
+    def SkelRoot "rig" (
+        prepend apiSchemas = ["SkelBindingAPI"]
+    )
+    {
+        def Skeleton "skel" (
+            prepend apiSchemas = ["SkelBindingAPI"]
+        )
+        {
+            uniform matrix4d[] bindTransforms = [( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) ), ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 2, 0, 1) )]
+            uniform token[] joints = ["base", "base/tip"]
+            uniform matrix4d[] restTransforms = [( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) ), ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 2, 0, 1) )]
+            rel skel:animationSource = </World/rig/skel/anim>
+
+            def SkelAnimation "anim"
+            {
+                uniform token[] joints = ["base", "base/tip"]
+                quatf[] rotations.timeSamples = {
+                    1: [(1, 0, 0, 0), (0.8660254, 0, 0, 0.5)],
+                    2: [(1, 0, 0, 0), (1, 0, 0, 0)],
+                    3: [(1, 0, 0, 0), (0.8660254, -0, -0, -0.5)],
+                }
+                half3[] scales = [(1, 1, 1), (1, 1, 1)]
+                float3[] translations = [(0, 0, 0), (0, 2, 0)]
+            }
+        }
+
+        def Mesh "bar" (
+            prepend apiSchemas = ["SkelBindingAPI", "MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 1, 3, 2, 2, 3, 5, 4, 4, 5, 7, 6, 6, 7, 9, 8, 8, 9, 11, 10, 10, 11, 13, 12, 12, 13, 15, 14, 14, 15, 17, 16, 16, 17, 19, 18, 18, 19, 21, 20, 20, 21, 23, 22, 22, 23, 25, 24, 24, 25, 27, 26, 26, 27, 29, 28, 28, 29, 31, 30, 30, 31, 33, 32]
+            rel material:binding = </World/grey>
+            point3f[] points = [(-0.25, 0, 0), (0.25, 0, 0), (-0.25, 0.25, 0), (0.25, 0.25, 0), (-0.25, 0.5, 0), (0.25, 0.5, 0), (-0.25, 0.75, 0), (0.25, 0.75, 0), (-0.25, 1, 0), (0.25, 1, 0), (-0.25, 1.25, 0), (0.25, 1.25, 0), (-0.25, 1.5, 0), (0.25, 1.5, 0), (-0.25, 1.75, 0), (0.25, 1.75, 0), (-0.25, 2, 0), (0.25, 2, 0), (-0.25, 2.25, 0), (0.25, 2.25, 0), (-0.25, 2.5, 0), (0.25, 2.5, 0), (-0.25, 2.75, 0), (0.25, 2.75, 0), (-0.25, 3, 0), (0.25, 3, 0), (-0.25, 3.25, 0), (0.25, 3.25, 0), (-0.25, 3.5, 0), (0.25, 3.5, 0), (-0.25, 3.75, 0), (0.25, 3.75, 0), (-0.25, 4, 0), (0.25, 4, 0)]
+            matrix4d primvars:skel:geomBindTransform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+            int[] primvars:skel:jointIndices = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] (
+                elementSize = 1
+                interpolation = "vertex"
+            )
+            float[] primvars:skel:jointWeights = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] (
+                elementSize = 1
+                interpolation = "vertex"
+            )
+            rel skel:skeleton = </World/rig/skel>
+            uniform token subdivisionScheme = "none"
+        }
+    }
+
+    def Material "grey"
+    {
+        token outputs:surface.connect = </World/grey/surf.outputs:surface>
+
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+            token outputs:surface
+        }
+    }
+
+    def Camera "cam"
+    {
+        float horizontalAperture = 120
+        token projection = "orthographic"
+        double shutter:close = 0.5
+        double shutter:open = -0.5
+        float verticalAperture = 60
+        double3 xformOp:translate = (0, 2, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int cycles:samples = 64
+        int karma:global:samplesperpixel = 256
+        int2 resolution = (192, 96)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M06_motionblur_skel.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}
+

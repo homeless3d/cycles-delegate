@@ -1,0 +1,45 @@
+#type: node
+#context: vop
+#internal: cycles_tangent
+
+= Cycles Tangent =
+
+"""A tangent direction."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:tangent`.
+
+Either radial around an axis or along a UV map.
+
+@parameters
+
+Direction Type:
+    #id: direction_type
+
+    `radial` or `uv_map`.
+
+    Type: menu. Default: `radial`. Values: `radial`, `uv_map`.
+
+Axis:
+    #id: axis
+
+    Axis of the `radial` direction.
+
+    Type: menu. Default: `x`. Values: `x`, `y`, `z`.
+
+Attribute:
+    #id: attribute
+
+    UV map for `uv_map`.
+
+    Type: string.
+
+@outputs
+
+Tangent:
+    #id: tangent
+
+    The tangent. (normal)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

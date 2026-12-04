@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<shelfDocument>
+  <!-- Cycles material builder: a MaterialX-style builder subnet whose Tab menu offers the Cycles shader nodes (render mask "cycles")
+       and writes outputs:cycles:surface / displacement / volume. Generated nodes: otls/HdHouCycles.hda. -->
+  <tool name="vop_cyclesbuilder" label="Cycles Material Builder" icon="MISC_cycles">
+    <toolMenuContext name="network">
+      <contextOpType>Vop/materialbuilder</contextOpType>
+    </toolMenuContext>
+    <toolSubmenu>Cycles</toolSubmenu>
+    <script scriptType="python"><![CDATA[
+import hou
+import voptoolutils
+mask = "cycles " + voptoolutils.UTILITY_NODES + " " + voptoolutils.SUBNET_NODES
+subnet = voptoolutils.createMaskedMtlXSubnet(kwargs, 'cyclesmaterial', mask, 'Cycles Material Builder', 'cycles')
+if subnet:
+    # the MaterialX builder comes with MaterialX nodes: replace them by a Principled BSDF and the three Cycles terminals
+    for child in subnet.children():
+        if child.name() != 'inputs':
+            child.destroy()
+    surface = subnet.createNode('cycles_principled_bsdf', 'principled_bsdf')
+    surface.setPosition(hou.Vector2((-0.29, 0.04)))
+    for i, (name, label, kind) in enumerate((('surface', 'Surface', 24), ('displacement', 'Displacement', 25), ('volume', 'Volume', 26))):
+        out = subnet.createNode('subnetconnector', name + '_output')
+        out.setParms({'parmname': name, 'parmlabel': label, 'parmtype': kind, 'connectorkind': 1, 'useasparmdefiner': 0})
+        out.setPosition(hou.Vector2((2.5, 0.04 - 2.4 * i)))
+        if i == 0:
+            out.setInput(0, surface, 0)
+]]></script>
+  </tool>
+</shelfDocument>

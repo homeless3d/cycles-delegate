@@ -1,0 +1,5 @@
+// A surface shader the usual way: it writes Ci and has no output.
+surface ci(color tint = color(1, 0, 1), float gain = 2.0)
+{
+    Ci = gain * tint * emission();
+}

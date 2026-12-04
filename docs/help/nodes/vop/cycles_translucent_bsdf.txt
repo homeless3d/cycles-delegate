@@ -1,0 +1,43 @@
+#type: node
+#context: vop
+#internal: cycles_translucent_bsdf
+
+= Cycles Translucent BSDF =
+
+"""Light that passes diffusely through a thin surface, like a leaf or a lampshade."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:translucent_bsdf`.
+
+:fig: [Image:/images/cycles/translucent_bsdf.jpg]
+    """Translucent BSDF. Parameters: `color` (0.8, 0.6, 0.2)."""
+
+Scatters the light that arrives from the back to the front diffusely. Unlike a refraction it does not bend the view of what is behind.
+
+@parameters
+
+Color:
+    #id: color
+
+    Color of the light passing through.
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Diffuse BSDF|Node:vop/cycles_diffuse_bsdf]
+* [Cycles Transparent BSDF|Node:vop/cycles_transparent_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

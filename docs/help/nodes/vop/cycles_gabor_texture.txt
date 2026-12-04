@@ -1,0 +1,87 @@
+#type: node
+#context: vop
+#internal: cycles_gabor_texture
+
+= Cycles Gabor Texture =
+
+"""Gabor noise: stripes with a direction, like brushed or wood-grain structure."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:gabor_texture`.
+
+:fig: [Image:/images/cycles/gabor_texture.jpg]
+    """Gabor Texture: 3D. Nodes: Cycles Gabor Texture: `type` "3D", `scale` 8, `frequency` 2, `anisotropy` 1; Cycles Principled BSDF: `base_color` from Cycles Gabor Texture `value`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Sparse convolution noise of oriented waves, new in Cycles 4.4. In `2D` the direction follows __Orientation__ (angle), in `3D` __Orientation__ is a vector. __Anisotropy__ controls how much the pattern follows the direction. Not wired, the __Vector__ input is the mesh's __Generated__ coordinate (0 to 1 across the bounding box, plain and subdivided meshes).
+
+@parameters
+
+Type:
+    #id: type
+
+    `2D` or `3D`.
+
+    Type: menu. Default: `2D`. Values: `2D`, `3D`.
+
+Scale:
+    #id: scale
+
+    Size of the pattern.
+
+    Type: float. Default: `5`. Can be wired.
+
+Frequency:
+    #id: frequency
+
+    Frequency of the waves.
+
+    Type: float. Default: `2`. Can be wired.
+
+Anisotropy:
+    #id: anisotropy
+
+    0 isotropic, 1 all waves along the orientation.
+
+    Type: float. Default: `1`. Can be wired.
+
+Orientation 2D:
+    #id: orientation_2d
+
+    Angle of the waves in radians (`2D`).
+
+    Type: float. Default: `0.785398`. Can be wired.
+
+Orientation 3D:
+    #id: orientation_3d
+
+    Direction of the waves (`3D`).
+
+    Type: vector. Default: `(1.41421, 1.41421, 0)`. Can be wired.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Value:
+    #id: value
+
+    The noise value. (float)
+
+Phase:
+    #id: phase
+
+    The phase of the waves. (float)
+
+Intensity:
+    #id: intensity
+
+    The intensity of the waves. (float)
+
+@related
+
+* [Cycles Noise Texture|Node:vop/cycles_noise_texture]
+* [Cycles native nodes|/cycles/native_nodes]

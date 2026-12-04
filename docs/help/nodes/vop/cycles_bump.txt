@@ -1,0 +1,92 @@
+#type: node
+#context: vop
+#internal: cycles_bump
+
+= Cycles Bump =
+
+"""Bump mapping: perturbs the normal from a height."""
+
+Tab menu: __Cycles / Vector__. USD shader id: `cycles:bump`.
+
+:fig: [Image:/images/cycles/bump.jpg]
+    """Bump from a Noise Texture. Nodes: Cycles Noise Texture: `dimensions` "3D", `scale` 30, `detail` 3, `roughness` 0.6; Cycles Bump: `height` from Cycles Noise Texture `fac`, `strength` 1, `distance` 0.01, `invert` off; Cycles Principled BSDF: `base_color` (0.6, 0.5, 0.4), `roughness` 0.35, `normal` from Cycles Bump `normal`, `specular_ior_level` 0.5."""
+
+Evaluates a height at the point and its neighbours to tilt the normal, without moving the surface. Wire a texture to __Height__ and the output to the __Normal__ of a shader.
+
+@parameters
+
+Invert:
+    #id: invert
+
+    Inverts the bump: low becomes high.
+
+    Type: toggle. Default: off.
+
+UseObjectSpace:
+    #id: use_object_space
+
+    Computes the bump in object space.
+
+    Type: toggle. Default: off.
+
+Height:
+    #id: height
+
+    Height at the point.
+
+    Type: float. Default: `1`. Can be wired.
+
+SampleCenter:
+    #id: sample_center
+
+    Internal: Cycles fills it in when it compiles the Bump. Leave unwired.
+
+    Type: float. Default: `0`. Can be wired.
+
+SampleX:
+    #id: sample_x
+
+    Internal, as __Sample Center__.
+
+    Type: float. Default: `0`. Can be wired.
+
+SampleY:
+    #id: sample_y
+
+    Internal, as __Sample Center__.
+
+    Type: float. Default: `0`. Can be wired.
+
+Strength:
+    #id: strength
+
+    How strongly the bump perturbs the normal: 0 none, 1 full.
+
+    Type: float. Default: `1`. Can be wired.
+
+Distance:
+    #id: distance
+
+    Distance the height maps to: the surface appears displaced by __Height__ x __Distance__ (scene units).
+
+    Type: float. Default: `0.1`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal to perturb. Not wired: the surface normal. Connector only: wire it to override the default.
+
+@outputs
+
+Normal:
+    #id: normal
+
+    The perturbed normal. (normal)
+
+@related
+
+* [Cycles Normal Map|Node:vop/cycles_normal_map]
+* [Cycles Displacement|Node:vop/cycles_displacement]
+* [Cycles native nodes|/cycles/native_nodes]

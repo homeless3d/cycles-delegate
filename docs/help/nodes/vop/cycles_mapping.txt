@@ -1,0 +1,64 @@
+#type: node
+#context: vop
+#internal: cycles_mapping
+
+= Cycles Mapping =
+
+"""Moves, rotates and scales coordinates."""
+
+Tab menu: __Cycles / Vector__. USD shader id: `cycles:mapping`.
+
+:fig: [Image:/images/cycles/mapping.jpg]
+    """Mapping rotates and scales the Checker's coordinates. Nodes: Cycles Texture Coordinate: ; Cycles Mapping: `mapping_type` "point", `vector` from Cycles Texture Coordinate `generated`, `location` (0, 0, 0), `rotation` (0, 0, 0.7854), `scale` (4, 4, 4); Cycles Checker Texture: `vector` from Cycles Mapping `vector`, `scale` 1, `color1` (0.8, 0.8, 0.8), `color2` (0.1, 0.1, 0.1); Cycles Principled BSDF: `base_color` from Cycles Checker Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Applies a transform to a vector: as a `point`, `texture`, `vector` or `normal`. Feed a coordinate through it before a texture to place the pattern. The delegate has no `tex_mapping` on texture nodes: this node replaces it.
+
+@parameters
+
+Type:
+    #id: mapping_type
+
+    `point` (location, rotation and scale apply), `texture` (the inverse transform, as a texture is placed), `vector` (no location) or `normal`.
+
+    Type: menu. Default: `point`. Values: `point`, `texture`, `vector`, `normal`.
+
+Vector:
+    #id: vector
+
+    Vector to transform.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+Location:
+    #id: location
+
+    Translation.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+Rotation:
+    #id: rotation
+
+    Euler rotation in radians.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+Scale:
+    #id: scale
+
+    Scale.
+
+    Type: vector. Default: `(1, 1, 1)`. Can be wired.
+
+@outputs
+
+Vector:
+    #id: vector
+
+    The transformed vector. (point)
+
+@related
+
+* [Cycles Texture Coordinate|Node:vop/cycles_texture_coordinate]
+* [Cycles Vector Rotate|Node:vop/cycles_vector_rotate]
+* [Cycles native nodes|/cycles/native_nodes]

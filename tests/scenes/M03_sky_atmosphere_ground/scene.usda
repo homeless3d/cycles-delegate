@@ -1,0 +1,128 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Karma Sky Atmosphere with its ground seen by the camera, lowered 1000 m (groundoffset), and an LPE tag.
+# Camera 100 m above sea level looking at the horizon; a grey floor and a grey wall facing (1, 0, 1).
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        float horizontalAperture = 36
+        float verticalAperture = 36
+        float focalLength = 18
+    }
+    def Scope "Materials"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/Materials/grey/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "floor" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-3, -1, -4), (-3, -1, -1.2), (3, -1, -1.2), (3, -1, -4)]
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided = 1
+        rel material:binding = </World/Materials/grey>
+    }
+    def Mesh "wall" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.42426, -0.35, -3.07574), (-0.575736, -0.35, -3.92426), (-0.575736, 0.85, -3.92426), (-1.42426, 0.85, -3.07574)]
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided = 1
+        rel material:binding = </World/Materials/grey>
+    }
+    def DistantLight "sun"
+    {
+        float inputs:angle = 0.51
+        float inputs:intensity = 1
+        bool inputs:normalize = 1
+        double xformOp:rotateX:altitude = -20
+        double xformOp:rotateY:azimuth = 90
+        uniform token[] xformOpOrder = ["xformOp:rotateY:azimuth", "xformOp:rotateX:altitude"]
+    }
+    def KarmaSkyAtmosphere "atmosphere"
+    {
+        bool primvars:enableatmosphere = 1 ( interpolation = "constant" )
+        color3f primvars:extraabsorpcoeff = (6.5e-7, 0.00000188, 8.6e-8) ( interpolation = "constant" )
+        float primvars:extraaltitude = 25000 ( interpolation = "constant" )
+        float primvars:extrawidth = 30000 ( interpolation = "constant" )
+        color3f primvars:groundalbedo = (0.2, 0.2, 0.2) ( interpolation = "constant" )
+        float primvars:groundoffset = 1000 ( interpolation = "constant" )
+        bool primvars:groundreceiveshadow = 0 ( interpolation = "constant" )
+        string primvars:groundvisibility = "*" ( interpolation = "constant" )
+        string primvars:karma:object:lpetag = "sky" ( interpolation = "constant" )
+        int primvars:karma:object:volumelimit = 1 ( interpolation = "constant" )
+        float2 primvars:lutdim = (256, 256) ( interpolation = "constant" )
+        color3f primvars:mieabsorpcoeff = (0.0000045, 0.0000045, 0.0000045) ( interpolation = "constant" )
+        float primvars:miedist = 1200 ( interpolation = "constant" )
+        float primvars:miephase = 0.8 ( interpolation = "constant" )
+        color3f primvars:miescattercoeff = (0.000004, 0.000004, 0.000004) ( interpolation = "constant" )
+        string primvars:ociofrom = "lin_rec709" ( interpolation = "constant" )
+        vector3f primvars:planetcenter = (0, -6371000, 0) ( interpolation = "constant" )
+        color3f primvars:rayleighcoeff = (0.000006, 0.000012, 0.000027) ( interpolation = "constant" )
+        float primvars:rayleighdist = 8000 ( interpolation = "constant" )
+        bool primvars:renderbackside = 0 ( interpolation = "constant" )
+        float primvars:sealevel = 6370900 ( interpolation = "constant" )
+        bool primvars:solidalphainipr = 1 ( interpolation = "constant" )
+        float primvars:stepsizemax = 2500 ( interpolation = "constant" )
+        float primvars:stepsizemin = 250 ( interpolation = "constant" )
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int karma:global:pathtracedsamples = 1024
+        int karma:global:samplesperpixel = 1024
+        token karma:global:pixeloracle = "uniform"
+        int samples = 128
+        int2 resolution = (64, 64)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M03_sky_atmosphere_ground.exr"
+        rel orderedVars = [</Render/color>, </Render/C_sky>]
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+
+    def RenderVar "C_sky"
+    {
+        uniform token dataType = "color3f"
+        uniform string sourceName = "C.*<L.'sky'>"
+        uniform token sourceType = "lpe"
+        string driver:parameters:aov:name = "C_sky"
+    }
+}

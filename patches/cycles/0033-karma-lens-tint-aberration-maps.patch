@@ -1,0 +1,661 @@
+The rest of Karma's physical lens (kma_physicallens, $HFS/houdini/vex/include/lens.h and the shader's VFL) in the camera kernel:
+- a weight per camera ray (Camera::lens_tint: lens_addtint * addtint * intensity * 2^exposure), which weights the light of the
+  path and not its alpha (IntegratorState path.lens_alpha_scale undoes it in the transparency of the background and holdouts);
+- vignetting (Camera::lens_vignetting): cos^4 of the angle the ray makes with the axis, its tangent scaled by vignetting;
+- chromatic aberration (Camera::lens_aberration, lens_aberration_ramp, lens_spectrum): each camera ray takes a wavelength sample
+  (PRNG_LENS_WAVELENGTH), is weighted by that wavelength's colour and refracts through the image plane (its curvature normal)
+  with the index 1 + aberration * ramp(sample), as VEX's refract() does, then reaches z = 1 again (perspective lenses);
+- lens maps (Camera::lens_maps, LensMapKind) read at the lens coordinates of each ray, bilinearly with a border outside the frame:
+  a tint, the focus distance, the aperture (from an f-stop map, also opening a camera without depth of field), the curvature
+  offset of the image plane, the anisotropy of the aperture, and the rolling shutter's offset scale and time scale;
+- a rolling shutter of the direction type with no direction: only the time scale (Karma's tscale without a rolling shutter).
+
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -292,6 +292,7 @@
+   /* Init bounce */
+   PRNG_FILTER = 0,
+   PRNG_LENS_TIME = 1,
++  PRNG_LENS_WAVELENGTH = 2,
+ 
+   /* Shade bounce */
+   PRNG_TERMINATE = 0,
+@@ -1321,6 +1322,19 @@
+ /* Camera::ROLLING_SHUTTER_DIRECTION, as the kernel sees it. */
+ #define ROLLING_SHUTTER_KERNEL_DIRECTION 2
+ 
++/* Karma's lens maps (kma_physicallens), values ready for the kernel */
++enum LensMapKind {
++  LENS_MAP_TINT = 0,        /* rgb weight */
++  LENS_MAP_FOCUS = 1,       /* focus distance */
++  LENS_MAP_APERTURE = 2,    /* aperture size (radius), 0 a pinhole */
++  LENS_MAP_CURVATURE = 3,   /* curvature offset of the image plane */
++  LENS_MAP_ANISOTROPY = 4,  /* anisotropy of the aperture */
++  LENS_MAP_TIME_OFFSET = 5, /* scale of the rolling shutter's offset */
++  LENS_MAP_TIME_SCALE = 6,  /* the rolling shutter's time scale */
++  LENS_MAP_PAD = 7,
++  LENS_MAP_NUM = 8,
++};
++
+ struct KernelCamera {
+   /* type */
+   int type;
+@@ -1430,6 +1444,18 @@
+   float4 lens_distortion_k;  /* OpenCV k1 k2 k3 k4 */
+   float4 lens_distortion_kp; /* OpenCV k5 k6 p1 p2 */
+   float4 lens_tilt;          /* normal of the plane of focus (x, y, z), w = 1 when tilted */
++
++  /* Karma's lens tint, chromatic aberration and lens maps. A camera ray's weight is lens_tint.xyz,
++   * times cos^4 of the angle vignetting (lens_tint.w) makes with the axis, times a colour of the
++   * spectrum when the lens has chromatic aberration: a wavelength per ray refracts it through the
++   * lens with an index of 1 + lens_aberration * ramp(wavelength). A lens map is a table of
++   * [width, height, channels, values from the top row], read at the lens coordinates. */
++  float4 lens_tint;
++  float lens_aberration;
++  int lens_spectrum_offset; /* rgb colours over 380 to 780 nm, lens_spectrum_size of them */
++  int lens_spectrum_size;
++  int lens_aberration_ramp_offset;
++  int lens_map_offset[LENS_MAP_NUM];
+ };
+ static_assert_align(KernelCamera, 16);
+ 
+diff --git a/src/kernel/camera/camera.h b/src/kernel/camera/camera.h
+--- a/src/kernel/camera/camera.h
++++ b/src/kernel/camera/camera.h
+@@ -15,15 +15,26 @@
+ 
+ /* Perspective Camera */
+ 
+-/* The anamorphic squeeze of the aperture, then its turn (Karma's bokeh rotation) */
+-ccl_device_inline float2 camera_aperture_distort(ccl_constant KernelCamera *cam, float2 bokeh)
++/* The anamorphic squeeze of the aperture, Karma's anisotropy of the ray (from a lens map: y is
++ * squeezed when it is positive, x when negative), then the turn (Karma's bokeh rotation) */
++ccl_device_inline float2 camera_aperture_distort(ccl_constant KernelCamera *cam,
++                                                 float2 bokeh,
++                                                 const float anisotropy = 0.0f)
+ {
+   bokeh.x *= cam->inv_aperture_ratio;
++  if (anisotropy < 0.0f) {
++    bokeh.x *= 1.0f + anisotropy;
++  }
++  else {
++    bokeh.y *= 1.0f - anisotropy;
++  }
+   return make_float2(bokeh.x * cam->aperture_rotation_cos - bokeh.y * cam->aperture_rotation_sin,
+                      bokeh.x * cam->aperture_rotation_sin + bokeh.y * cam->aperture_rotation_cos);
+ }
+ 
+-ccl_device float2 camera_sample_aperture(ccl_constant KernelCamera *cam, const float2 rand)
++ccl_device float2 camera_sample_aperture(ccl_constant KernelCamera *cam,
++                                        const float2 rand,
++                                        const float anisotropy = 0.0f)
+ {
+   const float blades = cam->blades;
+   float2 bokeh;
+@@ -38,7 +49,7 @@
+     bokeh = regular_polygon_sample(blades, rotation, rand);
+   }
+ 
+-  return camera_aperture_distort(cam, bokeh);
++  return camera_aperture_distort(cam, bokeh, anisotropy);
+ }
+ 
+ /* One coordinate of an aperture image: inverts the CDF of `count` bins (count + 1 values at
+@@ -65,7 +76,9 @@
+ 
+ /* Karma's bokeh map: a point of the aperture's square [-1, 1]^2 drawn in proportion to the
+  * image (its first row at the top), then squeezed and turned as the other shapes. */
+-ccl_device float2 camera_sample_bokeh_map(KernelGlobals kg, const float2 rand)
++ccl_device float2 camera_sample_bokeh_map(KernelGlobals kg,
++                                          const float2 rand,
++                                          const float anisotropy = 0.0f)
+ {
+   const int offset = kernel_data.cam.bokeh_map_offset;
+   const int width = kernel_data.cam.bokeh_map_width;
+@@ -75,7 +88,65 @@
+   const float v = camera_bokeh_map_invert(kg, offset, height, rand.y, &row);
+   const float u = camera_bokeh_map_invert(
+       kg, offset + (height + 1) + row * (width + 1), width, rand.x, &col);
+-  return camera_aperture_distort(&kernel_data.cam, make_float2(2.0f * u - 1.0f, 1.0f - 2.0f * v));
++  return camera_aperture_distort(
++      &kernel_data.cam, make_float2(2.0f * u - 1.0f, 1.0f - 2.0f * v), anisotropy);
++}
++
++/* Karma's lens maps (VEX colormap with "decal" wrapping): bilinear between texel centres, the
++ * border value outside the frame. uv is [0, 1] from the bottom left of the frame, the table holds
++ * width, height, channels, the border's channels, then the texels from the top row. */
++ccl_device float3 camera_lens_map(KernelGlobals kg, const int kind, const float2 uv)
++{
++  const int offset = kernel_data.cam.lens_map_offset[kind];
++  const int width = (int)kernel_data_fetch(lookup_table, offset);
++  const int height = (int)kernel_data_fetch(lookup_table, offset + 1);
++  const int channels = (int)kernel_data_fetch(lookup_table, offset + 2);
++  const int texels = offset + 3 + channels;
++  float v[3] = {0.0f, 0.0f, 0.0f};
++  if (uv.x < 0.0f || uv.x > 1.0f || uv.y < 0.0f || uv.y > 1.0f) {
++    for (int c = 0; c < channels; c++) {
++      v[c] = kernel_data_fetch(lookup_table, offset + 3 + c);
++    }
++  }
++  else {
++    const float x = clamp(uv.x * width - 0.5f, 0.0f, float(width - 1));
++    const float y = clamp((1.0f - uv.y) * height - 0.5f, 0.0f, float(height - 1));
++    const int x0 = (int)x;
++    const int y0 = (int)y;
++    const int x1 = min(x0 + 1, width - 1);
++    const int y1 = min(y0 + 1, height - 1);
++    const float fx = x - x0;
++    const float fy = y - y0;
++    for (int c = 0; c < channels; c++) {
++      const float v00 = kernel_data_fetch(lookup_table, texels + (y0 * width + x0) * channels + c);
++      const float v10 = kernel_data_fetch(lookup_table, texels + (y0 * width + x1) * channels + c);
++      const float v01 = kernel_data_fetch(lookup_table, texels + (y1 * width + x0) * channels + c);
++      const float v11 = kernel_data_fetch(lookup_table, texels + (y1 * width + x1) * channels + c);
++      v[c] = (v00 * (1.0f - fx) + v10 * fx) * (1.0f - fy) + (v01 * (1.0f - fx) + v11 * fx) * fy;
++    }
++  }
++  return (channels == 1) ? make_float3(v[0], v[0], v[0]) : make_float3(v[0], v[1], v[2]);
++}
++
++ccl_device_inline bool camera_has_lens_map(KernelGlobals kg, const int kind)
++{
++  return kernel_data.cam.lens_map_offset[kind] >= 0;
++}
++
++/* Refraction as VEX's refract(): the normal is normalized, and turned with the inverse index
++ * when it faces the same way as the ray. Zero on total internal reflection. */
++ccl_device float3 camera_lens_refract(const float3 I, const float3 normal, const float eta)
++{
++  float3 N = normalize(normal);
++  float e = eta;
++  float c = -dot(I, N);
++  if (c < 0.0f) {
++    N = -N;
++    e = 1.0f / eta;
++    c = -c;
++  }
++  const float k = 1.0f - e * e * (1.0f - c * c);
++  return (k < 0.0f) ? zero_float3() : e * I + (e * c - sqrtf(k)) * N;
+ }
+ 
+ /* Karma's lens distortion (OpenCV's radial and tangential model) on the lens coordinates, x in
+@@ -101,7 +172,10 @@
+ ccl_device void camera_sample_perspective(KernelGlobals kg,
+                                           const float2 raster_xy,
+                                           const float2 rand_lens,
+-                                          ccl_private Ray *ray)
++                                          ccl_private Ray *ray,
++                                          const float2 map_uv = zero_float2(),
++                                          const float eta = 1.0f,
++                                          ccl_private float3 *weight = nullptr)
+ {
+   /* create ray form raster position */
+   const ProjectionTransform rastertocamera = kernel_data.cam.rastertocamera;
+@@ -129,36 +203,66 @@
+   /* The direction through the image plane at z = 1, which Karma's lens curvature bends:
+    * z = 1 - offset, the offset growing from the centre (lens.h, karma_lens_quadraticdistort) */
+   float3 E = Pcamera / Pcamera.z;
+-  if (kernel_data.cam.lens_curvature_type) {
++  /* The normal of the curved image plane (Karma's curv_normal with z turned to Cycles' axis) */
++  float3 curvature_normal = make_float3(0.0f, 0.0f, 1.0f);
++  if (camera_has_lens_map(kg, LENS_MAP_CURVATURE)) {
++    E.z = 1.0f - camera_lens_map(kg, LENS_MAP_CURVATURE, map_uv).x;
++    if (E.z <= 0.0f) {
++      ray->tmax = 0.0f;
++      return;
++    }
++  }
++  else if (kernel_data.cam.lens_curvature_type) {
+     const float4 ndc = kernel_data.cam.lens_ndc;
+     const float x = (raster.x * ndc.x + ndc.z) * fabsf(ndc.y / ndc.x);
+     const float y = raster.y * ndc.y + ndc.w;
+-    const float r = (kernel_data.cam.lens_curvature_type == 1) ?
+-                        x * x + y * y :
+-                        fabsf(x * x * x) + fabsf(y * y * y);
++    const bool quadratic = kernel_data.cam.lens_curvature_type == 1;
++    const float r = quadratic ? x * x + y * y : fabsf(x * x * x) + fabsf(y * y * y);
+     E.z = 1.0f - (2.0f * r - 1.0f) * kernel_data.cam.lens_curvature;
+     if (E.z <= 0.0f) {
+       ray->tmax = 0.0f;
+       return;
+     }
++    const float c = fabsf(kernel_data.cam.lens_curvature);
++    curvature_normal = quadratic ? make_float3(4.0f * c * x, 4.0f * c * y, E.z) :
++                                   make_float3(6.0f * c * fabsf(x) * x, 6.0f * c * fabsf(y) * y, E.z);
++  }
++
++  /* Karma's chromatic aberration: the ray refracts through the curved image plane with the
++   * index of its wavelength, then reaches z = 1 again (lens.h, _perspective) */
++  if (eta != 1.0f) {
++    const float3 I = camera_lens_refract(normalize(E), curvature_normal, eta);
++    if (I.z <= 0.0f) {
++      ray->tmax = 0.0f;
++      return;
++    }
++    E = I / I.z;
+   }
+ 
+   float3 P = zero_float3();
+   float3 D = E;
+ 
+-  /* modify ray for depth of field */
+-  const float aperturesize = kernel_data.cam.aperturesize;
++  /* modify ray for depth of field; Karma's lens maps give the aperture (from an f-stop), the
++   * anisotropy and the focus distance of each ray */
++  const float aperturesize = camera_has_lens_map(kg, LENS_MAP_APERTURE) ?
++                                 camera_lens_map(kg, LENS_MAP_APERTURE, map_uv).x :
++                                 kernel_data.cam.aperturesize;
+ 
+   if (aperturesize > 0.0f) {
+     /* sample point on aperture */
++    const float anisotropy = camera_has_lens_map(kg, LENS_MAP_ANISOTROPY) ?
++                                 camera_lens_map(kg, LENS_MAP_ANISOTROPY, map_uv).x :
++                                 0.0f;
+     const float2 lens_uv = (kernel_data.cam.bokeh_map_offset >= 0 ?
+-                                camera_sample_bokeh_map(kg, rand_lens) :
+-                                camera_sample_aperture(&kernel_data.cam, rand_lens)) *
++                                camera_sample_bokeh_map(kg, rand_lens, anisotropy) :
++                                camera_sample_aperture(&kernel_data.cam, rand_lens, anisotropy)) *
+                            aperturesize;
+ 
+     /* compute point on plane of focus, which Karma's tilt turns (lens.h: the focus distance
+      * scales by -n.z / dot(n, I) along the ray, I looking down -z) */
+-    float focus = kernel_data.cam.focaldistance;
++    float focus = camera_has_lens_map(kg, LENS_MAP_FOCUS) ?
++                      max(camera_lens_map(kg, LENS_MAP_FOCUS, map_uv).x, 1e-5f) :
++                      kernel_data.cam.focaldistance;
+     const float4 tilt = kernel_data.cam.lens_tilt;
+     if (tilt.w != 0.0f) {
+       const float t = -tilt.z / (tilt.x * E.x + tilt.y * E.y - tilt.z * E.z);
+@@ -168,8 +272,16 @@
+ 
+     /* update ray for effect of lens */
+     P = make_float3(lens_uv);
+-    D = normalize(Pfocus - P);
++    D = Pfocus - P;
++  }
++
++  /* Karma's vignetting: cos^4 of the angle to the axis, which vignetting scales (lens.h) */
++  if (weight && kernel_data.cam.lens_tint.w > 0.0f) {
++    const float t = len(make_float2(D.x, D.y)) * kernel_data.cam.lens_tint.w / D.z;
++    const float cos2 = 1.0f / (1.0f + t * t);
++    *weight *= cos2 * cos2;
+   }
++  D = normalize(D);
+ 
+   /* transform ray from camera to world */
+   Transform cameratoworld = kernel_data.cam.cameratoworld;
+@@ -331,7 +443,8 @@
+                                               const ccl_global DecomposedTransform *cam_motion,
+                                               const float2 raster,
+                                               const float2 rand_lens,
+-                                              ccl_private Ray *ray)
++                                              ccl_private Ray *ray,
++                                              ccl_private float3 *weight = nullptr)
+ {
+   /* create ray form raster position */
+   float3 P = zero_float3();
+@@ -370,6 +483,16 @@
+     D = normalize(Pfocus - P);
+   }
+ 
++  /* Karma's vignetting on its polar lenses (lens.h): cos^4 of the angle the ray makes with the view axis, its tangent scaled by
++   * vignetting, as on a perspective lens; the view axis of a panorama is its local +x */
++  if (weight && cam->lens_tint.w > 0.0f) {
++    const float3 Dn = normalize(D);
++    const float c2 = Dn.x * Dn.x;
++    const float v2 = cam->lens_tint.w * cam->lens_tint.w;
++    const float cos2 = (c2 > 0.0f) ? c2 / (c2 + v2 * (1.0f - c2)) : 0.0f;
++    *weight *= cos2 * cos2;
++  }
++
+   /* transform ray from camera to world */
+   Transform cameratoworld = cam->cameratoworld;
+ 
+@@ -439,7 +562,9 @@
+                                      const float2 filter_uv,
+                                      const float time,
+                                      const float2 lens_uv,
+-                                     ccl_private Ray *ray)
++                                     ccl_private Ray *ray,
++                                     const float rand_wavelength = 0.5f,
++                                     ccl_private float3 *weight = nullptr)
+ {
+   /* pixel filter */
+   const int filter_table_offset = kernel_data.tables.filter_table_offset;
+@@ -447,6 +572,40 @@
+       x + lookup_table_read(kg, filter_uv.x, filter_table_offset, FILTER_TABLE_SIZE),
+       y + lookup_table_read(kg, filter_uv.y, filter_table_offset, FILTER_TABLE_SIZE));
+ 
++  /* Karma's lens maps are read at the undistorted point of the frame, [0, 1] from bottom left */
++  const float4 ndc = kernel_data.cam.lens_ndc;
++  const float2 map_uv = make_float2(0.5f * (raster.x * ndc.x + ndc.z) + 0.5f,
++                                    0.5f * (raster.y * ndc.y + ndc.w) + 0.5f);
++
++  /* Karma's lens tint (tint, intensity and exposure), its map, and a wavelength's colour with
++   * chromatic aberration (lens.h, karma_lens_chromaticaberration: the index of refraction grows
++   * with the ramp over the wavelength sample) */
++  float eta = 1.0f;
++  if (weight) {
++    *weight = make_float3(kernel_data.cam.lens_tint);
++    if (camera_has_lens_map(kg, LENS_MAP_TINT)) {
++      *weight *= camera_lens_map(kg, LENS_MAP_TINT, map_uv);
++    }
++    if (kernel_data.cam.lens_aberration > 0.0f) {
++      const int size = kernel_data.cam.lens_spectrum_size;
++      const float f = saturatef(rand_wavelength) * (size - 1);
++      const int i = min((int)f, size - 2);
++      const int offset = kernel_data.cam.lens_spectrum_offset + 3 * i;
++      const float3 c0 = make_float3(kernel_data_fetch(lookup_table, offset),
++                                    kernel_data_fetch(lookup_table, offset + 1),
++                                    kernel_data_fetch(lookup_table, offset + 2));
++      const float3 c1 = make_float3(kernel_data_fetch(lookup_table, offset + 3),
++                                    kernel_data_fetch(lookup_table, offset + 4),
++                                    kernel_data_fetch(lookup_table, offset + 5));
++      *weight *= interp(c0, c1, f - i);
++      eta = 1.0f + kernel_data.cam.lens_aberration *
++                       lookup_table_read(kg,
++                                         saturatef(rand_wavelength),
++                                         kernel_data.cam.lens_aberration_ramp_offset,
++                                         RAMP_TABLE_SIZE);
++    }
++  }
++
+   /* motion blur */
+   if (kernel_data.cam.shuttertime == -1.0f) {
+     ray->time = 0.5f;
+@@ -469,15 +628,26 @@
+        * open for a fixed fraction of the shutter. Times past the end of the shutter stay at it. */
+       const float dir_x = kernel_data.cam.rolling_shutter_dir_x;
+       const float dir_y = kernel_data.cam.rolling_shutter_dir_y;
+-      float offset = (dir_x * (raster.x / kernel_data.cam.width - 0.5f) +
+-                      dir_y * (raster.y / kernel_data.cam.height - 0.5f)) /
+-                         (fabsf(dir_x) + fabsf(dir_y)) +
+-                     0.5f;
+-      const int ramp_offset = kernel_data.cam.rolling_shutter_ramp_offset;
+-      if (ramp_offset >= 0) {
+-        offset = lookup_table_read(kg, saturatef(offset), ramp_offset, RAMP_TABLE_SIZE);
++      /* No direction: only Karma's time scale (lens.h: Time * tscale + toffset, toffset 0) */
++      float offset = 0.0f;
++      if (dir_x != 0.0f || dir_y != 0.0f) {
++        offset = (dir_x * (raster.x / kernel_data.cam.width - 0.5f) +
++                  dir_y * (raster.y / kernel_data.cam.height - 0.5f)) /
++                     (fabsf(dir_x) + fabsf(dir_y)) +
++                 0.5f;
++        const int ramp_offset = kernel_data.cam.rolling_shutter_ramp_offset;
++        if (ramp_offset >= 0) {
++          offset = lookup_table_read(kg, saturatef(offset), ramp_offset, RAMP_TABLE_SIZE);
++        }
++      }
++      /* Karma's maps: toffset_map scales the offset, tscale_map replaces the time scale */
++      if (camera_has_lens_map(kg, LENS_MAP_TIME_OFFSET)) {
++        offset *= camera_lens_map(kg, LENS_MAP_TIME_OFFSET, map_uv).x;
+       }
+-      ray->time = saturatef(ray->time * kernel_data.cam.rolling_shutter_duration + offset);
++      const float duration = camera_has_lens_map(kg, LENS_MAP_TIME_SCALE) ?
++                                 camera_lens_map(kg, LENS_MAP_TIME_SCALE, map_uv).x :
++                                 kernel_data.cam.rolling_shutter_duration;
++      ray->time = saturatef(ray->time * duration + offset);
+     }
+     else if (kernel_data.cam.rolling_shutter_type) {
+       /* Time corresponding to a fully rolling shutter only effect:
+@@ -508,14 +678,14 @@
+ 
+   /* sample */
+   if (kernel_data.cam.type == CAMERA_PERSPECTIVE) {
+-    camera_sample_perspective(kg, lens_raster, lens_uv, ray);
++    camera_sample_perspective(kg, lens_raster, lens_uv, ray, map_uv, eta, weight);
+   }
+   else if (kernel_data.cam.type == CAMERA_ORTHOGRAPHIC) {
+     camera_sample_orthographic(kg, lens_raster, lens_uv, ray);
+   }
+   else {
+     const ccl_global DecomposedTransform *cam_motion = kernel_data_array(camera_motion);
+-    camera_sample_panorama(&kernel_data.cam, cam_motion, lens_raster, lens_uv, ray);
++    camera_sample_panorama(&kernel_data.cam, cam_motion, lens_raster, lens_uv, ray, weight);
+   }
+ }
+ 
+diff --git a/src/kernel/integrator/init_from_camera.h b/src/kernel/integrator/init_from_camera.h
+--- a/src/kernel/integrator/init_from_camera.h
++++ b/src/kernel/integrator/init_from_camera.h
+@@ -21,7 +21,8 @@
+                                                const int x,
+                                                const int y,
+                                                const uint rng_pixel,
+-                                               ccl_private Ray *ray)
++                                               ccl_private Ray *ray,
++                                               ccl_private float3 *lens_weight)
+ {
+   /* Filter sampling. */
+   const float2 rand_filter = (sample == 0) ? make_float2(0.5f, 0.5f) :
+@@ -29,7 +30,8 @@
+ 
+   /* Motion blur (time) and depth of field (lens) sampling. (time, lens_x, lens_y) */
+   const float3 rand_time_lens = (kernel_data.cam.shuttertime != -1.0f ||
+-                                 kernel_data.cam.aperturesize > 0.0f) ?
++                                 kernel_data.cam.aperturesize > 0.0f ||
++                                 kernel_data.cam.lens_map_offset[LENS_MAP_APERTURE] >= 0) ?
+                                     path_rng_3D(kg, rng_pixel, sample, PRNG_LENS_TIME) :
+                                     zero_float3();
+ 
+@@ -44,8 +46,13 @@
+   const float rand_time = rand_time_lens.x;
+   const float2 rand_lens = make_float2(rand_time_lens.y, rand_time_lens.z);
+ 
++  /* Karma's chromatic aberration: a wavelength per camera ray */
++  const float rand_wavelength = (kernel_data.cam.lens_aberration > 0.0f) ?
++                                    path_rng_1D(kg, rng_pixel, sample, PRNG_LENS_WAVELENGTH) :
++                                    0.5f;
++
+   /* Generate camera ray. */
+-  camera_sample(kg, x, y, rand_filter, rand_time, rand_lens, ray);
++  camera_sample(kg, x, y, rand_filter, rand_time, rand_lens, ray, rand_wavelength, lens_weight);
+ }
+ 
+ /* Return false to indicate that this pixel is finished.
+@@ -80,10 +87,13 @@
+   /* Initialize random number seed for path. */
+   const uint rng_pixel = path_rng_pixel_init(kg, sample, x, y);
+ 
++  /* The weight of the camera ray (Karma's lens tint) */
++  float3 lens_weight = one_float3();
++
+   {
+     /* Generate camera ray. */
+     Ray ray;
+-    integrate_camera_sample(kg, sample, x, y, rng_pixel, &ray);
++    integrate_camera_sample(kg, sample, x, y, rng_pixel, &ray, &lens_weight);
+     if (ray.tmax == 0.0f) {
+       return true;
+     }
+@@ -95,6 +105,15 @@
+   /* Initialize path state for path integration. */
+   path_state_init_integrator(kg, state, sample, rng_pixel);
+ 
++  /* Karma's lens tint weights the light of the path, not its alpha */
++  if (!isequal(lens_weight, one_float3())) {
++    const float average_weight = average(lens_weight);
++    INTEGRATOR_STATE_WRITE(state, path, throughput) = rgb_to_spectrum(lens_weight);
++    INTEGRATOR_STATE_WRITE(state, path, lens_alpha_scale) = (average_weight > 0.0f) ?
++                                                                1.0f / average_weight :
++                                                                0.0f;
++  }
++
+   /* Continue with intersect_closest kernel, optionally initializing volume
+    * stack before that if the camera may be inside a volume. */
+   if (kernel_data.cam.is_inside_volume) {
+diff --git a/src/kernel/integrator/state_template.h b/src/kernel/integrator/state_template.h
+--- a/src/kernel/integrator/state_template.h
++++ b/src/kernel/integrator/state_template.h
+@@ -54,6 +54,8 @@
+ KERNEL_STRUCT_MEMBER(path, float, continuation_probability, KERNEL_FEATURE_PATH_TRACING)
+ /* Throughput. */
+ KERNEL_STRUCT_MEMBER(path, PackedSpectrum, throughput, KERNEL_FEATURE_PATH_TRACING)
++/* The inverse of the average weight of the camera ray, which alpha does not see. */
++KERNEL_STRUCT_MEMBER(path, float, lens_alpha_scale, KERNEL_FEATURE_PATH_TRACING)
+ /* Factor to multiple with throughput to get remove any guiding PDFS.
+  * Such throughput without guiding PDFS is used for Russian roulette termination. */
+ KERNEL_STRUCT_MEMBER(path, float, unguided_throughput, KERNEL_FEATURE_PATH_GUIDING)
+diff --git a/src/kernel/integrator/path_state.h b/src/kernel/integrator/path_state.h
+--- a/src/kernel/integrator/path_state.h
++++ b/src/kernel/integrator/path_state.h
+@@ -59,6 +59,7 @@
+   INTEGRATOR_STATE_WRITE(state, path, min_ray_pdf) = FLT_MAX;
+   INTEGRATOR_STATE_WRITE(state, path, continuation_probability) = 1.0f;
+   INTEGRATOR_STATE_WRITE(state, path, throughput) = one_spectrum();
++  INTEGRATOR_STATE_WRITE(state, path, lens_alpha_scale) = 1.0f;
+ 
+ #ifdef __PATH_GUIDING__
+   INTEGRATOR_STATE_WRITE(state, path, unguided_throughput) = 1.0f;
+diff --git a/src/kernel/integrator/shade_background.h b/src/kernel/integrator/shade_background.h
+--- a/src/kernel/integrator/shade_background.h
++++ b/src/kernel/integrator/shade_background.h
+@@ -72,7 +72,8 @@
+                                              (path_flag & PATH_RAY_TRANSPARENT_BACKGROUND);
+ 
+   if (is_transparent_background_ray) {
+-    transparent = average(INTEGRATOR_STATE(state, path, throughput));
++    transparent = average(INTEGRATOR_STATE(state, path, throughput)) *
++                  INTEGRATOR_STATE(state, path, lens_alpha_scale);
+ 
+ #ifdef __PASSES__
+     eval_background = (kernel_data.film.light_pass_flag & PASSMASK(BACKGROUND));
+diff --git a/src/kernel/integrator/shade_surface.h b/src/kernel/integrator/shade_surface.h
+--- a/src/kernel/integrator/shade_surface.h
++++ b/src/kernel/integrator/shade_surface.h
+@@ -114,7 +114,8 @@
+   {
+     const Spectrum holdout_weight = surface_shader_apply_holdout(kg, sd);
+     const Spectrum throughput = INTEGRATOR_STATE(state, path, throughput);
+-    const float transparent = average(holdout_weight * throughput);
++    const float transparent = average(holdout_weight * throughput) *
++                              INTEGRATOR_STATE(state, path, lens_alpha_scale);
+     film_write_holdout(kg, state, path_flag, transparent, render_buffer);
+     if (isequal(holdout_weight, one_spectrum())) {
+       /* Passes that want the light of this object: shade it as if it were not a holdout, with all
+diff --git a/src/scene/camera.h b/src/scene/camera.h
+--- a/src/scene/camera.h
++++ b/src/scene/camera.h
+@@ -127,6 +127,21 @@
+   NODE_SOCKET_API(float, lens_tilt_y)
+   size_t bokeh_map_offset;
+ 
++  /* Karma's lens tint (tint * intensity * 2^exposure) and vignetting; chromatic aberration (the
++   * index of refraction is 1 + lens_aberration * ramp over the wavelength sample, RAMP_TABLE_SIZE
++   * values, and a ray of each wavelength is weighted by lens_spectrum, rgb colours over 380 to
++   * 780 nm); lens maps, each [kind (LensMapKind), width, height, channels, the border's
++   * channels, the texels from the top row] one after the other. */
++  NODE_SOCKET_API(float3, lens_tint)
++  NODE_SOCKET_API(float, lens_vignetting)
++  NODE_SOCKET_API(float, lens_aberration)
++  NODE_SOCKET_API_ARRAY(array<float>, lens_aberration_ramp)
++  NODE_SOCKET_API_ARRAY(array<float>, lens_spectrum)
++  NODE_SOCKET_API_ARRAY(array<float>, lens_maps)
++  size_t lens_aberration_ramp_offset;
++  size_t lens_spectrum_offset;
++  size_t lens_map_offset[LENS_MAP_NUM];
++
+   /* sensor */
+   NODE_SOCKET_API(float, sensorwidth)
+   NODE_SOCKET_API(float, sensorheight)
+diff --git a/src/scene/camera.cpp b/src/scene/camera.cpp
+--- a/src/scene/camera.cpp
++++ b/src/scene/camera.cpp
+@@ -83,6 +83,12 @@
+   SOCKET_FLOAT_ARRAY(lens_distortion, "Lens Distortion", array<float>());
+   SOCKET_FLOAT(lens_tilt_x, "Lens Tilt X", 0.0f);
+   SOCKET_FLOAT(lens_tilt_y, "Lens Tilt Y", 0.0f);
++  SOCKET_COLOR(lens_tint, "Lens Tint", one_float3());
++  SOCKET_FLOAT(lens_vignetting, "Lens Vignetting", 0.0f);
++  SOCKET_FLOAT(lens_aberration, "Lens Aberration", 0.0f);
++  SOCKET_FLOAT_ARRAY(lens_aberration_ramp, "Lens Aberration Ramp", array<float>());
++  SOCKET_FLOAT_ARRAY(lens_spectrum, "Lens Spectrum", array<float>());
++  SOCKET_FLOAT_ARRAY(lens_maps, "Lens Maps", array<float>());
+ 
+   static NodeEnum type_enum;
+   type_enum.insert("perspective", CAMERA_PERSPECTIVE);
+@@ -173,6 +179,11 @@
+   shutter_table_offset = TABLE_OFFSET_INVALID;
+   rolling_shutter_ramp_offset = TABLE_OFFSET_INVALID;
+   bokeh_map_offset = TABLE_OFFSET_INVALID;
++  lens_aberration_ramp_offset = TABLE_OFFSET_INVALID;
++  lens_spectrum_offset = TABLE_OFFSET_INVALID;
++  for (int i = 0; i < LENS_MAP_NUM; i++) {
++    lens_map_offset[i] = TABLE_OFFSET_INVALID;
++  }
+ 
+   width = 1024;
+   height = 512;
+@@ -470,6 +481,7 @@
+                                 -sinf(lens_tilt_y),
+                                 cosf(lens_tilt_x) * cosf(lens_tilt_y),
+                                 (lens_tilt_x != 0.0f || lens_tilt_y != 0.0f) ? 1.0f : 0.0f);
++  kcam->lens_tint = make_float4(lens_tint.x, lens_tint.y, lens_tint.z, max(lens_vignetting, 0.0f));
+ 
+   /* panorama */
+   kcam->panorama_type = panorama_type;
+@@ -610,6 +622,50 @@
+     }
+   }
+ 
++  /* Karma's chromatic aberration: the ramp of the index and the colours of the spectrum */
++  scene->lookup_tables->remove_table(&lens_aberration_ramp_offset);
++  scene->lookup_tables->remove_table(&lens_spectrum_offset);
++  kernel_camera.lens_aberration = 0.0f;
++  kernel_camera.lens_aberration_ramp_offset = TABLE_OFFSET_INVALID;
++  kernel_camera.lens_spectrum_offset = TABLE_OFFSET_INVALID;
++  kernel_camera.lens_spectrum_size = 0;
++  if (lens_aberration > 0.0f && lens_aberration_ramp.size() == RAMP_TABLE_SIZE &&
++      lens_spectrum.size() >= 6 && lens_spectrum.size() % 3 == 0)
++  {
++    vector<float> ramp(lens_aberration_ramp.begin(), lens_aberration_ramp.end());
++    lens_aberration_ramp_offset = scene->lookup_tables->add_table(dscene, ramp);
++    vector<float> spectrum(lens_spectrum.begin(), lens_spectrum.end());
++    lens_spectrum_offset = scene->lookup_tables->add_table(dscene, spectrum);
++    kernel_camera.lens_aberration = lens_aberration;
++    kernel_camera.lens_aberration_ramp_offset = (int)lens_aberration_ramp_offset;
++    kernel_camera.lens_spectrum_offset = (int)lens_spectrum_offset;
++    kernel_camera.lens_spectrum_size = (int)lens_spectrum.size() / 3;
++  }
++
++  /* Karma's lens maps, each a table of its own: width, height, channels, border, texels */
++  for (int i = 0; i < LENS_MAP_NUM; i++) {
++    scene->lookup_tables->remove_table(&lens_map_offset[i]);
++    kernel_camera.lens_map_offset[i] = TABLE_OFFSET_INVALID;
++  }
++  for (size_t at = 0; at + 4 <= lens_maps.size();) {
++    const int kind = (int)lens_maps[at];
++    const int map_width = (int)lens_maps[at + 1];
++    const int map_height = (int)lens_maps[at + 2];
++    const int channels = (int)lens_maps[at + 3];
++    const size_t size = 3 + channels + size_t(max(map_width, 0)) * max(map_height, 0) * channels;
++    if (map_width <= 0 || map_height <= 0 || (channels != 1 && channels != 3) ||
++        at + 1 + size > lens_maps.size())
++    {
++      break;
++    }
++    if (kind >= 0 && kind < LENS_MAP_NUM && lens_map_offset[kind] == TABLE_OFFSET_INVALID) {
++      vector<float> table(lens_maps.begin() + at + 1, lens_maps.begin() + at + 1 + size);
++      lens_map_offset[kind] = scene->lookup_tables->add_table(dscene, table);
++      kernel_camera.lens_map_offset[kind] = (int)lens_map_offset[kind];
++    }
++    at += 1 + size;
++  }
++
+   dscene->data.cam = kernel_camera;
+ 
+   const size_t num_motion_steps = kernel_camera_motion.size();
+@@ -666,6 +722,11 @@
+   scene->lookup_tables->remove_table(&shutter_table_offset);
+   scene->lookup_tables->remove_table(&rolling_shutter_ramp_offset);
+   scene->lookup_tables->remove_table(&bokeh_map_offset);
++  scene->lookup_tables->remove_table(&lens_aberration_ramp_offset);
++  scene->lookup_tables->remove_table(&lens_spectrum_offset);
++  for (int i = 0; i < LENS_MAP_NUM; i++) {
++    scene->lookup_tables->remove_table(&lens_map_offset[i]);
++  }
+   dscene->camera_motion.free();
+ }
+ 

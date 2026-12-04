@@ -1,0 +1,25 @@
+Hair bounds include the radius of the motion steps, as point clouds do. Hair::compute_bounds grew the bounds by the
+keys of every motion step but the middle one without their radius (the w of the float4 motion attribute), so a curve
+that moves is cut to the sweep of its centreline where these bounds are used: the top-level BVH2 of CUDA (Embree and
+OptiX build their own bounds from the keys). Seen with M09_curve_motionblur and M06_motionblur_curve_tubes on CUDA.
+
+--- a/src/scene/hair.cpp
++++ b/src/scene/hair.cpp
+@@ -409,7 +409,7 @@
+       float4 *key_steps = curve_attr->data_float4();
+ 
+       for (size_t i = 0; i < steps_size; i++) {
+-        bnds.grow(make_float3(key_steps[i]));
++        bnds.grow(make_float3(key_steps[i]), key_steps[i].w);
+       }
+     }
+ 
+@@ -428,7 +428,7 @@
+         float4 *key_steps = curve_attr->data_float4();
+ 
+         for (size_t i = 0; i < steps_size; i++) {
+-          bnds.grow_safe(make_float3(key_steps[i]));
++          bnds.grow_safe(make_float3(key_steps[i]), key_steps[i].w);
+         }
+       }
+     }

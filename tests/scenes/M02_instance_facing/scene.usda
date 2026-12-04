@@ -1,0 +1,92 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Camera-facing geometry under a point instancer: every instance has to face the camera, whatever its
+# rotation. Top row: point_style 0 discs of width 2 (prototype: one point), instanced upright, turned 90
+# degrees about X (so a disc built facing the camera for the prototype would be edge on) and 60 degrees
+# about Y. Bottom row: curve_style 0 ribbons of width 1 along X, instanced upright, turned 90 degrees
+# about X and 90 degrees about Z (the ribbon then runs along Y). 16 px/unit, 192x128.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 0.5
+    }
+
+    def PointInstancer "discs"
+    {
+        rel prototypes = [</World/discs/Protos/disc>]
+        int[] protoIndices = [0, 0, 0]
+        point3f[] positions = [(-4, 2, 0), (0, 2, 0), (4, 2, 0)]
+        quath[] orientations = [(1, 0, 0, 0), (0.70711, 0.70711, 0, 0), (0.86603, 0, 0.5, 0)]
+
+        def Scope "Protos"
+        {
+            def Points "disc"
+            {
+                point3f[] points = [(0, 0, 0)]
+                float[] widths = [2]
+                int primvars:karma:object:point_style = 0
+            }
+        }
+    }
+
+    def PointInstancer "ribbons"
+    {
+        rel prototypes = [</World/ribbons/Protos/ribbon>]
+        int[] protoIndices = [0, 0, 0]
+        point3f[] positions = [(-4, -2.5, 0), (0, -2.5, 0), (4, -2.5, 0)]
+        quath[] orientations = [(1, 0, 0, 0), (0.70711, 0.70711, 0, 0), (0.70711, 0, 0, 0.70711)]
+
+        def Scope "Protos"
+        {
+            def BasisCurves "ribbon"
+            {
+                uniform token type = "linear"
+                int[] curveVertexCounts = [2]
+                point3f[] points = [(-1.5, 0, 0), (1.5, 0, 0)]
+                float[] widths = [1, 1] (interpolation = "vertex")
+                int primvars:karma:object:curve_style = 0
+            }
+        }
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M02_instance_facing.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

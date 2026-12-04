@@ -1,0 +1,312 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Light path expressions of Karma's Standard AOVs that Cycles has no single pass for. A grey floor, a red ball that
+# casts a shadow from the key light (a sphere light tagged `key`), a subsurface sphere, a coated sphere, a visible
+# rect light and a dome, both tagged `fill`. Karma 21 and 22 gave the values in check.py (means over boxes).
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 240
+        float verticalAperture = 240
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Materials"
+    {
+        def Material "floor"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/floor/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.5, 0.5, 0.5)
+                float inputs:specular = 0
+                token outputs:out
+            }
+        }
+
+        def Material "ball"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ball/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.7, 0.2, 0.2)
+                float inputs:specular = 0
+                token outputs:out
+            }
+        }
+
+        def Material "sss"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/sss/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.8, 0.4, 0.3)
+                float inputs:subsurface = 1
+                color3f inputs:subsurface_color = (0.8, 0.4, 0.3)
+                color3f inputs:subsurface_radius = (1, 0.4, 0.2)
+                float inputs:subsurface_scale = 0.6
+                float inputs:specular = 0
+                token outputs:out
+            }
+        }
+
+        def Material "coated"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/coated/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.6, 0.1, 0.1)
+                float inputs:coat = 1
+                float inputs:coat_roughness = 0.1
+                token outputs:out
+            }
+        }
+
+    }
+    def Mesh "floor" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-12, -12, 0), (12, -12, 0), (12, 12, 0), (-12, 12, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/floor>
+    }
+    def Sphere "occluder" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        double radius = 2
+        double3 xformOp:translate = (-3, 3, 3)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </World/Materials/ball>
+    }
+    def Sphere "sss" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        double radius = 1.5
+        double3 xformOp:translate = (4, -4, 1.5)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </World/Materials/sss>
+    }
+    def Sphere "coated" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        double radius = 1.5
+        double3 xformOp:translate = (-4, -5, 1.5)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </World/Materials/coated>
+    }
+    def SphereLight "key"
+    {
+        float inputs:intensity = 2000
+        float inputs:radius = 0.4
+        string inputs:karma:light:lpetag = "key"
+        double3 xformOp:translate = (7, 7, 10)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def RectLight "visible"
+    {
+        float inputs:intensity = 8
+        bool inputs:karma:light:renderlightgeo = 1
+        float inputs:width = 2
+        float inputs:height = 2
+        string inputs:karma:light:lpetag = "fill"
+        double3 xformOp:translate = (8, 8, 2)
+        float xformOp:rotateX = 180
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.15
+        string inputs:karma:light:lpetag = "fill"
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (64, 64)
+        rel products = </Render/product>
+        int karma:global:randomseed = 1
+        int karma:global:samplesperpixel = 256
+        int cycles:samples = 256
+        bool cycles:adaptive_sampling = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M07_lpe_modes.exr"
+        rel orderedVars = [</Render/C>, </Render/unocc>, </Render/shadow>, </Render/dd>, </Render/un_dd>, </Render/sh_dd>, </Render/id>, </Render/un_id>, </Render/sh_id>, </Render/cl>, </Render/sss>, </Render/coat>, </Render/key_dd>, </Render/fill_dd>, </Render/key_all>, </Render/emit>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4h"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "unocc" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "unocc"
+        uniform string sourceName = "unoccluded;C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "shadow" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "shadow"
+        uniform string sourceName = "shadow;C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "dd" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "dd"
+        uniform string sourceName = "C<RD>L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "un_dd" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "un_dd"
+        uniform string sourceName = "unoccluded;C<RD>L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "sh_dd" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "sh_dd"
+        uniform string sourceName = "shadow;C<RD>L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "id" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "id"
+        uniform string sourceName = "C<RD>.+L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "un_id" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "un_id"
+        uniform string sourceName = "unoccluded;C<RD>.+L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "sh_id" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "sh_id"
+        uniform string sourceName = "shadow;C<RD>.+L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "cl" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "cl"
+        uniform string sourceName = "CL"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "sss" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "sss"
+        uniform string sourceName = "C<TD>.*L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "coat" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "coat"
+        uniform string sourceName = "C<...'coat'>.*L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "key_dd" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "key_dd"
+        uniform string sourceName = "C<RD><L.'key'>"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "fill_dd" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "fill_dd"
+        uniform string sourceName = "C<RD><L.'fill'>"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "key_all" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "key_all"
+        uniform string sourceName = "C.*<L.'key'>"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "emit" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3h"
+        custom string driver:parameters:aov:name = "emit"
+        uniform string sourceName = "C.*O"
+        uniform token sourceType = "lpe"
+    }
+}

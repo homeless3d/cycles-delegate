@@ -1,0 +1,693 @@
+Lights that move over the shutter. Cycles keeps one transform per light, so a light does not blur: a sphere that slides
+across the shutter lights the scene from where it is at the frame, while Karma 22 smears the lit spot. A Light gets a
+`motion` array of transforms (evenly spaced over ray time 0 to 1, like Object::motion); the host writes one more
+KernelLight per step after the portals and the light keeps its own entry with `motion_steps` and `motion_offset`
+(the two ints that padded the struct, which keeps its size). The kernel reads a light through light_fetch(), which
+interpolates the geometry of the two enclosing steps at the ray's time (position, axes, direction, transforms; the
+directions are normalized again) and is used wherever a light is sampled, hit by a ray or evaluated: light sampling
+(its `time` was already there for mesh lights), visible lights and the MIS hit, distant lights, the volume
+segment, MNEE, and the light tree. The tree evaluates the importance of a leaf emitter at the ray's time, so
+`time` goes through light_tree_sample() and light_tree_pdf() (the pdf of a light that is hit by a path uses the
+time of that path); the bounds and cone of the nodes cover every step, as built by LightTree. Light motion for
+background, portal and mesh lights does not exist here (mesh lights move with their object). Kernel change: the
+GPU kernels have to be rebuilt.
+
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -1686,7 +1686,11 @@
+   uint64_t shadow_set_membership;
+   /* Occluders farther than this from the lit point cast no shadow; 0 = all do. */
+   float shadow_distance;
+-  int pad_shadow_distance[3];
++  /* Motion: a light that moves over the shutter has `motion_steps` further entries in the lights array, from
++   * `motion_offset` on, with its geometry at evenly spaced times of the shutter (see light_fetch()). */
++  int motion_steps;
++  int motion_offset;
++  int pad_motion;
+ };
+ static_assert_align(KernelLight, 16);
+ 
+--- a/src/kernel/light/common.h
++++ b/src/kernel/light/common.h
+@@ -30,6 +30,70 @@
+   int emitter_id;      /* index in the emitter array */
+ };
+ 
++/* A light with motion steps is read at the time of the ray: its geometry is interpolated between the two steps that
++ * enclose the time, into `storage`. Everything else of the light is the same in all steps. Directions are
++ * interpolated linearly and normalized, so the host gives enough steps for a rotation to stay close to an arc. */
++
++ccl_device_inline float3 light_motion_direction(const float3 a, const float3 b, const float f)
++{
++  const float3 d = a * (1.0f - f) + b * f;
++  const float l = len(d);
++  return (l > 1e-8f) ? d / l : a;
++}
++
++ccl_device_inline Transform light_motion_transform(const Transform a, const Transform b, const float f)
++{
++  Transform t;
++  t.x = a.x * (1.0f - f) + b.x * f;
++  t.y = a.y * (1.0f - f) + b.y * f;
++  t.z = a.z * (1.0f - f) + b.z * f;
++  return t;
++}
++
++ccl_device_inline const ccl_global KernelLight *light_fetch(KernelGlobals kg,
++                                                            const int lamp,
++                                                            const float time,
++                                                            ccl_private KernelLight *storage)
++{
++  const ccl_global KernelLight *klight = &kernel_data_fetch(lights, lamp);
++  const int steps = klight->motion_steps;
++  if (steps <= 1) {
++    return klight;
++  }
++
++  const float x = saturatef(time) * (steps - 1);
++  const int i = min(int(x), steps - 2);
++  const float f = x - float(i);
++  const ccl_global KernelLight *a = &kernel_data_fetch(lights, klight->motion_offset + i);
++  const ccl_global KernelLight *b = &kernel_data_fetch(lights, klight->motion_offset + i + 1);
++
++  *storage = *klight;
++  const LightType type = (LightType)klight->type;
++  if (type == LIGHT_DISTANT) {
++    /* The direction to the light. */
++    storage->co = light_motion_direction(a->co, b->co, f);
++  }
++  else {
++    const float3 co_a = a->co;
++    const float3 co_b = b->co;
++    storage->co = co_a * (1.0f - f) + co_b * f;
++  }
++  storage->tfm = light_motion_transform(a->tfm, b->tfm, f);
++  storage->itfm = light_motion_transform(a->itfm, b->itfm, f);
++
++  if (type == LIGHT_SPOT) {
++    storage->spot.dir = light_motion_direction(a->spot.dir, b->spot.dir, f);
++  }
++  else if (type == LIGHT_AREA) {
++    storage->area.axis_u = light_motion_direction(a->area.axis_u, b->area.axis_u, f);
++    storage->area.axis_v = light_motion_direction(a->area.axis_v, b->area.axis_v, f);
++    storage->area.dir = light_motion_direction(a->area.dir, b->area.dir, f);
++    storage->area.len_u = a->area.len_u * (1.0f - f) + b->area.len_u * f;
++    storage->area.len_v = a->area.len_v * (1.0f - f) + b->area.len_v * f;
++  }
++  return storage;
++}
++
+ /* Utilities */
+ 
+ ccl_device_inline float3 ellipse_sample(const float3 ru, const float3 rv, const float2 rand)
+--- a/src/kernel/light/light.h
++++ b/src/kernel/light/light.h
+@@ -105,6 +105,7 @@
+ template<bool in_volume_segment>
+ ccl_device_inline bool light_sample(KernelGlobals kg,
+                                     const int lamp,
++                                    const float time,
+                                     const float2 rand,
+                                     const float3 P,
+                                     const float3 N,
+@@ -112,7 +113,8 @@
+                                     const uint32_t path_flag,
+                                     ccl_private LightSample *ls)
+ {
+-  const ccl_global KernelLight *klight = &kernel_data_fetch(lights, lamp);
++  KernelLight klight_motion;
++  const ccl_global KernelLight *klight = light_fetch(kg, lamp, time, &klight_motion);
+   if (path_flag & PATH_RAY_SHADOW_CATCHER_PASS) {
+     if (klight->shader_id & SHADER_EXCLUDE_SHADOW_CATCHER) {
+       return false;
+@@ -246,7 +248,7 @@
+       return false;
+     }
+ 
+-    if (!light_sample<in_volume_segment>(kg, light, rand, P, N, shader_flags, path_flag, ls)) {
++    if (!light_sample<in_volume_segment>(kg, light, time, rand, P, N, shader_flags, path_flag, ls)) {
+       return false;
+     }
+   }
+@@ -277,7 +279,8 @@
+ #endif
+ 
+   for (int lamp = 0; lamp < kernel_data.integrator.num_lights; lamp++) {
+-    const ccl_global KernelLight *klight = &kernel_data_fetch(lights, lamp);
++    KernelLight klight_motion;
++    const ccl_global KernelLight *klight = light_fetch(kg, lamp, ray->time, &klight_motion);
+ 
+     if (path_flag & PATH_RAY_CAMERA) {
+       if (klight->shader_id & SHADER_EXCLUDE_CAMERA) {
+@@ -461,12 +464,14 @@
+                                                const ccl_private Intersection *ccl_restrict isect,
+                                                const float3 ray_P,
+                                                const float3 ray_D,
++                                               const float ray_time,
+                                                const float3 N,
+                                                const uint32_t path_flag,
+                                                ccl_private LightSample *ccl_restrict ls)
+ {
+   const int lamp = isect->prim;
+-  const ccl_global KernelLight *klight = &kernel_data_fetch(lights, lamp);
++  KernelLight klight_motion;
++  const ccl_global KernelLight *klight = light_fetch(kg, lamp, ray_time, &klight_motion);
+   const LightType type = (LightType)klight->type;
+   ls->type = type;
+   ls->shader = klight->shader_id;
+--- a/src/kernel/light/distant.h
++++ b/src/kernel/light/distant.h
+@@ -83,16 +83,18 @@
+ 
+ ccl_device bool distant_light_sample_from_intersection(KernelGlobals kg,
+                                                        const float3 ray_D,
++                                                       const float ray_time,
+                                                        const int lamp,
+                                                        ccl_private LightSample *ccl_restrict ls)
+ {
+-  const ccl_global KernelLight *klight = &kernel_data_fetch(lights, lamp);
+-  const int shader = klight->shader_id;
+-  const LightType type = (LightType)klight->type;
+-
+-  if (type != LIGHT_DISTANT) {
++  if (kernel_data_fetch(lights, lamp).type != LIGHT_DISTANT) {
+     return false;
+   }
++
++  KernelLight klight_motion;
++  const ccl_global KernelLight *klight = light_fetch(kg, lamp, ray_time, &klight_motion);
++  const int shader = klight->shader_id;
++  const LightType type = (LightType)klight->type;
+   if (!(shader & SHADER_USE_MIS)) {
+     return false;
+   }
+--- a/src/kernel/light/tree.h
++++ b/src/kernel/light/tree.h
+@@ -242,11 +242,14 @@
+ ccl_device bool compute_emitter_centroid_and_dir(KernelGlobals kg,
+                                                  const ccl_global KernelLightTreeEmitter *kemitter,
+                                                  const float3 P,
++                                                 const float time,
+                                                  ccl_private float3 &centroid,
+                                                  ccl_private packed_float3 &dir)
+ {
+   if (is_light(kemitter)) {
+-    const ccl_global KernelLight *klight = &kernel_data_fetch(lights, ~(kemitter->light.id));
++    KernelLight klight_motion;
++    const ccl_global KernelLight *klight = light_fetch(
++        kg, ~(kemitter->light.id), time, &klight_motion);
+     centroid = klight->co;
+ 
+     switch (klight->type) {
+@@ -389,6 +392,7 @@
+                                               const float3 P,
+                                               const float3 N_or_D,
+                                               const float t,
++                                              const float time,
+                                               const bool has_transmission,
+                                               const int emitter_index,
+                                               ccl_private float &max_importance,
+@@ -419,7 +423,8 @@
+   float3 point_to_centroid;
+   float3 P_c = P;
+ 
+-  if (!compute_emitter_centroid_and_dir<in_volume_segment>(kg, kemitter, P, centroid, bcone.axis))
++  if (!compute_emitter_centroid_and_dir<in_volume_segment>(
++          kg, kemitter, P, time, centroid, bcone.axis))
+   {
+     return;
+   }
+@@ -442,7 +447,9 @@
+   }
+   else {
+     kernel_assert(is_light(kemitter));
+-    const ccl_global KernelLight *klight = &kernel_data_fetch(lights, ~(kemitter->light.id));
++    KernelLight klight_motion;
++    const ccl_global KernelLight *klight = light_fetch(
++        kg, ~(kemitter->light.id), time, &klight_motion);
+     switch (klight->type) {
+       /* Function templates only modifies cos_theta_u when in_volume_segment = true. */
+       case LIGHT_SPOT:
+@@ -508,6 +515,7 @@
+                                             const float3 P,
+                                             const float3 N_or_D,
+                                             const float t,
++                                            const float time,
+                                             const bool has_transmission,
+                                             const ccl_global KernelLightTreeNode *knode,
+                                             ccl_private float &max_importance,
+@@ -521,6 +529,7 @@
+                                                      P,
+                                                      N_or_D,
+                                                      t,
++                                                     time,
+                                                      has_transmission,
+                                                      knode->leaf.first_emitter,
+                                                      max_importance,
+@@ -581,6 +590,7 @@
+                                                  ccl_private float3 &P,
+                                                  ccl_private float3 &N_or_D,
+                                                  ccl_private float &t,
++                                                 const float time,
+                                                  const bool has_transmission,
+                                                  ccl_private int *node_index,
+                                                  ccl_private float *pdf_factor)
+@@ -605,7 +615,7 @@
+     /* maximum importance = importance[0], minimum importance = importance[1] */
+     float importance[2];
+     light_tree_emitter_importance<in_volume_segment>(
+-        kg, P, N_or_D, t, has_transmission, current_index, importance[0], importance[1]);
++        kg, P, N_or_D, t, time, has_transmission, current_index, importance[0], importance[1]);
+ 
+     sample_reservoir(current_index,
+                      importance[!sample_max],
+@@ -646,7 +656,7 @@
+ 
+       float discard;
+       light_tree_emitter_importance<in_volume_segment>(
+-          kg, P, N_or_D, t, has_transmission, selected_index, selected_importance[0], discard);
++          kg, P, N_or_D, t, time, has_transmission, selected_index, selected_importance[0], discard);
+     }
+   }
+ 
+@@ -677,6 +687,7 @@
+                                      const float3 P,
+                                      const float3 N_or_D,
+                                      const float t,
++                                     const float time,
+                                      const bool has_transmission,
+                                      const int left_index,
+                                      const int right_index,
+@@ -690,9 +701,9 @@
+   float min_right_importance;
+   float max_right_importance;
+   light_tree_child_importance<in_volume_segment>(
+-      kg, P, N_or_D, t, has_transmission, left, max_left_importance, min_left_importance);
++      kg, P, N_or_D, t, time, has_transmission, left, max_left_importance, min_left_importance);
+   light_tree_child_importance<in_volume_segment>(
+-      kg, P, N_or_D, t, has_transmission, right, max_right_importance, min_right_importance);
++      kg, P, N_or_D, t, time, has_transmission, right, max_right_importance, min_right_importance);
+ 
+   const float total_max_importance = max_left_importance + max_right_importance;
+   if (total_max_importance == 0.0f) {
+@@ -731,6 +742,7 @@
+                                            const float3 P,
+                                            float3 N_or_D,
+                                            float t,
++                                           const float time,
+                                            const int object_receiver,
+                                            const int shader_flags,
+                                            ccl_private LightSample *ls)
+@@ -755,7 +767,7 @@
+     if (is_leaf(knode)) {
+       /* At a leaf node, we pick an emitter. */
+       selected_emitter = light_tree_cluster_select_emitter<in_volume_segment>(
+-          kg, rand_selection, local_P, N_or_D, t, has_transmission, &node_index, &pdf_selection);
++          kg, rand_selection, local_P, N_or_D, t, time, has_transmission, &node_index, &pdf_selection);
+ 
+       if (selected_emitter < 0) {
+         return false;
+@@ -776,7 +788,7 @@
+ 
+     float left_prob;
+     if (!get_left_probability<in_volume_segment>(
+-            kg, local_P, N_or_D, t, has_transmission, left_index, right_index, left_prob))
++            kg, local_P, N_or_D, t, time, has_transmission, left_index, right_index, left_prob))
+     {
+       return false; /* Both child nodes have zero importance. */
+     }
+@@ -801,6 +813,7 @@
+                                 float3 P,
+                                 float3 N,
+                                 const float dt,
++                                const float time,
+                                 const int path_flag,
+                                 const int object_emitter,
+                                 const uint index_emitter,
+@@ -854,7 +867,7 @@
+         float max_importance;
+         float min_importance;
+         light_tree_emitter_importance<in_volume_segment>(
+-            kg, P, N, dt, has_transmission, emitter, max_importance, min_importance);
++            kg, P, N, dt, time, has_transmission, emitter, max_importance, min_importance);
+         num_has_importance += (max_importance > 0);
+         if (emitter == target_emitter) {
+           target_max_importance = max_importance;
+@@ -893,7 +906,7 @@
+ 
+     float left_prob;
+     if (!get_left_probability<in_volume_segment>(
+-            kg, P, N, dt, has_transmission, left_index, right_index, left_prob))
++            kg, P, N, dt, time, has_transmission, left_index, right_index, left_prob))
+     {
+       return 0.0f;
+     }
+@@ -917,6 +930,7 @@
+                                        float3 P,
+                                        const float3 N,
+                                        const float dt,
++                                       const float time,
+                                        const int path_flag,
+                                        const int emitter_object,
+                                        const uint emitter_id,
+@@ -927,11 +941,11 @@
+     const float3 D = normalize(D_times_t);
+     P = P - D_times_t;
+     return light_tree_pdf<true>(
+-        kg, P, D, dt, path_flag, emitter_object, emitter_id, object_receiver);
++        kg, P, D, dt, time, path_flag, emitter_object, emitter_id, object_receiver);
+   }
+ 
+   return light_tree_pdf<false>(
+-      kg, P, N, 0.0f, path_flag, emitter_object, emitter_id, object_receiver);
++      kg, P, N, 0.0f, time, path_flag, emitter_object, emitter_id, object_receiver);
+ }
+ 
+ CCL_NAMESPACE_END
+--- a/src/kernel/light/sample.h
++++ b/src/kernel/light/sample.h
+@@ -378,7 +378,7 @@
+ 
+ #ifdef __LIGHT_TREE__
+   if (kernel_data.integrator.use_light_tree) {
+-    if (!light_tree_sample<true>(kg, rand.z, P, D, t, object_receiver, shader_flags, ls)) {
++    if (!light_tree_sample<true>(kg, rand.z, P, D, t, time, object_receiver, shader_flags, ls)) {
+       return false;
+     }
+   }
+@@ -409,7 +409,7 @@
+   /* Randomly select a light. */
+ #ifdef __LIGHT_TREE__
+   if (kernel_data.integrator.use_light_tree) {
+-    if (!light_tree_sample<false>(kg, rand.z, P, N, 0.0f, object_receiver, shader_flags, ls)) {
++    if (!light_tree_sample<false>(kg, rand.z, P, N, 0.0f, time, object_receiver, shader_flags, ls)) {
+       return false;
+     }
+   }
+@@ -432,9 +432,11 @@
+                                                 ccl_private LightSample *ls,
+                                                 const float3 P,
+                                                 const float3 N,
++                                                const float time,
+                                                 const uint32_t path_flag)
+ {
+-  const ccl_global KernelLight *klight = &kernel_data_fetch(lights, ls->lamp);
++  KernelLight klight_motion;
++  const ccl_global KernelLight *klight = light_fetch(kg, ls->lamp, time, &klight_motion);
+ 
+   if (ls->type == LIGHT_POINT) {
+     point_light_mnee_sample_update(klight, ls, P, N, path_flag);
+@@ -503,8 +505,15 @@
+     const uint triangle = kernel_data_fetch(triangle_to_tree,
+                                             sd->prim - prim_offset + lookup_offset);
+ 
+-    pdf *= light_tree_pdf(
+-        kg, ray_P, N, dt, path_flag, sd->object, triangle, light_link_receiver_forward(kg, state));
++    pdf *= light_tree_pdf(kg,
++                          ray_P,
++                          N,
++                          dt,
++                          INTEGRATOR_STATE(state, ray, time),
++                          path_flag,
++                          sd->object,
++                          triangle,
++                          light_link_receiver_forward(kg, state));
+   }
+   else
+ #endif
+@@ -541,6 +550,7 @@
+                           P,
+                           N,
+                           dt,
++                          INTEGRATOR_STATE(state, ray, time),
+                           path_flag,
+                           0,
+                           kernel_data_fetch(light_to_tree, ls->lamp),
+@@ -589,8 +599,15 @@
+     const float3 N = INTEGRATOR_STATE(state, path, mis_origin_n);
+     const float dt = INTEGRATOR_STATE(state, ray, previous_dt);
+     const uint light = kernel_data_fetch(light_to_tree, kernel_data.background.light_index);
+-    pdf *= light_tree_pdf(
+-        kg, ray_P, N, dt, path_flag, 0, light, light_link_receiver_forward(kg, state));
++    pdf *= light_tree_pdf(kg,
++                          ray_P,
++                          N,
++                          dt,
++                          INTEGRATOR_STATE(state, ray, time),
++                          path_flag,
++                          0,
++                          light,
++                          light_link_receiver_forward(kg, state));
+   }
+   else
+ #endif
+--- a/src/kernel/integrator/shade_light.h
++++ b/src/kernel/integrator/shade_light.h
+@@ -32,7 +32,7 @@
+ 
+   LightSample ls ccl_optional_struct_init;
+   const bool use_light_sample = light_sample_from_intersection(
+-      kg, &isect, ray_P, ray_D, N, path_flag, &ls);
++      kg, &isect, ray_P, ray_D, ray_time, N, path_flag, &ls);
+ 
+   if (!use_light_sample) {
+     return;
+--- a/src/kernel/integrator/shade_dedicated_light.h
++++ b/src/kernel/integrator/shade_dedicated_light.h
+@@ -28,10 +28,10 @@
+   const LightType type = LightType(klight->type);
+ 
+   if (type == LIGHT_DISTANT) {
+-    return distant_light_sample_from_intersection(kg, ray.D, lamp, ls);
++    return distant_light_sample_from_intersection(kg, ray.D, ray.time, lamp, ls);
+   }
+ 
+-  return light_sample_from_intersection(kg, &isect, ray.P, ray.D, N, path_flag, ls);
++  return light_sample_from_intersection(kg, &isect, ray.P, ray.D, ray.time, N, path_flag, ls);
+ }
+ 
+ ccl_device_inline float shadow_linking_light_sample_mis_weight(KernelGlobals kg,
+--- a/src/kernel/integrator/shade_background.h
++++ b/src/kernel/integrator/shade_background.h
+@@ -138,7 +138,7 @@
+   const float ray_time = INTEGRATOR_STATE(state, ray, time);
+   LightSample ls ccl_optional_struct_init;
+   for (int lamp = 0; lamp < kernel_data.integrator.num_lights; lamp++) {
+-    if (distant_light_sample_from_intersection(kg, ray_D, lamp, &ls)) {
++    if (distant_light_sample_from_intersection(kg, ray_D, ray_time, lamp, &ls)) {
+       /* Use visibility flag to skip lights. */
+ #ifdef __PASSES__
+       const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+--- a/src/kernel/integrator/shade_volume.h
++++ b/src/kernel/integrator/shade_volume.h
+@@ -334,15 +334,18 @@
+ ccl_device_inline bool volume_equiangular_valid_ray_segment(KernelGlobals kg,
+                                                             const float3 ray_P,
+                                                             const float3 ray_D,
++                                                            const float ray_time,
+                                                             ccl_private Interval<float> *t_range,
+                                                             const ccl_private LightSample *ls)
+ {
+   if (ls->type == LIGHT_SPOT) {
+-    const ccl_global KernelLight *klight = &kernel_data_fetch(lights, ls->lamp);
++    KernelLight klight_motion;
++    const ccl_global KernelLight *klight = light_fetch(kg, ls->lamp, ray_time, &klight_motion);
+     return spot_light_valid_ray_segment(klight, ray_P, ray_D, t_range);
+   }
+   if (ls->type == LIGHT_AREA) {
+-    const ccl_global KernelLight *klight = &kernel_data_fetch(lights, ls->lamp);
++    KernelLight klight_motion;
++    const ccl_global KernelLight *klight = light_fetch(kg, ls->lamp, ray_time, &klight_motion);
+     return area_light_valid_ray_segment(&klight->area, ray_P - klight->co, ray_D, t_range);
+   }
+   if (ls->type == LIGHT_TRIANGLE) {
+@@ -760,7 +763,7 @@
+   equiangular_coeffs->P = ls.P;
+ 
+   return volume_equiangular_valid_ray_segment(
+-      kg, ray->P, ray->D, &equiangular_coeffs->t_range, &ls);
++      kg, ray->P, ray->D, sd->time, &equiangular_coeffs->t_range, &ls);
+ }
+ 
+ /* Path tracing: sample point on light and evaluate light shader, then
+--- a/src/kernel/integrator/mnee.h
++++ b/src/kernel/integrator/mnee.h
+@@ -815,8 +815,12 @@
+ 
+   /* Update light sample with new position / direction and keep pdf in vertex area measure. */
+   const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+-  light_sample_update(
+-      kg, ls, vertices[vertex_count - 1].p, vertices[vertex_count - 1].n, path_flag);
++  light_sample_update(kg,
++                      ls,
++                      vertices[vertex_count - 1].p,
++                      vertices[vertex_count - 1].n,
++                      INTEGRATOR_STATE(state, ray, time),
++                      path_flag);
+ 
+   /* Save state path bounce info in case a light path node is used in the refractive interface or
+    * light shader graph. */
+--- a/src/scene/light.h
++++ b/src/scene/light.h
+@@ -12,6 +12,7 @@
+  * the right Node::set overload as it does not know that Shader is a Node */
+ #include "scene/shader.h"
+ 
++#include "util/array.h"
+ #include "util/ies.h"
+ #include "util/thread.h"
+ #include "util/types.h"
+@@ -44,6 +45,9 @@
+   NODE_SOCKET_API(float, spread)
+ 
+   NODE_SOCKET_API(Transform, tfm)
++  /* Motion: the light's transforms at evenly spaced times of the shutter (ray time 0 to 1). Empty or a
++   * single step: the light does not move. `tfm` stays the transform at the frame. */
++  NODE_SOCKET_API_ARRAY(array<Transform>, motion)
+ 
+   NODE_SOCKET_API(int, map_resolution)
+   NODE_SOCKET_API(float, average_radiance)
+--- a/src/scene/light.cpp
++++ b/src/scene/light.cpp
+@@ -113,6 +113,7 @@
+   SOCKET_FLOAT(spot_smooth, "Spot Smooth", 0.0f);
+ 
+   SOCKET_TRANSFORM(tfm, "Transform", transform_identity());
++  SOCKET_TRANSFORM_ARRAY(motion, "Motion", array<Transform>());
+ 
+   SOCKET_BOOLEAN(cast_shadow, "Cast Shadow", true);
+   SOCKET_BOOLEAN(use_mis, "Use Mis", false);
+@@ -1126,6 +1127,45 @@
+   dscene->light_background_conditional_cdf.copy_to_device();
+ }
+ 
++/* The geometry of a light at one step of its motion: what light_fetch() interpolates in the kernel. The rest of the
++ * KernelLight is the same in every step. */
++static void light_motion_step(Light *light, const Transform &tfm, KernelLight *kl)
++{
++  const float3 co = transform_get_column(&tfm, 3);
++  const float3 axisu = transform_get_column(&tfm, 0);
++  const float3 axisv = transform_get_column(&tfm, 1);
++  const float3 dir = safe_normalize(-transform_get_column(&tfm, 2));
++
++  if (light->get_light_type() == LIGHT_DISTANT) {
++    kl->co = dir;
++  }
++  else {
++    kl->co = co;
++  }
++  if (light->get_light_type() == LIGHT_SPOT) {
++    kl->spot.dir = dir;
++  }
++  else if (light->get_light_type() == LIGHT_AREA) {
++    float len_u;
++    float len_v;
++    kl->area.axis_u = normalize_len(axisu * (light->get_sizeu() * light->get_size()), &len_u);
++    kl->area.axis_v = normalize_len(axisv * (light->get_sizev() * light->get_size()), &len_v);
++    kl->area.len_u = len_u;
++    kl->area.len_v = len_v;
++    kl->area.dir = dir;
++  }
++  kl->tfm = tfm;
++  kl->itfm = transform_inverse(tfm);
++  kl->motion_steps = 0;
++  kl->motion_offset = 0;
++}
++
++static bool light_has_motion(Light *light)
++{
++  return light->get_is_enabled() && !light->get_is_portal() &&
++         light->get_light_type() != LIGHT_BACKGROUND && light->get_motion().size() > 1;
++}
++
+ void LightManager::device_update_lights(DeviceScene *dscene, Scene *scene)
+ {
+   /* Counts lights in the scene. */
+@@ -1133,6 +1173,7 @@
+   size_t num_portals = 0;
+   size_t num_background_lights = 0;
+   size_t num_distant_lights = 0;
++  size_t num_motion_steps = 0;
+   bool use_light_mis = false;
+ 
+   for (Light *light : scene->lights) {
+@@ -1156,6 +1197,9 @@
+     if (light->is_portal) {
+       num_portals++;
+     }
++    if (light_has_motion(light)) {
++      num_motion_steps += light->get_motion().size();
++    }
+   }
+ 
+   /* Update integrator settings. */
+@@ -1170,10 +1214,12 @@
+   kintegrator->portal_offset = num_lights;
+ 
+   /* Create KernelLight for every portal and enabled light in the scene. */
+-  KernelLight *klights = dscene->lights.alloc(num_lights + num_portals);
++  KernelLight *klights = dscene->lights.alloc(num_lights + num_portals + num_motion_steps);
+ 
+   int light_index = 0;
+   int portal_index = num_lights;
++  /* The steps of the lights that move follow the portals. */
++  int motion_index = num_lights + num_portals;
+ 
+   for (Light *light : scene->lights) {
+     /* Consider moving portals update to their own function
+@@ -1411,6 +1457,18 @@
+     klights[light_index].light_set_membership = light->light_set_membership;
+     klights[light_index].shadow_set_membership = light->shadow_set_membership;
+ 
++    klights[light_index].motion_steps = 0;
++    klights[light_index].motion_offset = 0;
++    if (light_has_motion(light)) {
++      klights[light_index].motion_steps = light->get_motion().size();
++      klights[light_index].motion_offset = motion_index;
++      for (const Transform &step : light->get_motion()) {
++        klights[motion_index] = klights[light_index];
++        light_motion_step(light, step, &klights[motion_index]);
++        motion_index++;
++      }
++    }
++
+     light_index++;
+   }
+ 
+--- a/src/scene/light_tree.cpp
++++ b/src/scene/light_tree.cpp
+@@ -228,6 +228,34 @@
+       measure.bcone.theta_e = 0.5f * lamp->get_angle();
+     }
+ 
++    /* A light that moves: the bounds cover every step, and the cone the directions of all of them. The kernel
++     * reads the light at the time of the ray (light_fetch()), these bounds are the ones of the nodes above it. */
++    if (lamp->get_motion().size() > 1 && type != LIGHT_BACKGROUND) {
++      const float3 axis = measure.bcone.axis;
++      const float theta_o = measure.bcone.theta_o;
++      for (const Transform &tfm : lamp->get_motion()) {
++        const float3 co = transform_get_column(&tfm, 3);
++        const float3 dir = safe_normalize(-transform_get_column(&tfm, 2));
++        if (type == LIGHT_AREA) {
++          const float3 half_extentu = 0.5f * lamp->get_sizeu() * transform_get_column(&tfm, 0) * size;
++          const float3 half_extentv = 0.5f * lamp->get_sizev() * transform_get_column(&tfm, 1) * size;
++          measure.bbox.grow(co + half_extentu + half_extentv);
++          measure.bbox.grow(co + half_extentu - half_extentv);
++          measure.bbox.grow(co - half_extentu + half_extentv);
++          measure.bbox.grow(co - half_extentu - half_extentv);
++        }
++        else if (type == LIGHT_POINT || type == LIGHT_SPOT) {
++          const float3 radius = make_float3(size);
++          measure.bbox.grow(co - radius);
++          measure.bbox.grow(co + radius);
++        }
++        if (type != LIGHT_POINT) {
++          const float angle = acosf(clamp(dot(axis, dir), -1.0f, 1.0f));
++          measure.bcone.theta_o = fminf(M_PI_F, fmaxf(measure.bcone.theta_o, theta_o + angle));
++        }
++      }
++    }
++
+     if (lamp->get_shader()) {
+       strength *= lamp->get_shader()->emission_estimate;
+     }

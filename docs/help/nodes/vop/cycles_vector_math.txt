@@ -1,0 +1,65 @@
+#type: node
+#context: vop
+#internal: cycles_vector_math
+
+= Cycles Vector Math =
+
+"""Math on vectors: dot, cross, normalize, reflect..."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:vector_math`.
+
+One operation on up to three vectors. __Math Type__ chooses it; the `value` output is for the operations that give a float (`dot_product`, `distance`, `length`).
+
+@parameters
+
+Type:
+    #id: math_type
+
+    The operation. `dot_product`, `distance` and `length` give their result in the `value` output, the others in `vector`.
+
+    Type: menu. Default: `add`. Values: `add`, `subtract`, `multiply`, `divide`, `cross_product`, `project`, `reflect`, `dot_product`, `distance`, `length`, `scale`, `normalize`, `snap`, `floor`, `ceil`, `modulo`, `fraction`, `absolute`, `minimum`, `maximum`, `wrap`, `sine`, `cosine`, `tangent`, `refract`, `faceforward`, `multiply_add`.
+
+Vector1:
+    #id: vector1
+
+    First operand.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+Vector2:
+    #id: vector2
+
+    Second operand.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+Vector3:
+    #id: vector3
+
+    Third operand.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+Scale:
+    #id: scale
+
+    Float operand (`scale`, `refract`).
+
+    Type: float. Default: `1`. Can be wired.
+
+@outputs
+
+Value:
+    #id: value
+
+    The float result. (float)
+
+Vector:
+    #id: vector
+
+    The vector result. (vector)
+
+@related
+
+* [Cycles Math|Node:vop/cycles_math]
+* [Cycles native nodes|/cycles/native_nodes]

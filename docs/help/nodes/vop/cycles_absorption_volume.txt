@@ -1,0 +1,50 @@
+#type: node
+#context: vop
+#internal: cycles_absorption_volume
+
+= Cycles Volume Absorption =
+
+"""A medium that only absorbs light: colored, clear fog or dye."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:absorption_volume`.
+
+:fig: [Image:/images/cycles/absorption_volume.jpg]
+    """Volume Absorption. Parameters: `color` (0.1, 0.6, 0.9), `density` 25."""
+
+Light passing through is multiplied by `exp(-density x distance x (1 - color))` per channel. The volume is dark where it is thick, tinted by what it lets through. It does not scatter, so it never looks lit from the side.
+
+TIP:
+    A volume material is applied to a closed mesh (or a VDB volume primitive): the volume fills the inside of the mesh. The images on this page put the volume inside the shaderball.
+
+== Differences from Karma ==
+
+`kma_volume` and the MaterialX absorption volume are translated to the Cycles absorption, scatter and emission closures (docs/features.md of the delegate's repository).
+
+@parameters
+
+Color:
+    #id: color
+
+    Color of the light that passes through (the transmittance per unit of density).
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Density:
+    #id: density
+
+    How strongly the medium absorbs: higher is denser.
+
+    Type: float. Default: `1`. Can be wired.
+
+@outputs
+
+Volume:
+    #id: volume
+
+    The shader (a closure): wire it to the Volume output of the material. (closure)
+
+@related
+
+* [Cycles Volume Scatter|Node:vop/cycles_scatter_volume]
+* [Cycles Principled Volume|Node:vop/cycles_principled_volume]
+* [Cycles native nodes|/cycles/native_nodes]

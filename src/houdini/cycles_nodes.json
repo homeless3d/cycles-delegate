@@ -1,0 +1,1406 @@
+{
+  "cycles_version": "4.4.0",
+  "nodes": [
+    {"name": "absorption_volume", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "density", "ui_name": "Density", "type": "float", "flags": 1, "default": 1},
+      {"name": "volume_mix_weight", "ui_name": "VolumeMixWeight", "type": "float", "flags": 5, "default": 0}
+    ], "outputs": [
+      {"name": "volume", "ui_name": "Volume", "type": "closure"}
+    ]},
+    {"name": "add_closure", "inputs": [
+      {"name": "closure1", "ui_name": "Closure1", "type": "closure", "flags": 1, "default": null},
+      {"name": "closure2", "ui_name": "Closure2", "type": "closure", "flags": 1, "default": null}
+    ], "outputs": [
+      {"name": "closure", "ui_name": "Closure", "type": "closure"}
+    ]},
+    {"name": "ambient_occlusion", "inputs": [
+      {"name": "samples", "ui_name": "Samples", "type": "int", "flags": 0, "default": 16},
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [1, 1, 1]},
+      {"name": "distance", "ui_name": "Distance", "type": "float", "flags": 1, "default": 1},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "inside", "ui_name": "Inside", "type": "boolean", "flags": 0, "default": false},
+      {"name": "only_local", "ui_name": "Only Local", "type": "boolean", "flags": 0, "default": false}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "ao", "ui_name": "AO", "type": "float"}
+    ]},
+    {"name": "aov_output", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "value", "ui_name": "Value", "type": "float", "flags": 1, "default": 0},
+      {"name": "name", "ui_name": "AOV Name", "type": "string", "flags": 0, "default": ""},
+      {"name": "volume", "ui_name": "Volume", "type": "boolean", "flags": 0, "default": false},
+      {"name": "composite", "ui_name": "Composite", "type": "boolean", "flags": 0, "default": false}
+    ], "outputs": [
+    ]},
+    {"name": "attribute", "inputs": [
+      {"name": "attribute", "ui_name": "Attribute", "type": "string", "flags": 0, "default": ""}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "vector", "ui_name": "Vector", "type": "vector"},
+      {"name": "fac", "ui_name": "Fac", "type": "float"},
+      {"name": "alpha", "ui_name": "Alpha", "type": "float"}
+    ]},
+    {"name": "background_shader", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "strength", "ui_name": "Strength", "type": "float", "flags": 1, "default": 1},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0}
+    ], "outputs": [
+      {"name": "background", "ui_name": "Background", "type": "closure"}
+    ]},
+    {"name": "bevel", "inputs": [
+      {"name": "samples", "ui_name": "Samples", "type": "int", "flags": 0, "default": 4},
+      {"name": "radius", "ui_name": "Radius", "type": "float", "flags": 1, "default": 0.0500000007},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "bevel", "ui_name": "Normal", "type": "normal"}
+    ]},
+    {"name": "blackbody", "inputs": [
+      {"name": "temperature", "ui_name": "Temperature", "type": "float", "flags": 1, "default": 1200}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "brick_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "offset", "ui_name": "Offset", "type": "float", "flags": 0, "default": 0.5},
+      {"name": "offset_frequency", "ui_name": "Offset Frequency", "type": "int", "flags": 0, "default": 2},
+      {"name": "squash", "ui_name": "Squash", "type": "float", "flags": 0, "default": 1},
+      {"name": "squash_frequency", "ui_name": "Squash Frequency", "type": "int", "flags": 0, "default": 2},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 17, "default": [0, 0, 0]},
+      {"name": "color1", "ui_name": "Color1", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "color2", "ui_name": "Color2", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "mortar", "ui_name": "Mortar", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 5},
+      {"name": "mortar_size", "ui_name": "Mortar Size", "type": "float", "flags": 1, "default": 0.0199999996},
+      {"name": "mortar_smooth", "ui_name": "Mortar Smooth", "type": "float", "flags": 1, "default": 0},
+      {"name": "bias", "ui_name": "Bias", "type": "float", "flags": 1, "default": 0},
+      {"name": "brick_width", "ui_name": "Brick Width", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "row_height", "ui_name": "Row Height", "type": "float", "flags": 1, "default": 0.25}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "fac", "ui_name": "Fac", "type": "float"}
+    ]},
+    {"name": "brightness_contrast", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "bright", "ui_name": "Bright", "type": "float", "flags": 1, "default": 0},
+      {"name": "contrast", "ui_name": "Contrast", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "bump", "inputs": [
+      {"name": "invert", "ui_name": "Invert", "type": "boolean", "flags": 0, "default": false},
+      {"name": "use_object_space", "ui_name": "UseObjectSpace", "type": "boolean", "flags": 0, "default": false},
+      {"name": "height", "ui_name": "Height", "type": "float", "flags": 1, "default": 1},
+      {"name": "sample_center", "ui_name": "SampleCenter", "type": "float", "flags": 1, "default": 0},
+      {"name": "sample_x", "ui_name": "SampleX", "type": "float", "flags": 1, "default": 0},
+      {"name": "sample_y", "ui_name": "SampleY", "type": "float", "flags": 1, "default": 0},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "strength", "ui_name": "Strength", "type": "float", "flags": 1, "default": 1},
+      {"name": "distance", "ui_name": "Distance", "type": "float", "flags": 1, "default": 0.100000001}
+    ], "outputs": [
+      {"name": "normal", "ui_name": "Normal", "type": "normal"}
+    ]},
+    {"name": "camera_info", "inputs": [
+    ], "outputs": [
+      {"name": "view_vector", "ui_name": "View Vector", "type": "vector"},
+      {"name": "view_z_depth", "ui_name": "View Z Depth", "type": "float"},
+      {"name": "view_distance", "ui_name": "View Distance", "type": "float"}
+    ]},
+    {"name": "checker_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 17, "default": [0, 0, 0]},
+      {"name": "color1", "ui_name": "Color1", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "color2", "ui_name": "Color2", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 1}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "fac", "ui_name": "Fac", "type": "float"}
+    ]},
+    {"name": "clamp", "inputs": [
+      {"name": "clamp_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"minmax": 0, "range": 1}},
+      {"name": "value", "ui_name": "Value", "type": "float", "flags": 1, "default": 1},
+      {"name": "min", "ui_name": "Min", "type": "float", "flags": 1, "default": 0},
+      {"name": "max", "ui_name": "Max", "type": "float", "flags": 1, "default": 1}
+    ], "outputs": [
+      {"name": "result", "ui_name": "Result", "type": "float"}
+    ]},
+    {"name": "color", "inputs": [
+      {"name": "value", "ui_name": "Value", "type": "color", "flags": 0, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "combine_color", "inputs": [
+      {"name": "color_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"rgb": 0, "hsv": 1, "hsl": 2}},
+      {"name": "r", "ui_name": "Red", "type": "float", "flags": 1, "default": 0},
+      {"name": "g", "ui_name": "Green", "type": "float", "flags": 1, "default": 0},
+      {"name": "b", "ui_name": "Blue", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "combine_hsv", "inputs": [
+      {"name": "h", "ui_name": "H", "type": "float", "flags": 1, "default": 0},
+      {"name": "s", "ui_name": "S", "type": "float", "flags": 1, "default": 0},
+      {"name": "v", "ui_name": "V", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "combine_rgb", "inputs": [
+      {"name": "r", "ui_name": "R", "type": "float", "flags": 1, "default": 0},
+      {"name": "g", "ui_name": "G", "type": "float", "flags": 1, "default": 0},
+      {"name": "b", "ui_name": "B", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "image", "ui_name": "Image", "type": "color"}
+    ]},
+    {"name": "combine_xyz", "inputs": [
+      {"name": "x", "ui_name": "X", "type": "float", "flags": 1, "default": 0},
+      {"name": "y", "ui_name": "Y", "type": "float", "flags": 1, "default": 0},
+      {"name": "z", "ui_name": "Z", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "vector", "ui_name": "Vector", "type": "vector"}
+    ]},
+    {"name": "convert_closure_to_closure", "inputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure", "flags": 1, "default": null}
+    ], "outputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure"}
+    ]},
+    {"name": "convert_closure_to_color", "inputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure", "flags": 1, "default": null}
+    ], "outputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color"}
+    ]},
+    {"name": "convert_closure_to_float", "inputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure", "flags": 1, "default": null}
+    ], "outputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float"}
+    ]},
+    {"name": "convert_closure_to_int", "inputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure", "flags": 1, "default": null}
+    ], "outputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int"}
+    ]},
+    {"name": "convert_closure_to_normal", "inputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure", "flags": 1, "default": null}
+    ], "outputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal"}
+    ]},
+    {"name": "convert_closure_to_point", "inputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure", "flags": 1, "default": null}
+    ], "outputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point"}
+    ]},
+    {"name": "convert_closure_to_string", "inputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure", "flags": 1, "default": null}
+    ], "outputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string"}
+    ]},
+    {"name": "convert_closure_to_vector", "inputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure", "flags": 1, "default": null}
+    ], "outputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector"}
+    ]},
+    {"name": "convert_color_to_closure", "inputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure"}
+    ]},
+    {"name": "convert_color_to_color", "inputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color"}
+    ]},
+    {"name": "convert_color_to_float", "inputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float"}
+    ]},
+    {"name": "convert_color_to_int", "inputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int"}
+    ]},
+    {"name": "convert_color_to_normal", "inputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal"}
+    ]},
+    {"name": "convert_color_to_point", "inputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point"}
+    ]},
+    {"name": "convert_color_to_string", "inputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string"}
+    ]},
+    {"name": "convert_color_to_vector", "inputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector"}
+    ]},
+    {"name": "convert_float_to_closure", "inputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure"}
+    ]},
+    {"name": "convert_float_to_color", "inputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color"}
+    ]},
+    {"name": "convert_float_to_float", "inputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float"}
+    ]},
+    {"name": "convert_float_to_int", "inputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int"}
+    ]},
+    {"name": "convert_float_to_normal", "inputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal"}
+    ]},
+    {"name": "convert_float_to_point", "inputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point"}
+    ]},
+    {"name": "convert_float_to_string", "inputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string"}
+    ]},
+    {"name": "convert_float_to_vector", "inputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector"}
+    ]},
+    {"name": "convert_int_to_closure", "inputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure"}
+    ]},
+    {"name": "convert_int_to_color", "inputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color"}
+    ]},
+    {"name": "convert_int_to_float", "inputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float"}
+    ]},
+    {"name": "convert_int_to_int", "inputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int"}
+    ]},
+    {"name": "convert_int_to_normal", "inputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal"}
+    ]},
+    {"name": "convert_int_to_point", "inputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point"}
+    ]},
+    {"name": "convert_int_to_string", "inputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string"}
+    ]},
+    {"name": "convert_int_to_vector", "inputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector"}
+    ]},
+    {"name": "convert_normal_to_closure", "inputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure"}
+    ]},
+    {"name": "convert_normal_to_color", "inputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color"}
+    ]},
+    {"name": "convert_normal_to_float", "inputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float"}
+    ]},
+    {"name": "convert_normal_to_int", "inputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int"}
+    ]},
+    {"name": "convert_normal_to_normal", "inputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal"}
+    ]},
+    {"name": "convert_normal_to_point", "inputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point"}
+    ]},
+    {"name": "convert_normal_to_string", "inputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string"}
+    ]},
+    {"name": "convert_normal_to_vector", "inputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector"}
+    ]},
+    {"name": "convert_point_to_closure", "inputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure"}
+    ]},
+    {"name": "convert_point_to_color", "inputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color"}
+    ]},
+    {"name": "convert_point_to_float", "inputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float"}
+    ]},
+    {"name": "convert_point_to_int", "inputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int"}
+    ]},
+    {"name": "convert_point_to_normal", "inputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal"}
+    ]},
+    {"name": "convert_point_to_point", "inputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point"}
+    ]},
+    {"name": "convert_point_to_string", "inputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string"}
+    ]},
+    {"name": "convert_point_to_vector", "inputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector"}
+    ]},
+    {"name": "convert_string_to_closure", "inputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string", "flags": 1, "default": ""}
+    ], "outputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure"}
+    ]},
+    {"name": "convert_string_to_color", "inputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string", "flags": 1, "default": ""}
+    ], "outputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color"}
+    ]},
+    {"name": "convert_string_to_float", "inputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string", "flags": 1, "default": ""}
+    ], "outputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float"}
+    ]},
+    {"name": "convert_string_to_int", "inputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string", "flags": 1, "default": ""}
+    ], "outputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int"}
+    ]},
+    {"name": "convert_string_to_normal", "inputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string", "flags": 1, "default": ""}
+    ], "outputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal"}
+    ]},
+    {"name": "convert_string_to_point", "inputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string", "flags": 1, "default": ""}
+    ], "outputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point"}
+    ]},
+    {"name": "convert_string_to_string", "inputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string", "flags": 1, "default": ""}
+    ], "outputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string"}
+    ]},
+    {"name": "convert_string_to_vector", "inputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string", "flags": 1, "default": ""}
+    ], "outputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector"}
+    ]},
+    {"name": "convert_vector_to_closure", "inputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_closure", "ui_name": "value_closure", "type": "closure"}
+    ]},
+    {"name": "convert_vector_to_color", "inputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_color", "ui_name": "value_color", "type": "color"}
+    ]},
+    {"name": "convert_vector_to_float", "inputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_float", "ui_name": "value_float", "type": "float"}
+    ]},
+    {"name": "convert_vector_to_int", "inputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_int", "ui_name": "value_int", "type": "int"}
+    ]},
+    {"name": "convert_vector_to_normal", "inputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_normal", "ui_name": "value_normal", "type": "normal"}
+    ]},
+    {"name": "convert_vector_to_point", "inputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_point", "ui_name": "value_point", "type": "point"}
+    ]},
+    {"name": "convert_vector_to_string", "inputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_string", "ui_name": "value_string", "type": "string"}
+    ]},
+    {"name": "convert_vector_to_vector", "inputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value_vector", "ui_name": "value_vector", "type": "vector"}
+    ]},
+    {"name": "diffuse_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "displacement", "inputs": [
+      {"name": "space", "ui_name": "Space", "type": "enum", "flags": 0, "default": 1, "enum": {"object": 1, "world": 2}},
+      {"name": "height", "ui_name": "Height", "type": "float", "flags": 1, "default": 0},
+      {"name": "midlevel", "ui_name": "Midlevel", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 1},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "displacement", "ui_name": "Displacement", "type": "vector"}
+    ]},
+    {"name": "emission", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "strength", "ui_name": "Strength", "type": "float", "flags": 1, "default": 10},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0}
+    ], "outputs": [
+      {"name": "emission", "ui_name": "Emission", "type": "closure"}
+    ]},
+    {"name": "environment_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "filename", "ui_name": "Filename", "type": "string", "flags": 0, "default": ""},
+      {"name": "colorspace", "ui_name": "Colorspace", "type": "string", "flags": 0, "default": ""},
+      {"name": "alpha_type", "ui_name": "Alpha Type", "type": "enum", "flags": 0, "default": 4, "enum": {"unassociated": 0, "associated": 1, "channel_packed": 2, "ignore": 3, "auto": 4}},
+      {"name": "interpolation", "ui_name": "Interpolation", "type": "enum", "flags": 0, "default": 0, "enum": {"linear": 0, "closest": 1, "cubic": 2, "smart": 3}},
+      {"name": "projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"equirectangular": 0, "mirror_ball": 1}},
+      {"name": "animated", "ui_name": "Animated", "type": "boolean", "flags": 0, "default": false},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 1025, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "alpha", "ui_name": "Alpha", "type": "float"}
+    ]},
+    {"name": "float_curve", "inputs": [
+      {"name": "curve", "ui_name": "Curve", "type": "array_float", "flags": 0, "default": null},
+      {"name": "min_x", "ui_name": "Min X", "type": "float", "flags": 0, "default": 0},
+      {"name": "max_x", "ui_name": "Max X", "type": "float", "flags": 0, "default": 1},
+      {"name": "extrapolate", "ui_name": "Extrapolate", "type": "boolean", "flags": 0, "default": true},
+      {"name": "fac", "ui_name": "Factor", "type": "float", "flags": 1, "default": 0},
+      {"name": "value", "ui_name": "Value", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value", "ui_name": "Value", "type": "float"}
+    ]},
+    {"name": "fresnel", "inputs": [
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 521, "default": [0, 0, 0]},
+      {"name": "IOR", "ui_name": "IOR", "type": "float", "flags": 1, "default": 1.5}
+    ], "outputs": [
+      {"name": "fac", "ui_name": "Fac", "type": "float"}
+    ]},
+    {"name": "gabor_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"2D": 0, "3D": 1}},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 17, "default": [0, 0, 0]},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 5},
+      {"name": "frequency", "ui_name": "Frequency", "type": "float", "flags": 1, "default": 2},
+      {"name": "anisotropy", "ui_name": "Anisotropy", "type": "float", "flags": 1, "default": 1},
+      {"name": "orientation_2d", "ui_name": "Orientation 2D", "type": "float", "flags": 1, "default": 0.785398185},
+      {"name": "orientation_3d", "ui_name": "Orientation 3D", "type": "vector", "flags": 1, "default": [1.41421354, 1.41421354, 0]}
+    ], "outputs": [
+      {"name": "value", "ui_name": "Value", "type": "float"},
+      {"name": "phase", "ui_name": "Phase", "type": "float"},
+      {"name": "intensity", "ui_name": "Intensity", "type": "float"}
+    ]},
+    {"name": "gamma", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "gamma", "ui_name": "Gamma", "type": "float", "flags": 1, "default": 1}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "geometry", "inputs": [
+    ], "outputs": [
+      {"name": "position", "ui_name": "Position", "type": "point"},
+      {"name": "normal", "ui_name": "Normal", "type": "normal"},
+      {"name": "tangent", "ui_name": "Tangent", "type": "normal"},
+      {"name": "true_normal", "ui_name": "True Normal", "type": "normal"},
+      {"name": "incoming", "ui_name": "Incoming", "type": "vector"},
+      {"name": "parametric", "ui_name": "Parametric", "type": "point"},
+      {"name": "backfacing", "ui_name": "Backfacing", "type": "float"},
+      {"name": "pointiness", "ui_name": "Pointiness", "type": "float"},
+      {"name": "random_per_island", "ui_name": "Random Per Island", "type": "float"}
+    ]},
+    {"name": "glass_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "distribution", "ui_name": "Distribution", "type": "enum", "flags": 0, "default": 24, "enum": {"beckmann": 23, "ggx": 24, "multi_ggx": 25}},
+      {"name": "roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 0},
+      {"name": "IOR", "ui_name": "IOR", "type": "float", "flags": 1, "default": 1.5}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "glossy_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "distribution", "ui_name": "Distribution", "type": "enum", "flags": 0, "default": 11, "enum": {"ggx": 11, "beckmann": 12, "multi_ggx": 13, "ashikhmin_shirley": 14}},
+      {"name": "tangent", "ui_name": "Tangent", "type": "vector", "flags": 2049, "default": [0, 0, 0]},
+      {"name": "roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "anisotropy", "ui_name": "Anisotropy", "type": "float", "flags": 1, "default": 0},
+      {"name": "rotation", "ui_name": "Rotation", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "gradient_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "gradient_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"linear": 0, "quadratic": 1, "easing": 2, "diagonal": 3, "radial": 4, "quadratic_sphere": 5, "spherical": 6}},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 17, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "fac", "ui_name": "Fac", "type": "float"}
+    ]},
+    {"name": "hair_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "component", "ui_name": "Component", "type": "enum", "flags": 0, "default": 19, "enum": {"reflection": 19, "transmission": 22}},
+      {"name": "offset", "ui_name": "Offset", "type": "float", "flags": 1, "default": 0},
+      {"name": "roughness_u", "ui_name": "RoughnessU", "type": "float", "flags": 1, "default": 0.200000003},
+      {"name": "roughness_v", "ui_name": "RoughnessV", "type": "float", "flags": 1, "default": 0.200000003},
+      {"name": "tangent", "ui_name": "Tangent", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "hair_info", "inputs": [
+    ], "outputs": [
+      {"name": "is_strand", "ui_name": "Is Strand", "type": "float"},
+      {"name": "intercept", "ui_name": "Intercept", "type": "float"},
+      {"name": "size", "ui_name": "Length", "type": "float"},
+      {"name": "thickness", "ui_name": "Thickness", "type": "float"},
+      {"name": "tangent_normal", "ui_name": "Tangent Normal", "type": "normal"},
+      {"name": "index", "ui_name": "Random", "type": "float"}
+    ]},
+    {"name": "holdout", "inputs": [
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "volume_mix_weight", "ui_name": "VolumeMixWeight", "type": "float", "flags": 5, "default": 0}
+    ], "outputs": [
+      {"name": "holdout", "ui_name": "Holdout", "type": "closure"}
+    ]},
+    {"name": "hsv", "inputs": [
+      {"name": "hue", "ui_name": "Hue", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "saturation", "ui_name": "Saturation", "type": "float", "flags": 1, "default": 1},
+      {"name": "value", "ui_name": "Value", "type": "float", "flags": 1, "default": 1},
+      {"name": "fac", "ui_name": "Fac", "type": "float", "flags": 1, "default": 1},
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "ies_light", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "ies", "ui_name": "IES", "type": "string", "flags": 0, "default": ""},
+      {"name": "filename", "ui_name": "File Name", "type": "string", "flags": 0, "default": ""},
+      {"name": "strength", "ui_name": "Strength", "type": "float", "flags": 1, "default": 1},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 129, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "fac", "ui_name": "Fac", "type": "float"}
+    ]},
+    {"name": "image_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "filename", "ui_name": "Filename", "type": "string", "flags": 0, "default": ""},
+      {"name": "colorspace", "ui_name": "Colorspace", "type": "string", "flags": 0, "default": ""},
+      {"name": "alpha_type", "ui_name": "Alpha Type", "type": "enum", "flags": 0, "default": 4, "enum": {"unassociated": 0, "associated": 1, "channel_packed": 2, "ignore": 3, "auto": 4}},
+      {"name": "interpolation", "ui_name": "Interpolation", "type": "enum", "flags": 0, "default": 0, "enum": {"linear": 0, "closest": 1, "cubic": 2, "smart": 3}},
+      {"name": "extension", "ui_name": "Extension", "type": "enum", "flags": 0, "default": 0, "enum": {"periodic": 0, "clamp": 1, "black": 2, "mirror": 3}},
+      {"name": "projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "box": 1, "sphere": 2, "tube": 3}},
+      {"name": "projection_blend", "ui_name": "Projection Blend", "type": "float", "flags": 0, "default": 0},
+      {"name": "tiles", "ui_name": "Tiles", "type": "array_int", "flags": 0, "default": null},
+      {"name": "animated", "ui_name": "Animated", "type": "boolean", "flags": 0, "default": false},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 65, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "alpha", "ui_name": "Alpha", "type": "float"}
+    ]},
+    {"name": "invert", "inputs": [
+      {"name": "fac", "ui_name": "Fac", "type": "float", "flags": 1, "default": 1},
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "layer_weight", "inputs": [
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 521, "default": [0, 0, 0]},
+      {"name": "blend", "ui_name": "Blend", "type": "float", "flags": 1, "default": 0.5}
+    ], "outputs": [
+      {"name": "fresnel", "ui_name": "Fresnel", "type": "float"},
+      {"name": "facing", "ui_name": "Facing", "type": "float"}
+    ]},
+    {"name": "light_falloff", "inputs": [
+      {"name": "strength", "ui_name": "Strength", "type": "float", "flags": 1, "default": 100},
+      {"name": "smooth", "ui_name": "Smooth", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "quadratic", "ui_name": "Quadratic", "type": "float"},
+      {"name": "linear", "ui_name": "Linear", "type": "float"},
+      {"name": "constant", "ui_name": "Constant", "type": "float"}
+    ]},
+    {"name": "light_path", "inputs": [
+    ], "outputs": [
+      {"name": "is_camera_ray", "ui_name": "Is Camera Ray", "type": "float"},
+      {"name": "is_shadow_ray", "ui_name": "Is Shadow Ray", "type": "float"},
+      {"name": "is_diffuse_ray", "ui_name": "Is Diffuse Ray", "type": "float"},
+      {"name": "is_glossy_ray", "ui_name": "Is Glossy Ray", "type": "float"},
+      {"name": "is_singular_ray", "ui_name": "Is Singular Ray", "type": "float"},
+      {"name": "is_reflection_ray", "ui_name": "Is Reflection Ray", "type": "float"},
+      {"name": "is_transmission_ray", "ui_name": "Is Transmission Ray", "type": "float"},
+      {"name": "is_volume_scatter_ray", "ui_name": "Is Volume Scatter Ray", "type": "float"},
+      {"name": "ray_length", "ui_name": "Ray Length", "type": "float"},
+      {"name": "ray_depth", "ui_name": "Ray Depth", "type": "float"},
+      {"name": "diffuse_depth", "ui_name": "Diffuse Depth", "type": "float"},
+      {"name": "glossy_depth", "ui_name": "Glossy Depth", "type": "float"},
+      {"name": "transparent_depth", "ui_name": "Transparent Depth", "type": "float"},
+      {"name": "transmission_depth", "ui_name": "Transmission Depth", "type": "float"}
+    ]},
+    {"name": "magic_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "depth", "ui_name": "Depth", "type": "int", "flags": 0, "default": 2},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 17, "default": [0, 0, 0]},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 5},
+      {"name": "distortion", "ui_name": "Distortion", "type": "float", "flags": 1, "default": 1}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "fac", "ui_name": "Fac", "type": "float"}
+    ]},
+    {"name": "map_range", "inputs": [
+      {"name": "range_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"linear": 0, "stepped": 1, "smoothstep": 2, "smootherstep": 3}},
+      {"name": "value", "ui_name": "Value", "type": "float", "flags": 1, "default": 1},
+      {"name": "from_min", "ui_name": "From Min", "type": "float", "flags": 1, "default": 0},
+      {"name": "from_max", "ui_name": "From Max", "type": "float", "flags": 1, "default": 1},
+      {"name": "to_min", "ui_name": "To Min", "type": "float", "flags": 1, "default": 0},
+      {"name": "to_max", "ui_name": "To Max", "type": "float", "flags": 1, "default": 1},
+      {"name": "steps", "ui_name": "Steps", "type": "float", "flags": 1, "default": 4},
+      {"name": "clamp", "ui_name": "Clamp", "type": "boolean", "flags": 1, "default": false}
+    ], "outputs": [
+      {"name": "result", "ui_name": "Result", "type": "float"}
+    ]},
+    {"name": "mapping", "inputs": [
+      {"name": "mapping_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 1, "default": [0, 0, 0]},
+      {"name": "location", "ui_name": "Location", "type": "point", "flags": 1, "default": [0, 0, 0]},
+      {"name": "rotation", "ui_name": "Rotation", "type": "point", "flags": 1, "default": [0, 0, 0]},
+      {"name": "scale", "ui_name": "Scale", "type": "point", "flags": 1, "default": [1, 1, 1]}
+    ], "outputs": [
+      {"name": "vector", "ui_name": "Vector", "type": "point"}
+    ]},
+    {"name": "math", "inputs": [
+      {"name": "math_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"add": 0, "subtract": 1, "multiply": 2, "divide": 3, "sine": 4, "cosine": 5, "tangent": 6, "arcsine": 7, "arccosine": 8, "arctangent": 9, "power": 10, "logarithm": 11, "minimum": 12, "maximum": 13, "round": 14, "less_than": 15, "greater_than": 16, "modulo": 17, "absolute": 18, "arctan2": 19, "floor": 20, "ceil": 21, "fraction": 22, "sqrt": 23, "inversesqrt": 24, "sign": 25, "exponent": 26, "radians": 27, "degrees": 28, "sinh": 29, "cosh": 30, "tanh": 31, "trunc": 32, "snap": 33, "wrap": 34, "compare": 35, "multiply_add": 36, "pingpong": 37, "smoothmin": 38, "smoothmax": 39, "floored_modulo": 40}},
+      {"name": "use_clamp", "ui_name": "Use Clamp", "type": "boolean", "flags": 0, "default": false},
+      {"name": "value1", "ui_name": "Value1", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "value2", "ui_name": "Value2", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "value3", "ui_name": "Value3", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value", "ui_name": "Value", "type": "float"}
+    ]},
+    {"name": "metallic_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Base Color", "type": "color", "flags": 1, "default": [0.616999984, 0.577000022, 0.540000021]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "distribution", "ui_name": "Distribution", "type": "enum", "flags": 0, "default": 13, "enum": {"ggx": 11, "beckmann": 12, "multi_ggx": 13}},
+      {"name": "fresnel_type", "ui_name": "fresnel_type", "type": "enum", "flags": 0, "default": 10, "enum": {"physical_conductor": 9, "f82": 10}},
+      {"name": "edge_tint", "ui_name": "Edge Tint", "type": "color", "flags": 1, "default": [0.694999993, 0.726000011, 0.769999981]},
+      {"name": "ior", "ui_name": "IOR", "type": "vector", "flags": 1, "default": [2.75699997, 2.51300001, 2.23099995]},
+      {"name": "k", "ui_name": "Extinction", "type": "vector", "flags": 1, "default": [3.8670001, 3.40400004, 3.00900006]},
+      {"name": "tangent", "ui_name": "Tangent", "type": "vector", "flags": 2049, "default": [0, 0, 0]},
+      {"name": "roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "anisotropy", "ui_name": "Anisotropy", "type": "float", "flags": 1, "default": 0},
+      {"name": "rotation", "ui_name": "Rotation", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "mix", "inputs": [
+      {"name": "mix_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"mix": 0, "add": 1, "multiply": 2, "subtract": 3, "screen": 4, "divide": 5, "difference": 6, "darken": 7, "lighten": 8, "overlay": 9, "dodge": 10, "burn": 11, "hue": 12, "saturation": 13, "value": 14, "color": 15, "soft_light": 16, "linear_light": 17, "exclusion": 18}},
+      {"name": "use_clamp", "ui_name": "Use Clamp", "type": "boolean", "flags": 0, "default": false},
+      {"name": "fac", "ui_name": "Fac", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "color1", "ui_name": "Color1", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "color2", "ui_name": "Color2", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "mix_closure", "inputs": [
+      {"name": "fac", "ui_name": "Fac", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "closure1", "ui_name": "Closure1", "type": "closure", "flags": 1, "default": null},
+      {"name": "closure2", "ui_name": "Closure2", "type": "closure", "flags": 1, "default": null}
+    ], "outputs": [
+      {"name": "closure", "ui_name": "Closure", "type": "closure"}
+    ]},
+    {"name": "mix_closure_weight", "inputs": [
+      {"name": "weight", "ui_name": "Weight", "type": "float", "flags": 1, "default": 1},
+      {"name": "fac", "ui_name": "Fac", "type": "float", "flags": 1, "default": 1}
+    ], "outputs": [
+      {"name": "weight1", "ui_name": "Weight1", "type": "float"},
+      {"name": "weight2", "ui_name": "Weight2", "type": "float"}
+    ]},
+    {"name": "mix_color", "inputs": [
+      {"name": "blend_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"mix": 0, "add": 1, "multiply": 2, "subtract": 3, "screen": 4, "divide": 5, "difference": 6, "darken": 7, "lighten": 8, "overlay": 9, "dodge": 10, "burn": 11, "hue": 12, "saturation": 13, "value": 14, "color": 15, "soft_light": 16, "linear_light": 17, "exclusion": 18}},
+      {"name": "fac", "ui_name": "Factor", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "a", "ui_name": "A", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "b", "ui_name": "B", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "use_clamp_result", "ui_name": "Use Clamp Result", "type": "boolean", "flags": 0, "default": false},
+      {"name": "use_clamp", "ui_name": "Use Clamp", "type": "boolean", "flags": 0, "default": true}
+    ], "outputs": [
+      {"name": "result", "ui_name": "Result", "type": "color"}
+    ]},
+    {"name": "mix_float", "inputs": [
+      {"name": "fac", "ui_name": "Factor", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "a", "ui_name": "A", "type": "float", "flags": 1, "default": 0},
+      {"name": "b", "ui_name": "B", "type": "float", "flags": 1, "default": 0},
+      {"name": "use_clamp", "ui_name": "Use Clamp", "type": "boolean", "flags": 0, "default": true}
+    ], "outputs": [
+      {"name": "result", "ui_name": "Result", "type": "float"}
+    ]},
+    {"name": "mix_vector", "inputs": [
+      {"name": "fac", "ui_name": "Factor", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "a", "ui_name": "A", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "b", "ui_name": "B", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "use_clamp", "ui_name": "Use Clamp", "type": "boolean", "flags": 0, "default": true}
+    ], "outputs": [
+      {"name": "result", "ui_name": "Result", "type": "vector"}
+    ]},
+    {"name": "mix_vector_non_uniform", "inputs": [
+      {"name": "fac", "ui_name": "Factor", "type": "vector", "flags": 1, "default": [0.5, 0.5, 0.5]},
+      {"name": "a", "ui_name": "A", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "b", "ui_name": "B", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "use_clamp", "ui_name": "Use Clamp", "type": "boolean", "flags": 0, "default": true}
+    ], "outputs": [
+      {"name": "result", "ui_name": "Result", "type": "vector"}
+    ]},
+    {"name": "noise_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "dimensions", "ui_name": "Dimensions", "type": "enum", "flags": 0, "default": 3, "enum": {"1D": 1, "2D": 2, "3D": 3, "4D": 4}},
+      {"name": "type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"multifractal": 0, "fBM": 1, "hybrid_multifractal": 2, "ridged_multifractal": 3, "hetero_terrain": 4}},
+      {"name": "use_normalize", "ui_name": "Normalize", "type": "boolean", "flags": 0, "default": true},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 17, "default": [0, 0, 0]},
+      {"name": "w", "ui_name": "W", "type": "float", "flags": 1, "default": 0},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 1},
+      {"name": "detail", "ui_name": "Detail", "type": "float", "flags": 1, "default": 2},
+      {"name": "roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "lacunarity", "ui_name": "Lacunarity", "type": "float", "flags": 1, "default": 2},
+      {"name": "offset", "ui_name": "Offset", "type": "float", "flags": 1, "default": 0},
+      {"name": "gain", "ui_name": "Gain", "type": "float", "flags": 1, "default": 1},
+      {"name": "distortion", "ui_name": "Distortion", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "fac", "ui_name": "Fac", "type": "float"},
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "normal", "inputs": [
+      {"name": "direction", "ui_name": "direction", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "normal", "ui_name": "Normal", "type": "normal"},
+      {"name": "dot", "ui_name": "Dot", "type": "float"}
+    ]},
+    {"name": "normal_map", "inputs": [
+      {"name": "space", "ui_name": "Space", "type": "enum", "flags": 0, "default": 0, "enum": {"tangent": 0, "object": 1, "world": 2, "blender_object": 3, "blender_world": 4}},
+      {"name": "attribute", "ui_name": "Attribute", "type": "string", "flags": 0, "default": ""},
+      {"name": "strength", "ui_name": "Strength", "type": "float", "flags": 1, "default": 1},
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.5, 0.5, 1]}
+    ], "outputs": [
+      {"name": "normal", "ui_name": "Normal", "type": "normal"}
+    ]},
+    {"name": "object_info", "inputs": [
+    ], "outputs": [
+      {"name": "location", "ui_name": "Location", "type": "vector"},
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "alpha", "ui_name": "Alpha", "type": "float"},
+      {"name": "object_index", "ui_name": "Object Index", "type": "float"},
+      {"name": "material_index", "ui_name": "Material Index", "type": "float"},
+      {"name": "random", "ui_name": "Random", "type": "float"}
+    ]},
+    {"name": "output", "inputs": [
+      {"name": "surface", "ui_name": "Surface", "type": "closure", "flags": 1, "default": null},
+      {"name": "volume", "ui_name": "Volume", "type": "closure", "flags": 1, "default": null},
+      {"name": "displacement", "ui_name": "Displacement", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+    ]},
+    {"name": "particle_info", "inputs": [
+    ], "outputs": [
+      {"name": "index", "ui_name": "Index", "type": "float"},
+      {"name": "random", "ui_name": "Random", "type": "float"},
+      {"name": "age", "ui_name": "Age", "type": "float"},
+      {"name": "lifetime", "ui_name": "Lifetime", "type": "float"},
+      {"name": "location", "ui_name": "Location", "type": "point"},
+      {"name": "size", "ui_name": "Size", "type": "float"},
+      {"name": "velocity", "ui_name": "Velocity", "type": "vector"},
+      {"name": "angular_velocity", "ui_name": "Angular Velocity", "type": "vector"}
+    ]},
+    {"name": "phong_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "exponent", "ui_name": "Exponent", "type": "float", "flags": 1, "default": 30},
+      {"name": "cosine", "ui_name": "Cosine", "type": "float", "flags": 1, "default": 1}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "point_density_texture", "inputs": [
+      {"name": "filename", "ui_name": "Filename", "type": "string", "flags": 0, "default": ""},
+      {"name": "space", "ui_name": "Space", "type": "enum", "flags": 0, "default": 0, "enum": {"object": 0, "world": 1}},
+      {"name": "interpolation", "ui_name": "Interpolation", "type": "enum", "flags": 0, "default": 0, "enum": {"linear": 0, "closest": 1, "cubic": 2, "smart": 3}},
+      {"name": "tfm", "ui_name": "Transform", "type": "transform", "flags": 0, "default": null},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 1025, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "density", "ui_name": "Density", "type": "float"},
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "point_info", "inputs": [
+    ], "outputs": [
+      {"name": "position", "ui_name": "Position", "type": "point"},
+      {"name": "radius", "ui_name": "Radius", "type": "float"},
+      {"name": "random", "ui_name": "Random", "type": "float"}
+    ]},
+    {"name": "principled_bsdf", "inputs": [
+      {"name": "distribution", "ui_name": "Distribution", "type": "enum", "flags": 0, "default": 25, "enum": {"ggx": 24, "multi_ggx": 25}},
+      {"name": "subsurface_method", "ui_name": "Subsurface Method", "type": "enum", "flags": 0, "default": 31, "enum": {"burley": 30, "random_walk": 31, "random_walk_skin": 32}},
+      {"name": "base_color", "ui_name": "Base Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "metallic", "ui_name": "Metallic", "type": "float", "flags": 1, "default": 0},
+      {"name": "roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "ior", "ui_name": "IOR", "type": "float", "flags": 1, "default": 1.5},
+      {"name": "alpha", "ui_name": "Alpha", "type": "float", "flags": 1, "default": 1},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "diffuse_roughness", "ui_name": "Diffuse Roughness", "type": "float", "flags": 1, "default": 0},
+      {"name": "subsurface_weight", "ui_name": "Subsurface Weight", "type": "float", "flags": 1, "default": 0},
+      {"name": "subsurface_scale", "ui_name": "Subsurface Scale", "type": "float", "flags": 1, "default": 0.100000001},
+      {"name": "subsurface_radius", "ui_name": "Subsurface Radius", "type": "vector", "flags": 1, "default": [0.100000001, 0.100000001, 0.100000001]},
+      {"name": "subsurface_ior", "ui_name": "Subsurface IOR", "type": "float", "flags": 1, "default": 1.39999998},
+      {"name": "subsurface_anisotropy", "ui_name": "Subsurface Anisotropy", "type": "float", "flags": 1, "default": 0},
+      {"name": "specular_ior_level", "ui_name": "Specular IOR Level", "type": "float", "flags": 1, "default": 0},
+      {"name": "specular_tint", "ui_name": "Specular Tint", "type": "color", "flags": 1, "default": [1, 1, 1]},
+      {"name": "anisotropic", "ui_name": "Anisotropic", "type": "float", "flags": 1, "default": 0},
+      {"name": "anisotropic_rotation", "ui_name": "Anisotropic Rotation", "type": "float", "flags": 1, "default": 0},
+      {"name": "tangent", "ui_name": "Tangent", "type": "normal", "flags": 2049, "default": [0, 0, 0]},
+      {"name": "transmission_weight", "ui_name": "Transmission Weight", "type": "float", "flags": 1, "default": 0},
+      {"name": "sheen_weight", "ui_name": "Sheen Weight", "type": "float", "flags": 1, "default": 0},
+      {"name": "sheen_roughness", "ui_name": "Sheen Roughness", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "sheen_tint", "ui_name": "Sheen Tint", "type": "color", "flags": 1, "default": [1, 1, 1]},
+      {"name": "coat_weight", "ui_name": "Coat Weight", "type": "float", "flags": 1, "default": 0},
+      {"name": "coat_roughness", "ui_name": "Coat Roughness", "type": "float", "flags": 1, "default": 0.0299999993},
+      {"name": "coat_ior", "ui_name": "Coat IOR", "type": "float", "flags": 1, "default": 1.5},
+      {"name": "coat_tint", "ui_name": "Coat Tint", "type": "color", "flags": 1, "default": [1, 1, 1]},
+      {"name": "coat_normal", "ui_name": "Coat Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "emission_color", "ui_name": "Emission Color", "type": "color", "flags": 1, "default": [1, 1, 1]},
+      {"name": "emission_strength", "ui_name": "Emission Strength", "type": "float", "flags": 1, "default": 0},
+      {"name": "thin_film_thickness", "ui_name": "Thin Film Thickness", "type": "float", "flags": 1, "default": 0},
+      {"name": "thin_film_ior", "ui_name": "Thin Film IOR", "type": "float", "flags": 1, "default": 1.29999995},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "principled_hair_bsdf", "inputs": [
+      {"name": "model", "ui_name": "Model", "type": "enum", "flags": 0, "default": 1, "enum": {"Chiang": 0, "Huang": 1}},
+      {"name": "parametrization", "ui_name": "Parametrization", "type": "enum", "flags": 0, "default": 0, "enum": {"Direct coloring": 0, "Melanin concentration": 1, "Absorption coefficient": 2}},
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.0175129995, 0.00576299988, 0.00205900008]},
+      {"name": "melanin", "ui_name": "Melanin", "type": "float", "flags": 1, "default": 0.800000012},
+      {"name": "melanin_redness", "ui_name": "Melanin Redness", "type": "float", "flags": 1, "default": 1},
+      {"name": "tint", "ui_name": "Tint", "type": "color", "flags": 1, "default": [1, 1, 1]},
+      {"name": "absorption_coefficient", "ui_name": "Absorption Coefficient", "type": "vector", "flags": 1, "default": [0.245530993, 0.519999981, 1.36500001]},
+      {"name": "aspect_ratio", "ui_name": "Aspect Ratio", "type": "float", "flags": 1, "default": 0.850000024},
+      {"name": "offset", "ui_name": "Offset", "type": "float", "flags": 1, "default": 0.0349065848},
+      {"name": "roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 0.300000012},
+      {"name": "radial_roughness", "ui_name": "Radial Roughness", "type": "float", "flags": 1, "default": 0.300000012},
+      {"name": "coat", "ui_name": "Coat", "type": "float", "flags": 1, "default": 0},
+      {"name": "ior", "ui_name": "IOR", "type": "float", "flags": 1, "default": 1.54999995},
+      {"name": "random_roughness", "ui_name": "Random Roughness", "type": "float", "flags": 1, "default": 0},
+      {"name": "random_color", "ui_name": "Random Color", "type": "float", "flags": 1, "default": 0},
+      {"name": "random", "ui_name": "Random", "type": "float", "flags": 1, "default": 0},
+      {"name": "R", "ui_name": "R lobe", "type": "float", "flags": 1, "default": 1},
+      {"name": "TT", "ui_name": "TT lobe", "type": "float", "flags": 1, "default": 1},
+      {"name": "TRT", "ui_name": "TRT lobe", "type": "float", "flags": 1, "default": 1},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "principled_volume", "inputs": [
+      {"name": "density_attribute", "ui_name": "Density Attribute", "type": "string", "flags": 1, "default": ""},
+      {"name": "color_attribute", "ui_name": "Color Attribute", "type": "string", "flags": 1, "default": ""},
+      {"name": "temperature_attribute", "ui_name": "Temperature Attribute", "type": "string", "flags": 1, "default": ""},
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.5, 0.5, 0.5]},
+      {"name": "density", "ui_name": "Density", "type": "float", "flags": 1, "default": 1},
+      {"name": "anisotropy", "ui_name": "Anisotropy", "type": "float", "flags": 1, "default": 0},
+      {"name": "absorption_color", "ui_name": "Absorption Color", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "emission_strength", "ui_name": "Emission Strength", "type": "float", "flags": 1, "default": 0},
+      {"name": "emission_color", "ui_name": "Emission Color", "type": "color", "flags": 1, "default": [1, 1, 1]},
+      {"name": "blackbody_intensity", "ui_name": "Blackbody Intensity", "type": "float", "flags": 1, "default": 0},
+      {"name": "blackbody_tint", "ui_name": "Blackbody Tint", "type": "color", "flags": 1, "default": [1, 1, 1]},
+      {"name": "temperature", "ui_name": "Temperature", "type": "float", "flags": 1, "default": 1000},
+      {"name": "volume_mix_weight", "ui_name": "VolumeMixWeight", "type": "float", "flags": 5, "default": 0}
+    ], "outputs": [
+      {"name": "volume", "ui_name": "Volume", "type": "closure"}
+    ]},
+    {"name": "ray_portal_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [1, 1, 1]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "position", "ui_name": "Position", "type": "vector", "flags": 1025, "default": [0, 0, 0]},
+      {"name": "direction", "ui_name": "Direction", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "refraction_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "distribution", "ui_name": "Distribution", "type": "enum", "flags": 0, "default": 21, "enum": {"beckmann": 20, "ggx": 21}},
+      {"name": "roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 0},
+      {"name": "IOR", "ui_name": "IOR", "type": "float", "flags": 1, "default": 0.300000012}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "rgb_curves", "inputs": [
+      {"name": "curves", "ui_name": "Curves", "type": "array_color", "flags": 0, "default": null},
+      {"name": "min_x", "ui_name": "Min X", "type": "float", "flags": 0, "default": 0},
+      {"name": "max_x", "ui_name": "Max X", "type": "float", "flags": 0, "default": 1},
+      {"name": "extrapolate", "ui_name": "Extrapolate", "type": "boolean", "flags": 0, "default": true},
+      {"name": "fac", "ui_name": "Fac", "type": "float", "flags": 1, "default": 0},
+      {"name": "value", "ui_name": "Color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "rgb_ramp", "inputs": [
+      {"name": "ramp", "ui_name": "Ramp", "type": "array_color", "flags": 0, "default": null},
+      {"name": "ramp_alpha", "ui_name": "Ramp Alpha", "type": "array_float", "flags": 0, "default": null},
+      {"name": "interpolate", "ui_name": "Interpolate", "type": "boolean", "flags": 0, "default": true},
+      {"name": "fac", "ui_name": "Fac", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "alpha", "ui_name": "Alpha", "type": "float"}
+    ]},
+    {"name": "rgb_to_bw", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "val", "ui_name": "Val", "type": "float"}
+    ]},
+    {"name": "scatter_volume", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "density", "ui_name": "Density", "type": "float", "flags": 1, "default": 1},
+      {"name": "anisotropy", "ui_name": "Anisotropy", "type": "float", "flags": 1, "default": 0},
+      {"name": "IOR", "ui_name": "IOR", "type": "float", "flags": 1, "default": 1.33000004},
+      {"name": "backscatter", "ui_name": "Backscatter", "type": "float", "flags": 1, "default": 0.100000001},
+      {"name": "alpha", "ui_name": "Alpha", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "diameter", "ui_name": "Diameter", "type": "float", "flags": 1, "default": 20},
+      {"name": "phase", "ui_name": "Phase", "type": "enum", "flags": 0, "default": 36, "enum": {"Henyey-Greenstein": 36, "Mie": 37, "Fournier-Forand": 38, "Rayleigh": 39, "Draine": 40}},
+      {"name": "volume_mix_weight", "ui_name": "VolumeMixWeight", "type": "float", "flags": 5, "default": 0}
+    ], "outputs": [
+      {"name": "volume", "ui_name": "Volume", "type": "closure"}
+    ]},
+    {"name": "separate_color", "inputs": [
+      {"name": "color_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"rgb": 0, "hsv": 1, "hsl": 2}},
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "r", "ui_name": "Red", "type": "float"},
+      {"name": "g", "ui_name": "Green", "type": "float"},
+      {"name": "b", "ui_name": "Blue", "type": "float"}
+    ]},
+    {"name": "separate_hsv", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "h", "ui_name": "H", "type": "float"},
+      {"name": "s", "ui_name": "S", "type": "float"},
+      {"name": "v", "ui_name": "V", "type": "float"}
+    ]},
+    {"name": "separate_rgb", "inputs": [
+      {"name": "color", "ui_name": "Image", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "r", "ui_name": "R", "type": "float"},
+      {"name": "g", "ui_name": "G", "type": "float"},
+      {"name": "b", "ui_name": "B", "type": "float"}
+    ]},
+    {"name": "separate_xyz", "inputs": [
+      {"name": "vector", "ui_name": "Vector", "type": "color", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "x", "ui_name": "X", "type": "float"},
+      {"name": "y", "ui_name": "Y", "type": "float"},
+      {"name": "z", "ui_name": "Z", "type": "float"}
+    ]},
+    {"name": "set_normal", "inputs": [
+      {"name": "direction", "ui_name": "Direction", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "normal", "ui_name": "Normal", "type": "normal"}
+    ]},
+    {"name": "sheen_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 1},
+      {"name": "distribution", "ui_name": "Distribution", "type": "enum", "flags": 0, "default": 6, "enum": {"microfiber": 6, "ashikhmin": 15}}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "sky_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "sky_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 2, "enum": {"preetham": 0, "hosek_wilkie": 1, "nishita_improved": 2}},
+      {"name": "sun_direction", "ui_name": "Sun Direction", "type": "vector", "flags": 0, "default": [0, 0, 1]},
+      {"name": "turbidity", "ui_name": "Turbidity", "type": "float", "flags": 0, "default": 2.20000005},
+      {"name": "ground_albedo", "ui_name": "Ground Albedo", "type": "float", "flags": 0, "default": 0.300000012},
+      {"name": "sun_disc", "ui_name": "Sun Disc", "type": "boolean", "flags": 0, "default": true},
+      {"name": "sun_size", "ui_name": "Sun Size", "type": "float", "flags": 0, "default": 0.00951199979},
+      {"name": "sun_intensity", "ui_name": "Sun Intensity", "type": "float", "flags": 0, "default": 1},
+      {"name": "sun_elevation", "ui_name": "Sun Elevation", "type": "float", "flags": 0, "default": 0.261799395},
+      {"name": "sun_rotation", "ui_name": "Sun Rotation", "type": "float", "flags": 0, "default": 0},
+      {"name": "altitude", "ui_name": "Altitude", "type": "float", "flags": 0, "default": 1},
+      {"name": "air_density", "ui_name": "Air", "type": "float", "flags": 0, "default": 1},
+      {"name": "dust_density", "ui_name": "Dust", "type": "float", "flags": 0, "default": 1},
+      {"name": "ozone_density", "ui_name": "Ozone", "type": "float", "flags": 0, "default": 1},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 17, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "subsurface_scattering", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "method", "ui_name": "Method", "type": "enum", "flags": 0, "default": 31, "enum": {"burley": 30, "random_walk": 31, "random_walk_skin": 32}},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 0.00999999978},
+      {"name": "radius", "ui_name": "Radius", "type": "vector", "flags": 1, "default": [0.100000001, 0.100000001, 0.100000001]},
+      {"name": "subsurface_ior", "ui_name": "IOR", "type": "float", "flags": 1, "default": 1.39999998},
+      {"name": "subsurface_roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 1},
+      {"name": "subsurface_anisotropy", "ui_name": "Anisotropy", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "BSSRDF", "ui_name": "BSSRDF", "type": "closure"}
+    ]},
+    {"name": "tangent", "inputs": [
+      {"name": "direction_type", "ui_name": "Direction Type", "type": "enum", "flags": 0, "default": 0, "enum": {"radial": 0, "uv_map": 1}},
+      {"name": "axis", "ui_name": "Axis", "type": "enum", "flags": 0, "default": 0, "enum": {"x": 0, "y": 1, "z": 2}},
+      {"name": "attribute", "ui_name": "Attribute", "type": "string", "flags": 0, "default": ""}
+    ], "outputs": [
+      {"name": "tangent", "ui_name": "Tangent", "type": "normal"}
+    ]},
+    {"name": "texture_coordinate", "inputs": [
+      {"name": "from_dupli", "ui_name": "From Dupli", "type": "boolean", "flags": 0, "default": false},
+      {"name": "use_transform", "ui_name": "Use Transform", "type": "boolean", "flags": 0, "default": false},
+      {"name": "ob_tfm", "ui_name": "Object Transform", "type": "transform", "flags": 0, "default": null}
+    ], "outputs": [
+      {"name": "generated", "ui_name": "Generated", "type": "point"},
+      {"name": "normal", "ui_name": "Normal", "type": "normal"},
+      {"name": "UV", "ui_name": "UV", "type": "point"},
+      {"name": "object", "ui_name": "Object", "type": "point"},
+      {"name": "camera", "ui_name": "Camera", "type": "point"},
+      {"name": "window", "ui_name": "Window", "type": "point"},
+      {"name": "reflection", "ui_name": "Reflection", "type": "normal"}
+    ]},
+    {"name": "toon_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0},
+      {"name": "component", "ui_name": "Component", "type": "enum", "flags": 0, "default": 7, "enum": {"diffuse": 7, "glossy": 18}},
+      {"name": "size", "ui_name": "Size", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "smooth", "ui_name": "Smooth", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "translucent_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [0.800000012, 0.800000012, 0.800000012]},
+      {"name": "normal", "ui_name": "Normal", "type": "normal", "flags": 513, "default": [0, 0, 0]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "transparent_bsdf", "inputs": [
+      {"name": "color", "ui_name": "Color", "type": "color", "flags": 1, "default": [1, 1, 1]},
+      {"name": "surface_mix_weight", "ui_name": "SurfaceMixWeight", "type": "float", "flags": 5, "default": 0}
+    ], "outputs": [
+      {"name": "BSDF", "ui_name": "BSDF", "type": "closure"}
+    ]},
+    {"name": "uvmap", "inputs": [
+      {"name": "attribute", "ui_name": "attribute", "type": "string", "flags": 0, "default": ""},
+      {"name": "from_dupli", "ui_name": "from dupli", "type": "boolean", "flags": 1, "default": false}
+    ], "outputs": [
+      {"name": "UV", "ui_name": "UV", "type": "point"}
+    ]},
+    {"name": "value", "inputs": [
+      {"name": "value", "ui_name": "Value", "type": "float", "flags": 0, "default": 0}
+    ], "outputs": [
+      {"name": "value", "ui_name": "Value", "type": "float"}
+    ]},
+    {"name": "vector_curves", "inputs": [
+      {"name": "curves", "ui_name": "Curves", "type": "array_vector", "flags": 0, "default": null},
+      {"name": "min_x", "ui_name": "Min X", "type": "float", "flags": 0, "default": 0},
+      {"name": "max_x", "ui_name": "Max X", "type": "float", "flags": 0, "default": 1},
+      {"name": "extrapolate", "ui_name": "Extrapolate", "type": "boolean", "flags": 0, "default": true},
+      {"name": "fac", "ui_name": "Fac", "type": "float", "flags": 1, "default": 0},
+      {"name": "value", "ui_name": "Vector", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "value", "ui_name": "Vector", "type": "vector"}
+    ]},
+    {"name": "vector_displacement", "inputs": [
+      {"name": "space", "ui_name": "Space", "type": "enum", "flags": 0, "default": 0, "enum": {"tangent": 0, "object": 1, "world": 2}},
+      {"name": "attribute", "ui_name": "Attribute", "type": "string", "flags": 0, "default": ""},
+      {"name": "vector", "ui_name": "Vector", "type": "color", "flags": 1, "default": [0, 0, 0]},
+      {"name": "midlevel", "ui_name": "Midlevel", "type": "float", "flags": 1, "default": 0},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 1}
+    ], "outputs": [
+      {"name": "displacement", "ui_name": "Displacement", "type": "vector"}
+    ]},
+    {"name": "vector_map_range", "inputs": [
+      {"name": "range_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"linear": 0, "stepped": 1, "smoothstep": 2, "smootherstep": 3}},
+      {"name": "vector", "ui_name": "Vector", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "from_min", "ui_name": "From_Min_FLOAT3", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "from_max", "ui_name": "From_Max_FLOAT3", "type": "vector", "flags": 1, "default": [1, 1, 1]},
+      {"name": "to_min", "ui_name": "To_Min_FLOAT3", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "to_max", "ui_name": "To_Max_FLOAT3", "type": "vector", "flags": 1, "default": [1, 1, 1]},
+      {"name": "steps", "ui_name": "Steps_FLOAT3", "type": "vector", "flags": 1, "default": [4, 4, 4]},
+      {"name": "use_clamp", "ui_name": "Use Clamp", "type": "boolean", "flags": 0, "default": false}
+    ], "outputs": [
+      {"name": "vector", "ui_name": "Vector", "type": "vector"}
+    ]},
+    {"name": "vector_math", "inputs": [
+      {"name": "math_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"add": 0, "subtract": 1, "multiply": 2, "divide": 3, "cross_product": 4, "project": 5, "reflect": 6, "dot_product": 7, "distance": 8, "length": 9, "scale": 10, "normalize": 11, "snap": 12, "floor": 13, "ceil": 14, "modulo": 15, "fraction": 16, "absolute": 17, "minimum": 18, "maximum": 19, "wrap": 20, "sine": 21, "cosine": 22, "tangent": 23, "refract": 24, "faceforward": 25, "multiply_add": 26}},
+      {"name": "vector1", "ui_name": "Vector1", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "vector2", "ui_name": "Vector2", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "vector3", "ui_name": "Vector3", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 1}
+    ], "outputs": [
+      {"name": "value", "ui_name": "Value", "type": "float"},
+      {"name": "vector", "ui_name": "Vector", "type": "vector"}
+    ]},
+    {"name": "vector_rotate", "inputs": [
+      {"name": "rotate_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"axis": 0, "x_axis": 1, "y_axis": 2, "z_axis": 3, "euler_xyz": 4}},
+      {"name": "invert", "ui_name": "Invert", "type": "boolean", "flags": 0, "default": false},
+      {"name": "vector", "ui_name": "Vector", "type": "vector", "flags": 1, "default": [0, 0, 0]},
+      {"name": "rotation", "ui_name": "Rotation", "type": "point", "flags": 1, "default": [0, 0, 0]},
+      {"name": "center", "ui_name": "Center", "type": "point", "flags": 1, "default": [0, 0, 0]},
+      {"name": "axis", "ui_name": "Axis", "type": "vector", "flags": 1, "default": [0, 0, 1]},
+      {"name": "angle", "ui_name": "Angle", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "vector", "ui_name": "Vector", "type": "vector"}
+    ]},
+    {"name": "vector_transform", "inputs": [
+      {"name": "transform_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"vector": 0, "point": 1, "normal": 2}},
+      {"name": "convert_from", "ui_name": "Convert From", "type": "enum", "flags": 0, "default": 0, "enum": {"world": 0, "object": 1, "camera": 2}},
+      {"name": "convert_to", "ui_name": "Convert To", "type": "enum", "flags": 0, "default": 1, "enum": {"world": 0, "object": 1, "camera": 2}},
+      {"name": "vector", "ui_name": "Vector", "type": "vector", "flags": 1, "default": [0, 0, 0]}
+    ], "outputs": [
+      {"name": "vector", "ui_name": "Vector", "type": "vector"}
+    ]},
+    {"name": "vertex_color", "inputs": [
+      {"name": "layer_name", "ui_name": "Layer Name", "type": "string", "flags": 0, "default": ""}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "alpha", "ui_name": "Alpha", "type": "float"}
+    ]},
+    {"name": "volume_info", "inputs": [
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "density", "ui_name": "Density", "type": "float"},
+      {"name": "flame", "ui_name": "Flame", "type": "float"},
+      {"name": "temperature", "ui_name": "Temperature", "type": "float"}
+    ]},
+    {"name": "voronoi_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "dimensions", "ui_name": "Dimensions", "type": "enum", "flags": 0, "default": 3, "enum": {"1D": 1, "2D": 2, "3D": 3, "4D": 4}},
+      {"name": "metric", "ui_name": "Distance Metric", "type": "enum", "flags": 0, "default": 0, "enum": {"euclidean": 0, "manhattan": 1, "chebychev": 2, "minkowski": 3}},
+      {"name": "feature", "ui_name": "Feature", "type": "enum", "flags": 0, "default": 0, "enum": {"f1": 0, "f2": 1, "smooth_f1": 2, "distance_to_edge": 3, "n_sphere_radius": 4}},
+      {"name": "use_normalize", "ui_name": "Normalize", "type": "boolean", "flags": 0, "default": false},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 17, "default": [0, 0, 0]},
+      {"name": "w", "ui_name": "W", "type": "float", "flags": 1, "default": 0},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 5},
+      {"name": "detail", "ui_name": "Detail", "type": "float", "flags": 1, "default": 0},
+      {"name": "roughness", "ui_name": "Roughness", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "lacunarity", "ui_name": "Lacunarity", "type": "float", "flags": 1, "default": 2},
+      {"name": "smoothness", "ui_name": "Smoothness", "type": "float", "flags": 1, "default": 5},
+      {"name": "exponent", "ui_name": "Exponent", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "randomness", "ui_name": "Randomness", "type": "float", "flags": 1, "default": 1}
+    ], "outputs": [
+      {"name": "distance", "ui_name": "Distance", "type": "float"},
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "position", "ui_name": "Position", "type": "point"},
+      {"name": "w", "ui_name": "W", "type": "float"},
+      {"name": "radius", "ui_name": "Radius", "type": "float"}
+    ]},
+    {"name": "wave_texture", "inputs": [
+      {"name": "tex_mapping.translation", "ui_name": "Translation", "type": "point", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.rotation", "ui_name": "Rotation", "type": "vector", "flags": 0, "default": [0, 0, 0]},
+      {"name": "tex_mapping.scale", "ui_name": "Scale", "type": "vector", "flags": 0, "default": [1, 1, 1]},
+      {"name": "tex_mapping.min", "ui_name": "Min", "type": "vector", "flags": 0, "default": [-3.40282347e+38, -3.40282347e+38, -3.40282347e+38]},
+      {"name": "tex_mapping.max", "ui_name": "Max", "type": "vector", "flags": 0, "default": [3.40282347e+38, 3.40282347e+38, 3.40282347e+38]},
+      {"name": "tex_mapping.use_minmax", "ui_name": "Use Min Max", "type": "boolean", "flags": 0, "default": false},
+      {"name": "tex_mapping.x_mapping", "ui_name": "x_mapping", "type": "enum", "flags": 0, "default": 1, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.y_mapping", "ui_name": "y_mapping", "type": "enum", "flags": 0, "default": 2, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.z_mapping", "ui_name": "z_mapping", "type": "enum", "flags": 0, "default": 3, "enum": {"none": 0, "x": 1, "y": 2, "z": 3}},
+      {"name": "tex_mapping.type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 1, "enum": {"point": 0, "texture": 1, "vector": 2, "normal": 3}},
+      {"name": "tex_mapping.projection", "ui_name": "Projection", "type": "enum", "flags": 0, "default": 0, "enum": {"flat": 0, "cube": 1, "tube": 2, "sphere": 3}},
+      {"name": "wave_type", "ui_name": "Type", "type": "enum", "flags": 0, "default": 0, "enum": {"bands": 0, "rings": 1}},
+      {"name": "bands_direction", "ui_name": "Bands Direction", "type": "enum", "flags": 0, "default": 0, "enum": {"x": 0, "y": 1, "z": 2, "diagonal": 3}},
+      {"name": "rings_direction", "ui_name": "Rings Direction", "type": "enum", "flags": 0, "default": 0, "enum": {"x": 0, "y": 1, "z": 2, "spherical": 3}},
+      {"name": "profile", "ui_name": "Profile", "type": "enum", "flags": 0, "default": 0, "enum": {"sine": 0, "saw": 1, "tri": 2}},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 17, "default": [0, 0, 0]},
+      {"name": "scale", "ui_name": "Scale", "type": "float", "flags": 1, "default": 1},
+      {"name": "distortion", "ui_name": "Distortion", "type": "float", "flags": 1, "default": 0},
+      {"name": "detail", "ui_name": "Detail", "type": "float", "flags": 1, "default": 2},
+      {"name": "detail_scale", "ui_name": "Detail Scale", "type": "float", "flags": 1, "default": 0},
+      {"name": "detail_roughness", "ui_name": "Detail Roughness", "type": "float", "flags": 1, "default": 0.5},
+      {"name": "phase", "ui_name": "Phase Offset", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"},
+      {"name": "fac", "ui_name": "Fac", "type": "float"}
+    ]},
+    {"name": "wavelength", "inputs": [
+      {"name": "wavelength", "ui_name": "Wavelength", "type": "float", "flags": 1, "default": 500}
+    ], "outputs": [
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "white_noise_texture", "inputs": [
+      {"name": "dimensions", "ui_name": "Dimensions", "type": "enum", "flags": 0, "default": 3, "enum": {"1D": 1, "2D": 2, "3D": 3, "4D": 4}},
+      {"name": "vector", "ui_name": "Vector", "type": "point", "flags": 1, "default": [0, 0, 0]},
+      {"name": "w", "ui_name": "W", "type": "float", "flags": 1, "default": 0}
+    ], "outputs": [
+      {"name": "value", "ui_name": "Value", "type": "float"},
+      {"name": "color", "ui_name": "Color", "type": "color"}
+    ]},
+    {"name": "wireframe", "inputs": [
+      {"name": "use_pixel_size", "ui_name": "Use Pixel Size", "type": "boolean", "flags": 0, "default": false},
+      {"name": "size", "ui_name": "Size", "type": "float", "flags": 1, "default": 0.00999999978}
+    ], "outputs": [
+      {"name": "fac", "ui_name": "Fac", "type": "float"}
+    ]}
+  ]
+}

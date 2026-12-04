@@ -1,0 +1,216 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+def Xform "World"
+{
+    # Motion Blur Style: bars turning 180 degrees over three frames, rotation blur next to linear blur (matrices interpolated), with the stage samples, 2 and 3 samples, one sample and blur off. Shutter open for one frame centred on frame 2 (husk renders frame 2); 16 px per unit, orthographic
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 180
+        float focalLength = 50
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "default" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.5, -0.15, 0), (1.5, -0.15, 0), (1.5, 0.15, 0), (-1.5, 0.15, 0)]
+        double3 xformOp:translate = (-4, 5, 0)
+        float xformOp:rotateZ.timeSamples = {1: -90, 2: 0, 3: 90}
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+    }
+
+    def Mesh "linear" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.5, -0.15, 0), (1.5, -0.15, 0), (1.5, 0.15, 0), (-1.5, 0.15, 0)]
+        double3 xformOp:translate = (0, 5, 0)
+        float xformOp:rotateZ.timeSamples = {1: -90, 2: 0, 3: 90}
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+        int primvars:karma:object:blurstyle = 0 (interpolation = "constant")
+    }
+
+    def Mesh "rotation" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.5, -0.15, 0), (1.5, -0.15, 0), (1.5, 0.15, 0), (-1.5, 0.15, 0)]
+        double3 xformOp:translate = (4, 5, 0)
+        float xformOp:rotateZ.timeSamples = {1: -90, 2: 0, 3: 90}
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+        int primvars:karma:object:blurstyle = 1 (interpolation = "constant")
+    }
+
+    def Mesh "linear_n3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.5, -0.15, 0), (1.5, -0.15, 0), (1.5, 0.15, 0), (-1.5, 0.15, 0)]
+        double3 xformOp:translate = (-4, 0, 0)
+        float xformOp:rotateZ.timeSamples = {1: -90, 2: 0, 3: 90}
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+        int primvars:karma:object:blurstyle = 0 (interpolation = "constant")
+        bool primvars:karma:object:samplesfromstage = 0 (interpolation = "constant")
+        int primvars:karma:object:xformsamples = 3 (interpolation = "constant")
+    }
+
+    def Mesh "linear_n2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.5, -0.15, 0), (1.5, -0.15, 0), (1.5, 0.15, 0), (-1.5, 0.15, 0)]
+        double3 xformOp:translate = (0, 0, 0)
+        float xformOp:rotateZ.timeSamples = {1: -90, 2: 0, 3: 90}
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+        int primvars:karma:object:blurstyle = 0 (interpolation = "constant")
+        bool primvars:karma:object:samplesfromstage = 0 (interpolation = "constant")
+        int primvars:karma:object:xformsamples = 2 (interpolation = "constant")
+    }
+
+    def Mesh "rotation_n2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.5, -0.15, 0), (1.5, -0.15, 0), (1.5, 0.15, 0), (-1.5, 0.15, 0)]
+        double3 xformOp:translate = (4, 0, 0)
+        float xformOp:rotateZ.timeSamples = {1: -90, 2: 0, 3: 90}
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+        int primvars:karma:object:blurstyle = 1 (interpolation = "constant")
+        bool primvars:karma:object:samplesfromstage = 0 (interpolation = "constant")
+        int primvars:karma:object:xformsamples = 2 (interpolation = "constant")
+    }
+
+    def Mesh "linear_n2_cycles" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.5, -0.15, 0), (1.5, -0.15, 0), (1.5, 0.15, 0), (-1.5, 0.15, 0)]
+        double3 xformOp:translate = (-4, -5, 0)
+        float xformOp:rotateZ.timeSamples = {1: -90, 2: 0, 3: 90}
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+        token primvars:cycles:object:blur_style = "linear" (interpolation = "constant")
+        bool primvars:cycles:object:samples_from_stage = 0 (interpolation = "constant")
+        int primvars:cycles:object:xform_samples = 2 (interpolation = "constant")
+    }
+
+    def Mesh "linear_n2_off" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.5, -0.15, 0), (1.5, -0.15, 0), (1.5, 0.15, 0), (-1.5, 0.15, 0)]
+        double3 xformOp:translate = (0, -5, 0)
+        float xformOp:rotateZ.timeSamples = {1: -90, 2: 0, 3: 90}
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+        int primvars:karma:object:blurstyle = 0 (interpolation = "constant")
+        bool primvars:karma:object:samplesfromstage = 0 (interpolation = "constant")
+        int primvars:karma:object:xformsamples = 2 (interpolation = "constant")
+        bool primvars:karma:object:mblur = 0 (interpolation = "constant")
+    }
+
+    def Mesh "rotation_n1" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/grey>
+        uniform token subdivisionScheme = "none"
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1.5, -0.15, 0), (1.5, -0.15, 0), (1.5, 0.15, 0), (-1.5, 0.15, 0)]
+        double3 xformOp:translate = (4, -5, 0)
+        float xformOp:rotateZ.timeSamples = {1: -90, 2: 0, 3: 90}
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+        bool primvars:karma:object:samplesfromstage = 0 (interpolation = "constant")
+        int primvars:karma:object:xformsamples = 1 (interpolation = "constant")
+    }
+
+
+    # An explicit material: Karma shades geometry without one at about half the brightness Cycles does
+    def Material "grey"
+    {
+        token outputs:surface.connect = </World/grey/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+            float inputs:roughness = 1
+            float inputs:ior = 1
+            token outputs:surface
+        }
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 288)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M06_motionblur_style.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

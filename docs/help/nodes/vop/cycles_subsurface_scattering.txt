@@ -1,0 +1,89 @@
+#type: node
+#context: vop
+#internal: cycles_subsurface_scattering
+
+= Cycles Subsurface Scattering =
+
+"""Light that enters the surface, scatters inside and leaves elsewhere: skin, wax, marble, milk."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:subsurface_scattering`.
+
+:fig: [Image:/images/cycles/subsurface_scattering.jpg]
+    """Subsurface Scattering: random walk. Parameters: `color` (0.8, 0.4, 0.3), `radius` (1, 0.3, 0.15), `scale` 0.05, `method` "random_walk"."""
+
+Scatters light below the surface. __Radius__ is the mean free path per color channel, multiplied by __Scale__; it controls how far each color travels: for skin red travels farthest, which gives the warm bleeding into shadows.
+
+== Differences from Karma ==
+
+Karma's Standard Surface subsurface is also a random walk; on a sphere Karma 22 shows the same bleeding into the shadow side and a different lit-side level (lit side noisier and darker, within 35 %). Random walk SSS alone has no scene of its own in the tests.
+
+@parameters
+
+Color:
+    #id: color
+
+    Color the light has after the scattering (the albedo).
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Method:
+    #id: method
+
+    `burley` (a diffusion approximation, fast), `random_walk` (follows the light inside the real shape) or `random_walk_skin` (random walk with a skin model that uses __IOR__ and __Anisotropy__).
+
+    Type: menu. Default: `random_walk`. Values: `burley`, `random_walk`, `random_walk_skin`.
+
+Scale:
+    #id: scale
+
+    Scale of the scattering distances, in scene units.
+
+    Type: float. Default: `0.01`. Can be wired.
+
+Radius:
+    #id: radius
+
+    Mean free path of red, green and blue.
+
+    Type: vector. Default: `(0.1, 0.1, 0.1)`. Can be wired.
+
+IOR:
+    #id: subsurface_ior
+
+    Index of refraction of the medium (used by the random walk methods).
+
+    Type: float. Default: `1.4`. Can be wired.
+
+Roughness:
+    #id: subsurface_roughness
+
+    Roughness of the surface the light enters through (used by `random_walk_skin`).
+
+    Type: float. Default: `1`. Can be wired.
+
+Anisotropy:
+    #id: subsurface_anisotropy
+
+    Direction light prefers to scatter in: 0 uniform, towards 1 forwards (random walk methods).
+
+    Type: float. Default: `0`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+@outputs
+
+BSSRDF:
+    #id: BSSRDF
+
+    The shader (a closure). Wire it to the Surface output, or add a reflection with an [Add Shader|Node:vop/cycles_add_closure]. (closure)
+
+@related
+
+* [Cycles Principled BSDF|Node:vop/cycles_principled_bsdf]
+* [Cycles Translucent BSDF|Node:vop/cycles_translucent_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

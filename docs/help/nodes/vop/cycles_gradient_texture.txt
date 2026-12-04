@@ -1,0 +1,47 @@
+#type: node
+#context: vop
+#internal: cycles_gradient_texture
+
+= Cycles Gradient Texture =
+
+"""Gradients: linear, radial, spherical and more."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:gradient_texture`.
+
+:fig: [Image:/images/cycles/gradient_texture.jpg]
+    """Gradient Texture: radial. Nodes: Cycles Gradient Texture: `gradient_type` "radial"; Cycles Principled BSDF: `base_color` from Cycles Gradient Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Turns the coordinate into a ramp, `linear` in X, `radial` around Z, `spherical` from the centre... Feed it to a [Color Ramp|Node:vop/cycles_rgb_ramp] to color it. Not wired, the __Vector__ input is the mesh's __Generated__ coordinate (0 to 1 across the bounding box, plain and subdivided meshes).
+
+@parameters
+
+Type:
+    #id: gradient_type
+
+    `linear`, `quadratic`, `easing`, `diagonal`, `radial`, `quadratic_sphere` or `spherical`.
+
+    Type: menu. Default: `linear`. Values: `linear`, `quadratic`, `easing`, `diagonal`, `radial`, `quadratic_sphere`, `spherical`.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Color:
+    #id: color
+
+    The gradient as a color (gray). (color)
+
+Fac:
+    #id: fac
+
+    The gradient as a float. (float)
+
+@related
+
+* [Cycles Color Ramp|Node:vop/cycles_rgb_ramp]
+* [Cycles native nodes|/cycles/native_nodes]

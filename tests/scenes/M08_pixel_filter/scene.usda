@@ -1,0 +1,76 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# A white emissive half plane whose edge crosses pixel 16 at its middle (1 px per unit, edge at x = 0.5);
+# the alpha profile across the edge is the pixel filter. Render settings: Karma names, box filter of size 1.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 320
+        float verticalAperture = 320
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Materials"
+    {
+        def Material "white"
+        {
+            token outputs:surface.connect = </World/Materials/white/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:emissiveColor = (1, 1, 1)
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "half" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/white>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-9, -9, 0), (0.5, -9, 0), (0.5, 9, 0), (-9, 9, 0)]
+        uniform token subdivisionScheme = "none"
+    }
+    def DomeLight "light"
+    {
+        float inputs:intensity = 0
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (32, 32)
+        rel products = </Render/product>
+        string karma:global:pixelfilter = "box"
+        float karma:global:pixelfiltersize = 1
+        int cycles:samples = 512
+        bool cycles:adaptive_sampling = 0
+    }
+    def RenderProduct "product"
+    {
+        token productName = "M08_pixel_filter.exr"
+        rel orderedVars = </Render/color>
+    }
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

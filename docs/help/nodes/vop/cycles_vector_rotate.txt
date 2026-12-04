@@ -1,0 +1,74 @@
+#type: node
+#context: vop
+#internal: cycles_vector_rotate
+
+= Cycles Vector Rotate =
+
+"""Rotates a vector."""
+
+Tab menu: __Cycles / Vector__. USD shader id: `cycles:vector_rotate`.
+
+Rotates around an axis, an axis of the coordinate system, or by Euler angles, about __Center__.
+
+@parameters
+
+Type:
+    #id: rotate_type
+
+    `axis` (angle around __Axis__), `x_axis`, `y_axis`, `z_axis` or `euler_xyz`.
+
+    Type: menu. Default: `axis`. Values: `axis`, `x_axis`, `y_axis`, `z_axis`, `euler_xyz`.
+
+Invert:
+    #id: invert
+
+    Rotates the opposite way.
+
+    Type: toggle. Default: off.
+
+Vector:
+    #id: vector
+
+    Vector to rotate.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+Rotation:
+    #id: rotation
+
+    Euler angles in radians (`euler_xyz`).
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+Center:
+    #id: center
+
+    Point to rotate about.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+Axis:
+    #id: axis
+
+    Rotation axis (`axis`).
+
+    Type: vector. Default: `(0, 0, 1)`. Can be wired.
+
+Angle:
+    #id: angle
+
+    Angle in radians.
+
+    Type: float. Default: `0`. Can be wired.
+
+@outputs
+
+Vector:
+    #id: vector
+
+    The rotated vector. (vector)
+
+@related
+
+* [Cycles Mapping|Node:vop/cycles_mapping]
+* [Cycles native nodes|/cycles/native_nodes]

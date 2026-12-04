@@ -1,0 +1,43 @@
+#type: node
+#context: vop
+#internal: cycles_uvmap
+
+= Cycles UV Map =
+
+"""The coordinates of a UV map."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:uvmap`.
+
+:fig: [Image:/images/cycles/uvmap.jpg]
+    """UV Map shown through an Emission. Nodes: Cycles UV Map: `attribute` "st"; Cycles Emission: `color` from Cycles UV Map `UV`, `strength` 1."""
+
+Reads a primvar named by __Attribute__ as UV. Wire it to the __Vector__ of an Image Texture.
+
+@parameters
+
+attribute:
+    #id: attribute
+
+    Name of the UV primvar, for example `st`.
+
+    Type: string.
+
+from dupli:
+    #id: from_dupli
+
+    Uses the instancer's UV.
+
+    Type: toggle. Default: off.
+
+@outputs
+
+UV:
+    #id: UV
+
+    The UV coordinate. (point)
+
+@related
+
+* [Cycles Image Texture|Node:vop/cycles_image_texture]
+* [Cycles Texture Coordinate|Node:vop/cycles_texture_coordinate]
+* [Cycles native nodes|/cycles/native_nodes]

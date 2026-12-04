@@ -1,0 +1,280 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Karma's utility AOVs that depend on the camera or the geometry, on one scene (values measured with Karma 21 and 22):
+# a sphere, a tilted quad whose normal is forced to +z (N differs from Ng), a mesh of four quads (element 0..3),
+# an instancer with three instances (instance 0..2) and a quad moving 1 unit per frame.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        float horizontalAperture = 36
+        float verticalAperture = 36
+        float focalLength = 36
+        float2 clippingRange = (0.1, 1000)
+        double3 xformOp:translate = (0, 0, 12)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Materials"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/Materials/grey/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                float inputs:roughness = 1
+                token outputs:surface
+            }
+        }
+    }
+    def Sphere "ball" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        double radius = 1.5
+        double3 xformOp:translate = (-3.5, 3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </World/Materials/grey>
+    }
+    def Mesh "tilt" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(1, 1.5, -1), (5, 1.5, 1), (5, 4.5, 1), (1, 4.5, -1)]
+        normal3f[] normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/grey>
+    }
+    def Mesh "row" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 6, 5, 1, 2, 7, 6, 2, 3, 8, 7, 3, 4, 9, 8]
+        point3f[] points = [(-4, -0.5, 0), (-2, -0.5, 0), (0, -0.5, 0), (2, -0.5, 0), (4, -0.5, 0),
+                            (-4, 1.0, 0), (-2, 1.0, 0), (0, 1.0, 0), (2, 1.0, 0), (4, 1.0, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/grey>
+    }
+    def PointInstancer "inst"
+    {
+        rel prototypes = [</World/inst/Protos/q>]
+        int[] protoIndices = [0, 0, 0]
+        point3f[] positions = [(-4.5, -4, 0), (-2.5, -4, 0), (-0.5, -4, 0)]
+        def Scope "Protos"
+        {
+            def Mesh "q" (prepend apiSchemas = ["MaterialBindingAPI"])
+            {
+                int[] faceVertexCounts = [4]
+                int[] faceVertexIndices = [0, 1, 2, 3]
+                point3f[] points = [(-0.8, -0.8, 0), (0.8, -0.8, 0), (0.8, 0.8, 0), (-0.8, 0.8, 0)]
+                uniform token subdivisionScheme = "none"
+                rel material:binding = </World/Materials/grey>
+            }
+        }
+    }
+    def Mesh "other" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(1, -4.8, 0), (3, -4.8, 0), (3, -3.2, 0), (1, -3.2, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/grey>
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (64, 64)
+        rel products = </Render/product>
+        int karma:global:randomseed = 1
+        int cycles:samples = 16
+        bool cycles:adaptive_sampling = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M07_aov_camera.exr"
+        rel orderedVars = [</Render/C>, </Render/P>, </Render/P_camera>, </Render/N>, </Render/Ng>, </Render/N_camera>, </Render/Ng_camera>, </Render/Facingratio_N>, </Render/Facingratio_Ng>, </Render/element>, </Render/primid>, </Render/hdinst>, </Render/hdprim>, </Render/hitdist>, </Render/rayorigin>, </Render/raydirection>, </Render/cputime>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4h"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "P" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "point3f"
+        custom token driver:parameters:aov:format = "point3f"
+        custom string driver:parameters:aov:name = "P"
+        uniform string sourceName = "ray:hitP"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "P_camera" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "point3f"
+        custom token driver:parameters:aov:format = "point3f"
+        custom string driver:parameters:aov:name = "P_camera"
+        uniform string sourceName = "ray:hitP_camera"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "N" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "normal3f"
+        custom token driver:parameters:aov:format = "normal3f"
+        custom string driver:parameters:aov:name = "N"
+        uniform string sourceName = "ray:hitN"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "Ng" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "normal3f"
+        custom token driver:parameters:aov:format = "normal3f"
+        custom string driver:parameters:aov:name = "Ng"
+        uniform string sourceName = "ray:hitNg"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "N_camera" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "normal3f"
+        custom token driver:parameters:aov:format = "normal3f"
+        custom string driver:parameters:aov:name = "N_camera"
+        uniform string sourceName = "ray:hitN_camera"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "Ng_camera" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "normal3f"
+        custom token driver:parameters:aov:format = "normal3f"
+        custom string driver:parameters:aov:name = "Ng_camera"
+        uniform string sourceName = "ray:hitNg_camera"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "Facingratio_N" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "Facingratio_N"
+        uniform string sourceName = "ray:hitN_facingratio"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "Facingratio_Ng" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "Facingratio_Ng"
+        uniform string sourceName = "ray:hitNg_facingratio"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "element" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "int"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "element"
+        uniform string sourceName = "ray:element"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "primid" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "int"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "primid"
+        uniform string sourceName = "ray:primid"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "hdinst" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "int"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "hdinst"
+        uniform string sourceName = "ray:hdinst"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "hdprim" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "int"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "hdprim"
+        uniform string sourceName = "ray:hdprim"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "hitdist" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "hitdist"
+        uniform string sourceName = "ray:hitdist"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "rayorigin" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "point3f"
+        custom token driver:parameters:aov:format = "point3f"
+        custom string driver:parameters:aov:name = "rayorigin"
+        uniform string sourceName = "ray:origin"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "raydirection" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "vector3f"
+        custom token driver:parameters:aov:format = "vector3f"
+        custom string driver:parameters:aov:name = "raydirection"
+        uniform string sourceName = "ray:direction"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "cputime" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "cputime"
+        uniform string sourceName = "stat:cputime"
+        uniform token sourceType = "intrinsic"
+    }
+}

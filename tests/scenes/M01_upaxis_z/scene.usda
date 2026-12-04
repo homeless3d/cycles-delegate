@@ -1,0 +1,60 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Z"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Z-up stage (upAxis "Z"): the camera looks along +Y and the triangle sits in the XZ plane, so the same image as M01_triangle must come out
+def Xform "World"
+{
+    # Uniform ambient light of 0.5 (without any light husk adds its own headlight)
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 0.5
+    }
+
+    def Camera "cam"
+    {
+        float focalLength = 50
+        float horizontalAperture = 36
+        float verticalAperture = 36
+        # Z-up: the camera stands at -Y and looks along +Y (rotated 90 degrees about X), so +Z is up on the image
+        double3 xformOp:translate = (0, -5, 0)
+        float3 xformOp:rotateXYZ = (90, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    # Upper half of the frame only: +Z is up on this stage, so it must appear at the top of the image
+    def Mesh "triangle"
+    {
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        point3f[] points = [(-1, 0, 0.2), (1, 0, 0.2), (0, 0, 1.6)]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (64, 64)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M01_upaxis_z.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

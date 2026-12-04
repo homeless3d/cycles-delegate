@@ -1,0 +1,253 @@
+Passes with the light that shadow rays lose to something opaque: PASS_BLOCKED and PASS_BLOCKED_{DIFFUSE,GLOSSY,TRANSMISSION}_{DIRECT,INDIRECT}. Added to
+the combined or matching pass they give the image without occlusion (Karma LPE modifier unoccluded;). A blocked shadow ray goes on to the shade kernel, the
+only one with the render buffer. Light partly lost to a transparent surface is not counted.
+
+diff --git a/src/kernel/data_template.h b/src/kernel/data_template.h
+index 4d8b8ca..bfa4516 100644
+--- a/src/kernel/data_template.h
++++ b/src/kernel/data_template.h
+@@ -141,6 +141,15 @@ KERNEL_STRUCT_MEMBER(film, int, use_approximate_shadow_catcher)
+ KERNEL_STRUCT_MEMBER(film, int, pass_guiding_color)
+ KERNEL_STRUCT_MEMBER(film, int, pass_guiding_probability)
+ KERNEL_STRUCT_MEMBER(film, int, pass_guiding_avg_roughness)
++/* Light lost to occluders. */
++KERNEL_STRUCT_MEMBER(film, int, pass_blocked)
++KERNEL_STRUCT_MEMBER(film, int, pass_blocked_diffuse_direct)
++KERNEL_STRUCT_MEMBER(film, int, pass_blocked_diffuse_indirect)
++KERNEL_STRUCT_MEMBER(film, int, pass_blocked_glossy_direct)
++KERNEL_STRUCT_MEMBER(film, int, pass_blocked_glossy_indirect)
++KERNEL_STRUCT_MEMBER(film, int, pass_blocked_transmission_direct)
++KERNEL_STRUCT_MEMBER(film, int, pass_blocked_transmission_indirect)
++KERNEL_STRUCT_MEMBER(film, int, use_blocked_passes)
+ KERNEL_STRUCT_END(KernelFilm)
+ 
+ /* Integrator. */
+diff --git a/src/kernel/film/light_passes.h b/src/kernel/film/light_passes.h
+index 0e2ce2b..fefa2cd 100644
+--- a/src/kernel/film/light_passes.h
++++ b/src/kernel/film/light_passes.h
+@@ -460,6 +460,49 @@ ccl_device_inline void film_write_emission_or_background_pass(
+ }
+ 
+ /* Write light contribution to render buffer. */
++/* The light of a shadow ray that hit something opaque, for the passes that add it back. */
++ccl_device_inline void film_write_blocked_light(KernelGlobals kg,
++                                                ConstIntegratorShadowState state,
++                                                ccl_global float *ccl_restrict render_buffer)
++{
++#ifdef __PASSES__
++  const uint32_t path_flag = INTEGRATOR_STATE(state, shadow_path, flag);
++  if (path_flag & (PATH_RAY_SHADOW_FOR_AO | PATH_RAY_SHADOW_CATCHER_HIT)) {
++    return;
++  }
++
++  Spectrum contribution = INTEGRATOR_STATE(state, shadow_path, throughput);
++  const int bounce = INTEGRATOR_STATE(state, shadow_path, bounce);
++  film_clamp_light(kg, &contribution, bounce);
++
++  ccl_global float *buffer = film_pass_pixel_render_buffer_shadow(kg, state, render_buffer);
++  if (kernel_data.film.pass_blocked != PASS_UNUSED) {
++    film_write_pass_spectrum(buffer + kernel_data.film.pass_blocked, contribution);
++  }
++
++  if (path_flag & PATH_RAY_SURFACE_PASS) {
++    const Spectrum diffuse_weight = INTEGRATOR_STATE(state, shadow_path, pass_diffuse_weight);
++    const Spectrum glossy_weight = INTEGRATOR_STATE(state, shadow_path, pass_glossy_weight);
++    const int diffuse = (bounce == 0) ? kernel_data.film.pass_blocked_diffuse_direct :
++                                        kernel_data.film.pass_blocked_diffuse_indirect;
++    const int glossy = (bounce == 0) ? kernel_data.film.pass_blocked_glossy_direct :
++                                       kernel_data.film.pass_blocked_glossy_indirect;
++    const int transmission = (bounce == 0) ? kernel_data.film.pass_blocked_transmission_direct :
++                                             kernel_data.film.pass_blocked_transmission_indirect;
++    if (diffuse != PASS_UNUSED) {
++      film_write_pass_spectrum(buffer + diffuse, diffuse_weight * contribution);
++    }
++    if (glossy != PASS_UNUSED) {
++      film_write_pass_spectrum(buffer + glossy, glossy_weight * contribution);
++    }
++    if (transmission != PASS_UNUSED) {
++      film_write_pass_spectrum(buffer + transmission,
++                               (one_spectrum() - diffuse_weight - glossy_weight) * contribution);
++    }
++  }
++#endif
++}
++
+ ccl_device_inline void film_write_direct_light(KernelGlobals kg,
+                                                ConstIntegratorShadowState state,
+                                                ccl_global float *ccl_restrict render_buffer)
+diff --git a/src/kernel/integrator/intersect_shadow.h b/src/kernel/integrator/intersect_shadow.h
+index ee4fadf..37309e9 100644
+--- a/src/kernel/integrator/intersect_shadow.h
++++ b/src/kernel/integrator/intersect_shadow.h
+@@ -173,6 +173,16 @@ ccl_device void integrator_intersect_shadow(KernelGlobals kg, IntegratorShadowSt
+ #endif
+ 
+   if (opaque_hit) {
++    if (kernel_data.film.use_blocked_passes) {
++      /* Only the shade kernel can write to the render buffer. */
++      INTEGRATOR_STATE_WRITE(state, shadow_path, num_hits) = SHADOW_HITS_BLOCKED;
++      integrator_shadow_path_next(kg,
++                                  state,
++                                  DEVICE_KERNEL_INTEGRATOR_INTERSECT_SHADOW,
++                                  DEVICE_KERNEL_INTEGRATOR_SHADE_SHADOW);
++      return;
++    }
++
+     /* Hit an opaque surface, shadow path ends here. */
+     integrator_shadow_path_terminate(kg, state, DEVICE_KERNEL_INTEGRATOR_INTERSECT_SHADOW);
+     return;
+diff --git a/src/kernel/integrator/shade_shadow.h b/src/kernel/integrator/shade_shadow.h
+index f403978..18fd655 100644
+--- a/src/kernel/integrator/shade_shadow.h
++++ b/src/kernel/integrator/shade_shadow.h
+@@ -159,10 +159,19 @@ ccl_device void integrator_shade_shadow(KernelGlobals kg,
+   PROFILING_INIT(kg, PROFILING_SHADE_SHADOW_SETUP);
+   const uint num_hits = INTEGRATOR_STATE(state, shadow_path, num_hits);
+ 
++  if (num_hits == SHADOW_HITS_BLOCKED) {
++    film_write_blocked_light(kg, state, render_buffer);
++    integrator_shadow_path_terminate(kg, state, DEVICE_KERNEL_INTEGRATOR_SHADE_SHADOW);
++    return;
++  }
++
+ #ifdef __TRANSPARENT_SHADOWS__
+   /* Evaluate transparent shadows. */
+   const bool opaque = integrate_transparent_shadow(kg, state, num_hits);
+   if (opaque) {
++    if (kernel_data.film.use_blocked_passes) {
++      film_write_blocked_light(kg, state, render_buffer);
++    }
+     integrator_shadow_path_terminate(kg, state, DEVICE_KERNEL_INTEGRATOR_SHADE_SHADOW);
+     return;
+   }
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+index e82e505..318418c 100644
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -518,6 +518,15 @@ enum PassType {
+   PASS_VOLUME,
+   PASS_VOLUME_DIRECT,
+   PASS_VOLUME_INDIRECT,
++  /* Light that shadow rays lost to an opaque occluder: added to the combined or direct and indirect
++   * pass, the image without occlusion (Karma's unoccluded; LPEs). */
++  PASS_BLOCKED,
++  PASS_BLOCKED_DIFFUSE_DIRECT,
++  PASS_BLOCKED_DIFFUSE_INDIRECT,
++  PASS_BLOCKED_GLOSSY_DIRECT,
++  PASS_BLOCKED_GLOSSY_INDIRECT,
++  PASS_BLOCKED_TRANSMISSION_DIRECT,
++  PASS_BLOCKED_TRANSMISSION_INDIRECT,
+   PASS_CATEGORY_LIGHT_END = 31,
+ 
+   /* Data passes */
+@@ -1263,6 +1272,10 @@ struct LocalIntersection {
+  * must match exactly. Structs are padded to ensure 16 byte alignment, and we
+  * do not use float3 because its size may not be the same on all devices. */
+ 
++/* shadow_path.num_hits of a shadow ray that hit something opaque, on its way to write the light it
++ * lost to the passes that want it. */
++#define SHADOW_HITS_BLOCKED 0xFFFF
++
+ /* Camera::ROLLING_SHUTTER_DIRECTION, as the kernel sees it. */
+ #define ROLLING_SHUTTER_KERNEL_DIRECTION 2
+ 
+diff --git a/src/scene/film.cpp b/src/scene/film.cpp
+index bfff8bc..83f35d8 100644
+--- a/src/scene/film.cpp
++++ b/src/scene/film.cpp
+@@ -175,6 +175,14 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
+   kfilm->pass_transmission_color = PASS_UNUSED;
+   kfilm->pass_background = PASS_UNUSED;
+   kfilm->pass_emission = PASS_UNUSED;
++  kfilm->pass_blocked = PASS_UNUSED;
++  kfilm->pass_blocked_diffuse_direct = PASS_UNUSED;
++  kfilm->pass_blocked_diffuse_indirect = PASS_UNUSED;
++  kfilm->pass_blocked_glossy_direct = PASS_UNUSED;
++  kfilm->pass_blocked_glossy_indirect = PASS_UNUSED;
++  kfilm->pass_blocked_transmission_direct = PASS_UNUSED;
++  kfilm->pass_blocked_transmission_indirect = PASS_UNUSED;
++  kfilm->use_blocked_passes = 0;
+   kfilm->pass_ao = PASS_UNUSED;
+   kfilm->pass_diffuse_direct = PASS_UNUSED;
+   kfilm->pass_diffuse_indirect = PASS_UNUSED;
+@@ -285,6 +293,34 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
+       case PASS_EMISSION:
+         kfilm->pass_emission = kfilm->pass_stride;
+         break;
++      case PASS_BLOCKED:
++        kfilm->pass_blocked = kfilm->pass_stride;
++        kfilm->use_blocked_passes = 1;
++        break;
++      case PASS_BLOCKED_DIFFUSE_DIRECT:
++        kfilm->pass_blocked_diffuse_direct = kfilm->pass_stride;
++        kfilm->use_blocked_passes = 1;
++        break;
++      case PASS_BLOCKED_DIFFUSE_INDIRECT:
++        kfilm->pass_blocked_diffuse_indirect = kfilm->pass_stride;
++        kfilm->use_blocked_passes = 1;
++        break;
++      case PASS_BLOCKED_GLOSSY_DIRECT:
++        kfilm->pass_blocked_glossy_direct = kfilm->pass_stride;
++        kfilm->use_blocked_passes = 1;
++        break;
++      case PASS_BLOCKED_GLOSSY_INDIRECT:
++        kfilm->pass_blocked_glossy_indirect = kfilm->pass_stride;
++        kfilm->use_blocked_passes = 1;
++        break;
++      case PASS_BLOCKED_TRANSMISSION_DIRECT:
++        kfilm->pass_blocked_transmission_direct = kfilm->pass_stride;
++        kfilm->use_blocked_passes = 1;
++        break;
++      case PASS_BLOCKED_TRANSMISSION_INDIRECT:
++        kfilm->pass_blocked_transmission_indirect = kfilm->pass_stride;
++        kfilm->use_blocked_passes = 1;
++        break;
+       case PASS_BACKGROUND:
+         kfilm->pass_background = kfilm->pass_stride;
+         break;
+@@ -724,7 +760,7 @@ uint Film::get_kernel_features(const Scene *scene) const
+       kernel_features |= KERNEL_FEATURE_DENOISING;
+     }
+ 
+-    if (pass_type >= PASS_DIFFUSE && pass_type <= PASS_VOLUME_INDIRECT) {
++    if (pass_type >= PASS_DIFFUSE && pass_type <= PASS_BLOCKED_TRANSMISSION_INDIRECT) {
+       kernel_features |= KERNEL_FEATURE_LIGHT_PASSES;
+     }
+ 
+diff --git a/src/scene/pass.cpp b/src/scene/pass.cpp
+index 92f0f3a..8fe2c89 100644
+--- a/src/scene/pass.cpp
++++ b/src/scene/pass.cpp
+@@ -52,6 +52,13 @@ const NodeEnum *Pass::get_type_enum()
+     pass_type_enum.insert("emission", PASS_EMISSION);
+     pass_type_enum.insert("background", PASS_BACKGROUND);
+     pass_type_enum.insert("ao", PASS_AO);
++    pass_type_enum.insert("blocked", PASS_BLOCKED);
++    pass_type_enum.insert("blocked_diffuse_direct", PASS_BLOCKED_DIFFUSE_DIRECT);
++    pass_type_enum.insert("blocked_diffuse_indirect", PASS_BLOCKED_DIFFUSE_INDIRECT);
++    pass_type_enum.insert("blocked_glossy_direct", PASS_BLOCKED_GLOSSY_DIRECT);
++    pass_type_enum.insert("blocked_glossy_indirect", PASS_BLOCKED_GLOSSY_INDIRECT);
++    pass_type_enum.insert("blocked_transmission_direct", PASS_BLOCKED_TRANSMISSION_DIRECT);
++    pass_type_enum.insert("blocked_transmission_indirect", PASS_BLOCKED_TRANSMISSION_INDIRECT);
+     pass_type_enum.insert("diffuse", PASS_DIFFUSE);
+     pass_type_enum.insert("diffuse_direct", PASS_DIFFUSE_DIRECT);
+     pass_type_enum.insert("diffuse_indirect", PASS_DIFFUSE_INDIRECT);
+@@ -343,6 +350,17 @@ PassInfo Pass::get_info(const PassType type, const bool include_albedo, const bo
+       pass_info.use_filter = false;
+       break;
+ 
++    case PASS_BLOCKED:
++    case PASS_BLOCKED_DIFFUSE_DIRECT:
++    case PASS_BLOCKED_DIFFUSE_INDIRECT:
++    case PASS_BLOCKED_GLOSSY_DIRECT:
++    case PASS_BLOCKED_GLOSSY_INDIRECT:
++    case PASS_BLOCKED_TRANSMISSION_DIRECT:
++    case PASS_BLOCKED_TRANSMISSION_INDIRECT:
++      pass_info.num_components = 3;
++      pass_info.use_exposure = true;
++      break;
++
+     case PASS_CATEGORY_LIGHT_END:
+     case PASS_CATEGORY_DATA_END:
+     case PASS_CATEGORY_BAKE_END:

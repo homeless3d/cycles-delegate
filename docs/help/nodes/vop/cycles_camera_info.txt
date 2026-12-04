@@ -1,0 +1,34 @@
+#type: node
+#context: vop
+#internal: cycles_camera_info
+
+= Cycles Camera Data =
+
+"""The camera's view of the point: view vector and distance."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:camera_info`.
+
+Outputs the view vector, the depth along the view axis and the distance to the camera.
+
+@parameters
+
+@outputs
+
+View Vector:
+    #id: view_vector
+
+    Vector from the camera to the point. (vector)
+
+View Z Depth:
+    #id: view_z_depth
+
+    Depth along the camera's view axis. (float)
+
+View Distance:
+    #id: view_distance
+
+    Distance to the camera. (float)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

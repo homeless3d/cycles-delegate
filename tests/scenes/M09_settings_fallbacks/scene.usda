@@ -1,0 +1,99 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+)
+# Karma's default geometry settings (karma:object:* on the RenderSettings prim, the fallback of every object without its own value) for
+# the motion blur and curve properties; check.py renders them as variants. Shutter of one frame centred on frame 2, 24 fps, 16 px per
+# unit, orthographic. y = 3: a unit square whose transform is time-sampled (x = -6, -3, 0 at frames 1, 2, 3); y = 1: a unit square at
+# x = -3 with `velocities` of 72 units per second along x (3 per frame); y = -1.2: a B-spline curve through the zig-zag of control points
+# (-5, -0.5), (-3, -1.8), (-1, -0.5), (1, -1.8), (3, -0.5); y = -3: the square of y = 3 with its own primvars:karma:object:mblur = 1.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        float focalLength = 50
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+    def Mesh "moving" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        uniform token subdivisionScheme = "none"
+        double3 xformOp:translate.timeSamples = {1: (-6, 3, 0), 2: (-3, 3, 0), 3: (0, 3, 0)}
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "velocity" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-3.5, 0.5, 0), (-2.5, 0.5, 0), (-2.5, 1.5, 0), (-3.5, 1.5, 0)]
+        vector3f[] velocities = [(72, 0, 0), (72, 0, 0), (72, 0, 0), (72, 0, 0)]
+        uniform token subdivisionScheme = "none"
+    }
+    def BasisCurves "curve"
+    {
+        uniform token type = "cubic"
+        uniform token basis = "bspline"
+        uniform token wrap = "pinned"
+        int[] curveVertexCounts = [5]
+        point3f[] points = [(-5, -0.5, 0), (-3, -1.8, 0), (-1, -0.5, 0), (1, -1.8, 0), (3, -0.5, 0)]
+        float[] widths = [0.15] (interpolation = "constant")
+    }
+    def Mesh "moving_own" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        uniform token subdivisionScheme = "none"
+        int primvars:karma:object:mblur = 1 (interpolation = "constant")
+        double3 xformOp:translate.timeSamples = {1: (-6, -3, 0), 2: (-3, -3, 0), 3: (0, -3, 0)}
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+        int cycles:samples = 32
+        bool cycles:adaptive_sampling = 0
+        int karma:global:pathtracedsamples = 32
+    }
+    def RenderProduct "product"
+    {
+        token productName = "M09_settings_fallbacks.exr"
+        rel orderedVars = </Render/color>
+    }
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

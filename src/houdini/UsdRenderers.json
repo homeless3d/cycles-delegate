@@ -1,0 +1,32 @@
+{
+    "HdHouCycles_base" : {
+        "valid" : true,
+        "menulabel" : "Cycles",
+        "needsdepth" : false,
+        "needsselection" : false,
+        "depthstyle" : "linear",
+        "defaultpurposes" : [ "render" ],
+        "aovsupport" : true,
+        "viewportrenderer" : true,
+        "restartrendersettings" : [
+                "cycles:device",
+                "device",
+                "cycles:gpus",
+                "cycles:gpu_memory_limit",
+                "threads",
+                "cycles:tile_size",
+                "cycles:texture_limit" ]
+    },
+    "HdHouCyclesPlugin" : {
+        "inherit_from" : "HdHouCycles_base",
+        "menulabel" : "Cycles CPU",
+        "menupriority" : 50,
+        "valid" : true
+    },
+    "HdHouCyclesGPUPlugin" : {
+        "inherit_from" : "HdHouCycles_base",
+        "menulabel" : "Cycles GPU",
+        "menupriority" : 49,
+        "valid" : true
+    }
+}

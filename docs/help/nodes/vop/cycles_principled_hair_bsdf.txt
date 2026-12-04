@@ -1,0 +1,169 @@
+#type: node
+#context: vop
+#internal: cycles_principled_hair_bsdf
+
+= Cycles Principled Hair BSDF =
+
+"""Physically based hair and fur: reflection, transmission and secondary reflection lobes, with melanin or direct coloring."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:principled_hair_bsdf`.
+
+:fig: [Image:/images/cycles/principled_hair_bsdf.jpg]
+    """Principled Hair BSDF (Chiang), on the ball's surface. Parameters: `model` "Chiang", `parametrization` "Direct coloring", `color` (0.35, 0.17, 0.06), `roughness` 0.3, `radial_roughness` 0.3, `coat` 0, `ior` 1.55. A mesh has no strand direction: the shader gets the surface tangent, so this shows the lobes on a surface, not on hair."""
+
+Models light in a hair fibre as three lobes: __R__ (the reflection off the cuticle), __TT__ (transmission through the fibre) and __TRT__ (a secondary reflection). Two models exist: `Chiang` (the
+production model of Disney's Chiang, __Roughness__ and __Radial Roughness__ are its longitudinal and azimuthal controls) and `Huang` (Huang's microfacet fibre model, it uses __Aspect Ratio__ and per-lobe controls __R__, __TT__ and __TRT__).
+__Parametrization__ chooses how the color is given: direct coloring, melanin concentration (hair pigments) or an absorption coefficient.
+
+== Differences from Karma ==
+
+The delegate translates `kma_hair`, `kma_fur`, `kma_melanin` and `ND_chiang_hair_*` to this node: within 10 % of the mean strand color of Karma 22. Medulla and wetness of `kma_fur` have no counterpart.
+
+@parameters
+
+Model:
+    #id: model
+
+    `Chiang` or `Huang`.
+
+    Type: menu. Default: `Huang`. Values: `Chiang`, `Huang`.
+
+Parametrization:
+    #id: parametrization
+
+    `Direct coloring` (__Color__), `Melanin concentration` (__Melanin__, __Melanin Redness__, __Tint__) or `Absorption coefficient` (__Absorption Coefficient__).
+
+    Type: menu. Default: `Direct coloring`. Values: `Direct coloring`, `Melanin concentration`, `Absorption coefficient`.
+
+Color:
+    #id: color
+
+    Color of the hair (direct coloring).
+
+    Type: color. Default: `(0.017513, 0.005763, 0.002059)`. Can be wired.
+
+Melanin:
+    #id: melanin
+
+    Amount of the pigment: 0 white, 1 black.
+
+    Type: float. Default: `0.8`. Can be wired.
+
+Melanin Redness:
+    #id: melanin_redness
+
+    Ratio of the red-brown pheomelanin to the dark eumelanin.
+
+    Type: float. Default: `1`. Can be wired.
+
+Tint:
+    #id: tint
+
+    Tints the hair (melanin concentration).
+
+    Type: color. Default: `(1, 1, 1)`. Can be wired.
+
+Absorption Coefficient:
+    #id: absorption_coefficient
+
+    Absorption per color channel (absorption coefficient parametrization).
+
+    Type: vector. Default: `(0.245531, 0.52, 1.365)`. Can be wired.
+
+Aspect Ratio:
+    #id: aspect_ratio
+
+    Elliptic cross section of the fibre (`Huang` only): 1 is round.
+
+    Type: float. Default: `0.85`. Can be wired.
+
+Offset:
+    #id: offset
+
+    Tilt of the cuticle scales, in radians: shifts the lobes along the strand.
+
+    Type: float. Default: `0.034907`. Can be wired.
+
+Roughness:
+    #id: roughness
+
+    Longitudinal roughness of the lobes.
+
+    Type: float. Default: `0.3`. Can be wired.
+
+Radial Roughness:
+    #id: radial_roughness
+
+    Azimuthal roughness (`Chiang` only).
+
+    Type: float. Default: `0.3`. Can be wired.
+
+Coat:
+    #id: coat
+
+    Makes the fibre shinier, like a coat of oil or conditioner (`Chiang`). 0 is off.
+
+    Type: float. Default: `0`. Can be wired.
+
+IOR:
+    #id: ior
+
+    Index of refraction of the fibre.
+
+    Type: float. Default: `1.55`. Can be wired.
+
+Random Roughness:
+    #id: random_roughness
+
+    How much the roughness varies with __Random__.
+
+    Type: float. Default: `0`. Can be wired.
+
+Random Color:
+    #id: random_color
+
+    How much the color varies with __Random__.
+
+    Type: float. Default: `0`. Can be wired.
+
+Random:
+    #id: random
+
+    A random value between 0 and 1 per strand, which __Random Roughness__ and __Random Color__ use. Wire a hash of the strand, for example a [White Noise Texture|Node:vop/cycles_white_noise_texture] of the [Curves Info|Node:vop/cycles_hair_info] `index`.
+
+    Type: float. Default: `0`. Can be wired.
+
+R lobe:
+    #id: R
+
+    Strength of the reflection lobe (`Huang` only).
+
+    Type: float. Default: `1`. Can be wired.
+
+TT lobe:
+    #id: TT
+
+    Strength of the transmission lobe (`Huang` only).
+
+    Type: float. Default: `1`. Can be wired.
+
+TRT lobe:
+    #id: TRT
+
+    Strength of the secondary reflection lobe (`Huang` only).
+
+    Type: float. Default: `1`. Can be wired.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Hair BSDF|Node:vop/cycles_hair_bsdf]
+* [Cycles Curves Info|Node:vop/cycles_hair_info]
+* [Cycles Principled BSDF|Node:vop/cycles_principled_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

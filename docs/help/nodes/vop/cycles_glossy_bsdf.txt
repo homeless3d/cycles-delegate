@@ -1,0 +1,80 @@
+#type: node
+#context: vop
+#internal: cycles_glossy_bsdf
+
+= Cycles Glossy BSDF =
+
+"""Shiny, mirror-like reflection of a dielectric-free (metal-like) surface."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:glossy_bsdf`.
+
+:fig: [Image:/images/cycles/glossy_bsdf.jpg]
+    """Glossy BSDF: Roughness 0.15. Parameters: `color` (0.9, 0.9, 0.9), `roughness` 0.15, `distribution` "multi_ggx"."""
+
+A reflection with no diffuse under it and no Fresnel: it reflects __Color__ at every angle, like polished metal. For a surface with a real Fresnel and a diffuse base use the Principled BSDF; for a conductor with a physical Fresnel use the [Metallic BSDF|Node:vop/cycles_metallic_bsdf].
+
+:fig: [Image:/images/cycles/glossy_bsdf_aniso.jpg]
+    """Glossy BSDF: Anisotropy 0.8. Parameters: `color` (0.9, 0.9, 0.9), `roughness` 0.3, `anisotropy` 0.8, `distribution` "multi_ggx"."""
+
+@parameters
+
+Color:
+    #id: color
+
+    Color of the reflection.
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Distribution:
+    #id: distribution
+
+    Microfacet distribution. `ggx` and `beckmann` are single scattering, `multi_ggx` adds the energy lost between microfacets, `ashikhmin_shirley` is the older Ashikhmin-Shirley model.
+
+    Type: menu. Default: `ggx`. Values: `ggx`, `beckmann`, `multi_ggx`, `ashikhmin_shirley`.
+
+Roughness:
+    #id: roughness
+
+    Roughness: 0 is a mirror.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Anisotropy:
+    #id: anisotropy
+
+    Stretches the highlight along (positive) or across (negative) the tangent.
+
+    Type: float. Default: `0`. Can be wired.
+
+Rotation:
+    #id: rotation
+
+    Rotates the anisotropy direction around the normal, in turns.
+
+    Type: float. Default: `0`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+Tangent:
+    #id: tangent
+
+    Direction of the anisotropy. Not wired: the surface's default tangent (what the [Geometry|Node:vop/cycles_geometry] node's Tangent output gives). Connector only: wire it to override the default.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Metallic BSDF|Node:vop/cycles_metallic_bsdf]
+* [Cycles Principled BSDF|Node:vop/cycles_principled_bsdf]
+* [Cycles Glass BSDF|Node:vop/cycles_glass_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

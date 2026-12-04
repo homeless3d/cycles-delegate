@@ -1,0 +1,122 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# `CL` (the lights the camera sees) and `C.*O` next to emissive geometry. Orthographic, 64 px over 24 units. Left: a visible rect light; middle: a sphere
+# whose material emits (Karma writes it under `C.*O`, not under `CL`); a grey floor below. Karma 21: `CL` is 8 on the rect light and 0 elsewhere,
+# `C.*O` is (4, 2, 1) on the sphere and 0 elsewhere, including the light.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 240
+        float verticalAperture = 240
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Materials"
+    {
+        def Material "floor"
+        {
+            token outputs:surface.connect = </World/Materials/floor/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                float inputs:roughness = 1
+                token outputs:surface
+            }
+        }
+        def Material "glow"
+        {
+            token outputs:surface.connect = </World/Materials/glow/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:emissiveColor = (4, 2, 1)
+                float inputs:roughness = 1
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "floor" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-12, -12, -2), (12, -12, -2), (12, -4, -2), (-12, -4, -2)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/floor>
+    }
+    def RectLight "visible" (prepend apiSchemas = ["ShapingAPI"])
+    {
+        float inputs:intensity = 8
+        bool inputs:karma:light:renderlightgeo = 1
+        float inputs:width = 4
+        float inputs:height = 4
+        double3 xformOp:translate = (-7, 4, 2)
+        float xformOp:rotateX = 180
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+    def Sphere "glowball" (prepend apiSchemas = ["MaterialBindingAPI"])
+    {
+        double radius = 2.5
+        double3 xformOp:translate = (0, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </World/Materials/glow>
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.15
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (64, 64)
+        rel products = </Render/product>
+        int karma:global:randomseed = 1
+        int karma:global:samplesperpixel = 128
+        int cycles:samples = 128
+        bool cycles:adaptive_sampling = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M07_visible_lights_emissive.exr"
+        rel orderedVars = [</Render/C>, </Render/cl>, </Render/emit>]
+    }
+    def RenderVar "C" (prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"])
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4h"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "cl" (prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"])
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3f"
+        custom string driver:parameters:aov:name = "cl"
+        uniform string sourceName = "CL"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "emit" (prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"])
+    {
+        uniform token dataType = "color3f"
+        custom token driver:parameters:aov:format = "color3f"
+        custom string driver:parameters:aov:name = "emit"
+        uniform string sourceName = "C.*O"
+        uniform token sourceType = "lpe"
+    }
+}

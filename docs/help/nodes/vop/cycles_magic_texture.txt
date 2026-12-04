@@ -1,0 +1,61 @@
+#type: node
+#context: vop
+#internal: cycles_magic_texture
+
+= Cycles Magic Texture =
+
+"""A psychedelic pattern of sine waves."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:magic_texture`.
+
+:fig: [Image:/images/cycles/magic_texture.jpg]
+    """Magic Texture. Nodes: Cycles Magic Texture: `depth` 3, `scale` 4, `distortion` 1.5; Cycles Principled BSDF: `base_color` from Cycles Magic Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Colorful interference pattern of sines, __Depth__ iterations deep. Not wired, the __Vector__ input is the mesh's __Generated__ coordinate (0 to 1 across the bounding box, plain and subdivided meshes).
+
+@parameters
+
+Depth:
+    #id: depth
+
+    Number of iterations of the pattern.
+
+    Type: integer. Default: `2`.
+
+Scale:
+    #id: scale
+
+    Size of the pattern.
+
+    Type: float. Default: `5`. Can be wired.
+
+Distortion:
+    #id: distortion
+
+    Distorts the pattern.
+
+    Type: float. Default: `1`. Can be wired.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Color:
+    #id: color
+
+    The pattern as a color. (color)
+
+Fac:
+    #id: fac
+
+    The average of the three channels. (float)
+
+@related
+
+* [Cycles Noise Texture|Node:vop/cycles_noise_texture]
+* [Cycles native nodes|/cycles/native_nodes]

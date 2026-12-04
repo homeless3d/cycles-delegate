@@ -1,0 +1,356 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# ND_geompropvalue integer and boolean (primvars read as numbers), ND_thin_surface (front and back faces).
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 80
+        float verticalAperture = 40
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "geomprop_integer"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/geomprop_integer/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/geomprop_integer/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "g"
+            {
+                uniform token info:id = "ND_geompropvalue_integer"
+                string inputs:geomprop = "idx"
+                int outputs:out
+            }
+            def Shader "c"
+            {
+                uniform token info:id = "ND_convert_integer_float"
+                int inputs:in.connect = </World/Materials/geomprop_integer/g.outputs:out>
+                float outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Materials/geomprop_integer/c.outputs:out>
+                float inputs:in2 = 0.1
+                float outputs:out
+            }
+        }
+        def Material "geomprop_boolean"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/geomprop_boolean/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/geomprop_boolean/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "g"
+            {
+                uniform token info:id = "ND_geompropvalue_boolean"
+                string inputs:geomprop = "flag"
+                bool outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_convert_boolean_float"
+                bool inputs:in.connect = </World/Materials/geomprop_boolean/g.outputs:out>
+                float outputs:out
+            }
+        }
+        def Material "ifgreater_boolean"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/ifgreater_boolean/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/ifgreater_boolean/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "g"
+            {
+                uniform token info:id = "ND_ifgreater_boolean"
+                float inputs:value1 = 0.8
+                float inputs:value2 = 0.2
+                bool inputs:in1 = true
+                bool inputs:in2 = false
+                bool outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_convert_boolean_float"
+                bool inputs:in.connect = </World/Materials/ifgreater_boolean/g.outputs:out>
+                float outputs:out
+            }
+        }
+        def Material "thin_front"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/thin_front/ss.outputs:out>
+            def Shader "f"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.8, 0.2, 0.2)
+                float inputs:roughness = 0.0
+                BSDF outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.2, 0.2, 0.8)
+                float inputs:roughness = 0.0
+                BSDF outputs:out
+            }
+            def Shader "d"
+            {
+                uniform token info:id = "ND_thin_surface"
+                BSDF inputs:front_bsdf.connect = </World/Materials/thin_front/f.outputs:out>
+                BSDF inputs:back_bsdf.connect = </World/Materials/thin_front/b.outputs:out>
+                BSDF outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                BSDF inputs:bsdf.connect = </World/Materials/thin_front/d.outputs:out>
+                surfaceshader outputs:out
+            }
+        }
+        def Material "thin_back"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/thin_back/ss.outputs:out>
+            def Shader "f"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.8, 0.2, 0.2)
+                float inputs:roughness = 0.0
+                BSDF outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.2, 0.2, 0.8)
+                float inputs:roughness = 0.0
+                BSDF outputs:out
+            }
+            def Shader "d"
+            {
+                uniform token info:id = "ND_thin_surface"
+                BSDF inputs:front_bsdf.connect = </World/Materials/thin_back/f.outputs:out>
+                BSDF inputs:back_bsdf.connect = </World/Materials/thin_back/b.outputs:out>
+                BSDF outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                BSDF inputs:bsdf.connect = </World/Materials/thin_back/d.outputs:out>
+                surfaceshader outputs:out
+            }
+        }
+        def Material "film_off"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/film_off/ss.outputs:out>
+            def Shader "d"
+            {
+                uniform token info:id = "ND_dielectric_bsdf"
+                float2 inputs:roughness = (0.05, 0.05)
+                float inputs:thinfilm_thickness = 0.0
+                float inputs:thinfilm_ior = 2.2
+                float inputs:ior = 1.5
+                BSDF outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                BSDF inputs:bsdf.connect = </World/Materials/film_off/d.outputs:out>
+                surfaceshader outputs:out
+            }
+        }
+        def Material "film_on"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/film_on/ss.outputs:out>
+            def Shader "d"
+            {
+                uniform token info:id = "ND_dielectric_bsdf"
+                float2 inputs:roughness = (0.05, 0.05)
+                float inputs:thinfilm_thickness = 450.0
+                float inputs:thinfilm_ior = 2.2
+                float inputs:ior = 1.5
+                BSDF outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                BSDF inputs:bsdf.connect = </World/Materials/film_on/d.outputs:out>
+                surfaceshader outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_geomprop_integer" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        int primvars:idx = 7 (
+            interpolation = "constant"
+        )
+        rel material:binding = </World/Materials/geomprop_integer>
+        double3 xformOp:translate = (-3, 1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_geomprop_boolean" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        bool primvars:flag = 1 (
+            interpolation = "constant"
+        )
+        rel material:binding = </World/Materials/geomprop_boolean>
+        double3 xformOp:translate = (-1, 1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_ifgreater_boolean" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/ifgreater_boolean>
+        double3 xformOp:translate = (1, 1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_thin_front" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/thin_front>
+        double3 xformOp:translate = (3, 1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_thin_back" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/thin_back>
+        double3 xformOp:translate = (-3, -1, 0)
+        float xformOp:rotateX = 180
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+
+    def Mesh "q_film_off" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/film_off>
+        double3 xformOp:translate = (-1, -1, 0)
+        float xformOp:rotateX = 50
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+
+    def Mesh "q_film_on" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/film_on>
+        double3 xformOp:translate = (1, -1, 0)
+        float xformOp:rotateX = 50
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (128, 64)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_mtlx_misc.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

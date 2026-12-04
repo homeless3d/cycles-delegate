@@ -1,0 +1,93 @@
+#type: node
+#context: vop
+#internal: cycles_light_path
+
+= Cycles Light Path =
+
+"""Which kind of ray is being shaded, and its depth."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:light_path`.
+
+Flags that tell the shader what kind of ray hit it (camera, shadow, diffuse, glossy, ...) and the bounce counts. Use them to show a different look to the camera than to reflections.
+
+== Differences from Karma ==
+
+`rayswitch` of the Karma nodes is translated to the `is_camera_ray` family.
+
+@parameters
+
+@outputs
+
+Is Camera Ray:
+    #id: is_camera_ray
+
+    1 for the first hit from the camera. (float)
+
+Is Shadow Ray:
+    #id: is_shadow_ray
+
+    1 for shadow rays. (float)
+
+Is Diffuse Ray:
+    #id: is_diffuse_ray
+
+    1 for diffuse bounces. (float)
+
+Is Glossy Ray:
+    #id: is_glossy_ray
+
+    1 for glossy bounces. (float)
+
+Is Singular Ray:
+    #id: is_singular_ray
+
+    1 for perfectly sharp reflection or refraction. (float)
+
+Is Reflection Ray:
+    #id: is_reflection_ray
+
+    1 for reflection rays. (float)
+
+Is Transmission Ray:
+    #id: is_transmission_ray
+
+    1 for transmission rays. (float)
+
+Is Volume Scatter Ray:
+    #id: is_volume_scatter_ray
+
+    1 for volume scatter rays. (float)
+
+Ray Length:
+    #id: ray_length
+
+    Length of the ray. (float)
+
+Ray Depth:
+    #id: ray_depth
+
+    Number of bounces. (float)
+
+Diffuse Depth:
+    #id: diffuse_depth
+
+    Number of diffuse bounces. (float)
+
+Glossy Depth:
+    #id: glossy_depth
+
+    Number of glossy bounces. (float)
+
+Transparent Depth:
+    #id: transparent_depth
+
+    Number of transparency bounces. (float)
+
+Transmission Depth:
+    #id: transmission_depth
+
+    Number of transmission bounces. (float)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,893 @@
+Adaptive subdivision diced on all threads. Cycles 4.4 dices the meshes one after the other in GeometryManager::device_update and
+each on one thread (DiagSplit::split_patches, post_split and QuadDice), which was most of the scene update of a production set
+(896 cages) or of a creature that is one displaced mesh. The result is the one the serial code gives, vertex for vertex and
+triangle for triangle:
+- Meshes: those below 10 000 faces are diced side by side (parallel_for), larger ones one after the other, so that the memory
+  dicing takes on the side (subpatches, edges, OpenSubdiv's tables) is that of one large mesh at a time.
+- Split: faces are split independently (shared edges are matched by stitching keys afterwards), so blocks of 256 faces are split
+  in parallel, each into a DiagSplit of its own with its own subpatches, edges and vertex numbers; post_split numbers each
+  block's vertices after those of the blocks before it, and walks edges and subpatches in face order, as one DiagSplit would.
+- Dice: the triangles of each subpatch are written at the index the serial code appended them at (Subpatch::calc_num_triangles,
+  after the T >= 1 clamp), the subpatches diced in parallel. A vertex on a subpatch edge is set by every subpatch along that edge,
+  with values that can differ in the last bit; the serial code kept the last one's, so the last subpatch in order owns it (an
+  atomic max per edge vertex) and only the owner writes it. Stitching reads the edge vertices as the subpatch itself evaluated
+  them, which is what the serial code read at that moment.
+- post_split gave each stitching key of an edge its stitching vertices through a hash map of edge keys, in edge order; the edges
+  are now sorted by key (parallel_sort, ties by edge order) and each key's first edge in edge order takes the next vertices, the
+  same numbers (Edge::stitch_verts_start). The mesh's stitching maps (vertex to stitching key and back, which displacement
+  reads) are reserved for every vertex on a stitching edge, so they are not rehashed while they grow, and filled in the same
+  order. On a dense creature these hash maps were most of the dicing time. They are still filled on one thread, before the
+  dicing, as before.
+- Camera::world_to_raster_size of a perspective camera computes the view direction through the image centre and its change over
+  a pixel once in Camera::update instead of at every edge DiagSplit measures (the same expressions, the same values).
+- Scene::dicing_threads: how many threads diced in the last update that diced (render statistics).
+Inner loops run in tbb::this_task_arena::isolate, so a thread waiting for one mesh's blocks does not start another mesh. Host code
+only (no kernel change).
+
+diff --git a/src/scene/camera.cpp b/src/scene/camera.cpp
+--- a/src/scene/camera.cpp
++++ b/src/scene/camera.cpp
+@@ -346,6 +346,16 @@
+     v = transform_perspective(&full_rastertocamera, make_float3(0.0f, 0.0f, 1.0f));
+     frustum_left_normal = normalize(make_float3(-v.z, 0.0f, v.x));
+     frustum_bottom_normal = normalize(make_float3(0.0f, -v.z, v.y));
++
++    /* Calculate as if point is directly ahead of the camera. */
++    const float3 raster = make_float3(0.5f * full_width, 0.5f * full_height, 0.0f);
++    const float3 Pcamera = transform_perspective(&full_rastertocamera, raster);
++
++    /* dDdx */
++    const float3 Ddiff = transform_direction(&cameratoworld, Pcamera);
++    const float3 dxy = len_squared(full_dx) < len_squared(full_dy) ? full_dx : full_dy;
++    raster_size_dDdx = normalize(Ddiff + dxy) - normalize(Ddiff);
++    raster_size_D = normalize(Ddiff);
+   }
+ 
+   /* Compute kernel camera data. */
+@@ -866,18 +876,12 @@
+     }
+   }
+   else if (camera_type == CAMERA_PERSPECTIVE) {
+-    /* Calculate as if point is directly ahead of the camera. */
+-    const float3 raster = make_float3(0.5f * full_width, 0.5f * full_height, 0.0f);
+-    const float3 Pcamera = transform_perspective(&full_rastertocamera, raster);
+-
+-    /* dDdx */
+-    const float3 Ddiff = transform_direction(&cameratoworld, Pcamera);
+-    const float3 dx = len_squared(full_dx) < len_squared(full_dy) ? full_dx : full_dy;
+-    const float3 dDdx = normalize(Ddiff + dx) - normalize(Ddiff);
++    /* As if point is directly ahead of the camera: computed by update(). */
++    const float3 dDdx = raster_size_dDdx;
+ 
+     /* dPdx */
+     const float dist = len(transform_point(&worldtocamera, P));
+-    const float3 D = normalize(Ddiff);
++    const float3 D = raster_size_D;
+     res = len(dist * dDdx - dot(dist * dDdx, D) * D);
+ 
+     /* Decent approx distance to frustum
+diff --git a/src/scene/camera.h b/src/scene/camera.h
+--- a/src/scene/camera.h
++++ b/src/scene/camera.h
+@@ -211,6 +211,12 @@
+   float3 frustum_left_normal;
+   float3 frustum_bottom_normal;
+ 
++  /* The part of world_to_raster_size of a perspective camera that does not depend on the point
++   * (the view direction through the centre of the image and its change over one pixel), so that
++   * dicing does not compute it again for every edge it measures. */
++  float3 raster_size_dDdx;
++  float3 raster_size_D;
++
+   /* update */
+   bool need_device_update;
+   bool need_flags_update;
+diff --git a/src/scene/geometry.cpp b/src/scene/geometry.cpp
+--- a/src/scene/geometry.cpp
++++ b/src/scene/geometry.cpp
+@@ -30,6 +30,7 @@
+ 
+ #include "util/log.h"
+ #include "util/progress.h"
++#include "util/tbb.h"
+ #include "util/task.h"
+ 
+ CCL_NAMESPACE_BEGIN
+@@ -786,7 +787,17 @@
+                                    dicing_camera->get_full_height());
+     dicing_camera->update(scene);
+ 
+-    size_t i = 0;
++    /* The meshes to dice. Each is diced with all threads (DiagSplit splits blocks of faces and
++     * dices subpatches in parallel), and small ones side by side as well; large ones one after
++     * the other, so that the memory dicing takes on the side (subpatches, edges, OpenSubdiv's
++     * tables) is that of one large mesh at a time. */
++    vector<Mesh *> small_meshes;
++    vector<Mesh *> large_meshes;
++    const int num_thread_slots = tbb::this_task_arena::max_concurrency();
++    unique_ptr<std::atomic<bool>[]> threads_used(new std::atomic<bool>[num_thread_slots]);
++    for (int i = 0; i < num_thread_slots; i++) {
++      threads_used[i] = false;
++    }
+     for (Geometry *geom : scene->geometry) {
+       if (!(geom->is_modified() && geom->is_mesh())) {
+         continue;
+@@ -794,27 +805,41 @@
+ 
+       Mesh *mesh = static_cast<Mesh *>(geom);
+       if (mesh->need_tesselation()) {
+-        string msg = "Tessellating ";
+-        if (mesh->name.empty()) {
+-          msg += string_printf("%u/%u", (uint)(i + 1), (uint)total_tess_needed);
+-        }
+-        else {
+-          msg += string_printf(
+-              "%s %u/%u", mesh->name.c_str(), (uint)(i + 1), (uint)total_tess_needed);
+-        }
+-
+-        progress.set_status("Updating Mesh", msg);
+-
+         mesh->subd_params->camera = dicing_camera;
+-        DiagSplit dsplit(*mesh->subd_params);
+-        mesh->tessellate(&dsplit);
+-
+-        i++;
+-
+-        if (progress.get_cancel()) {
+-          return;
+-        }
+-      }
++        mesh->subd_params->threads_used = threads_used.get();
++        mesh->subd_params->num_thread_slots = num_thread_slots;
++        (mesh->get_num_subd_faces() < 10000 ? small_meshes : large_meshes).push_back(mesh);
++      }
++    }
++
++    progress.set_status("Updating Mesh",
++                        string_printf("Tessellating %u meshes", (uint)total_tess_needed));
++
++    auto tessellate = [&progress](Mesh *mesh) {
++      if (progress.get_cancel()) {
++        return;
++      }
++      DiagSplit dsplit(*mesh->subd_params);
++      mesh->tessellate(&dsplit);
++    };
++
++    parallel_for(size_t(0), small_meshes.size(), [&](const size_t i) {
++      tessellate(small_meshes[i]);
++    });
++    for (Mesh *mesh : large_meshes) {
++      tessellate(mesh);
++    }
++
++    int num_threads_used = 0;
++    for (int i = 0; i < num_thread_slots; i++) {
++      num_threads_used += threads_used[i] ? 1 : 0;
++    }
++    scene->dicing_threads = num_threads_used;
++    for (Mesh *mesh : small_meshes) {
++      mesh->subd_params->threads_used = nullptr;
++    }
++    for (Mesh *mesh : large_meshes) {
++      mesh->subd_params->threads_used = nullptr;
+     }
+ 
+     if (progress.get_cancel()) {
+diff --git a/src/scene/scene.h b/src/scene/scene.h
+--- a/src/scene/scene.h
++++ b/src/scene/scene.h
+@@ -16,6 +16,8 @@
+ #include "util/thread.h"
+ #include "util/unique_ptr.h"
+ #include "util/unique_ptr_vector.h"
++
++#include <atomic>
+ 
+ CCL_NAMESPACE_BEGIN
+ 
+@@ -171,6 +173,9 @@
+   /* scene update statistics */
+   unique_ptr<SceneUpdateStats> update_stats;
+ 
++  /* How many threads diced subdivision surfaces in the last update that diced any (statistics). */
++  std::atomic<int> dicing_threads = 0;
++
+   Scene(const SceneParams &params, Device *device);
+   ~Scene() override;
+ 
+diff --git a/src/subd/dice.cpp b/src/subd/dice.cpp
+--- a/src/subd/dice.cpp
++++ b/src/subd/dice.cpp
+@@ -8,7 +8,18 @@
+ #include "subd/dice.h"
+ #include "subd/patch.h"
+ 
++#include "util/tbb.h"
++#include "util/unique_ptr.h"
++
+ CCL_NAMESPACE_BEGIN
++
++void SubdParams::mark_thread() const
++{
++  const int slot = tbb::this_task_arena::current_thread_index();
++  if (threads_used && slot >= 0 && slot < num_thread_slots) {
++    threads_used[slot].store(true, std::memory_order_relaxed);
++  }
++}
+ 
+ /* EdgeDice Base */
+ 
+@@ -47,6 +58,26 @@
+   }
+ 
+   params.mesh->num_subd_verts += num_verts;
++}
++
++size_t EdgeDice::resize_triangles(const int num_triangles)
++{
++  Mesh *mesh = params.mesh;
++  const size_t first_tri = mesh->num_triangles();
++  const size_t total_tris = first_tri + num_triangles;
++  mesh->triangles.resize(total_tris * 3);
++  mesh->shader.resize(total_tris);
++  mesh->smooth.resize(total_tris);
++  mesh->triangle_patch.resize(total_tris);
++  if (num_triangles) {
++    mesh->tag_triangles_modified();
++    mesh->tag_shader_modified();
++    mesh->tag_smooth_modified();
++    if (mesh->get_num_subd_faces()) {
++      mesh->tag_triangle_patch_modified();
++    }
++  }
++  return first_tri;
+ }
+ 
+ void EdgeDice::set_vert(Patch *patch, const int index, const float2 uv)
+@@ -73,17 +104,26 @@
+   }
+ }
+ 
+-void EdgeDice::add_triangle(Patch *patch, const int v0, const int v1, const int v2)
++void EdgeDice::add_triangle(Patch *patch, const int v0, const int v1, const int v2, int &tri)
+ {
+   Mesh *mesh = params.mesh;
+ 
+-  mesh->add_triangle(v0 + vert_offset, v1 + vert_offset, v2 + vert_offset, patch->shader, true);
+-  params.mesh->triangle_patch[params.mesh->num_triangles() - 1] = patch->patch_index;
+-
+-  tri_offset++;
+-}
+-
+-void EdgeDice::stitch_triangles(Subpatch &sub, const int edge)
++  int *t = mesh->triangles.data() + size_t(tri) * 3;
++  t[0] = v0 + vert_offset;
++  t[1] = v1 + vert_offset;
++  t[2] = v2 + vert_offset;
++  mesh->shader[tri] = patch->shader;
++  mesh->smooth[tri] = true;
++  mesh->triangle_patch[tri] = patch->patch_index;
++
++  tri++;
++}
++
++void EdgeDice::stitch_triangles(Subpatch &sub,
++                                const int edge,
++                                const vector<float3> &side_P,
++                                const int side_start[4],
++                                int &tri)
+ {
+   int Mu = max(sub.edge_u0.T, sub.edge_u1.T);
+   int Mv = max(sub.edge_v0.T, sub.edge_v1.T);
+@@ -96,6 +136,13 @@
+   if (inner_T < 0 || outer_T < 0) {
+     return;  // XXX avoid crashes for Mu or Mv == 1, missing polygons
+   }
++
++  /* Vertex j along the edge; the one at the end is the first of the next edge. */
++  auto edge_P = [&](const int j) {
++    assert(j < outer_T ||
++           sub.get_vert_along_edge(edge, j) == sub.get_vert_along_edge((edge + 1) % 4, 0));
++    return (j < outer_T) ? side_P[side_start[edge] + j] : side_P[side_start[(edge + 1) % 4]];
++  };
+ 
+   /* stitch together two arrays of verts with triangles. at each step,
+    * we compare using the next verts on both sides, to find the split
+@@ -118,8 +165,8 @@
+     else {
+       /* length of diagonals */
+       const float len1 = len_squared(mesh_P[sub.get_vert_along_grid_edge(edge, i)] -
+-                                     mesh_P[sub.get_vert_along_edge(edge, j + 1)]);
+-      const float len2 = len_squared(mesh_P[sub.get_vert_along_edge(edge, j)] -
++                                     edge_P(j + 1));
++      const float len2 = len_squared(edge_P(j) -
+                                      mesh_P[sub.get_vert_along_grid_edge(edge, i + 1)]);
+ 
+       /* use smallest diagonal */
+@@ -131,7 +178,7 @@
+       }
+     }
+ 
+-    add_triangle(sub.patch, v1, v0, v2);
++    add_triangle(sub.patch, v1, v0, v2, tri);
+   }
+ }
+ 
+@@ -165,7 +212,11 @@
+   EdgeDice::set_vert(sub.patch, index, map_uv(sub, u, v));
+ }
+ 
+-void QuadDice::set_side(Subpatch &sub, const int edge)
++void QuadDice::set_side(Subpatch &sub,
++                        const int edge,
++                        const int sub_index,
++                        const std::atomic<int> *owner,
++                        vector<float3> &side_P)
+ {
+   const int t = sub.edges[edge].T;
+ 
+@@ -195,7 +246,19 @@
+         break;
+     }
+ 
+-    set_vert(sub, sub.get_vert_along_edge(edge, i), u, v);
++    const int index = sub.get_vert_along_edge(edge, i);
++    if (owner[index].load(std::memory_order_relaxed) == sub_index) {
++      set_vert(sub, index, u, v);
++      side_P.push_back(mesh_P[index]);
++    }
++    else {
++      /* Another subpatch writes it; evaluated as set_vert does, for stitching. */
++      const float2 uv = map_uv(sub, u, v);
++      float3 P;
++      float3 N;
++      sub.patch->eval(&P, nullptr, nullptr, &N, uv.x, uv.y);
++      side_P.push_back(P);
++    }
+   }
+ }
+ 
+@@ -235,7 +298,7 @@
+   return S;
+ }
+ 
+-void QuadDice::add_grid(Subpatch &sub, const int Mu, const int Mv, const int offset)
++void QuadDice::add_grid(Subpatch &sub, const int Mu, const int Mv, const int offset, int &tri)
+ {
+   /* create inner grid */
+   const float du = 1.0f / (float)Mu;
+@@ -254,14 +317,18 @@
+         const int i3 = offset + i + j * (Mu - 1);
+         const int i4 = offset + (i - 1) + j * (Mu - 1);
+ 
+-        add_triangle(sub.patch, i1, i2, i3);
+-        add_triangle(sub.patch, i1, i3, i4);
+-      }
+-    }
+-  }
+-}
+-
+-void QuadDice::dice(Subpatch &sub)
++        add_triangle(sub.patch, i1, i2, i3, tri);
++        add_triangle(sub.patch, i1, i3, i4, tri);
++      }
++    }
++  }
++}
++
++void QuadDice::dice(Subpatch &sub,
++                    const int sub_index,
++                    int tri,
++                    const std::atomic<int> *owner,
++                    vector<float3> &side_P)
+ {
+   /* compute inner grid size with scale factor */
+   int Mu = max(sub.edge_u0.T, sub.edge_u1.T);
+@@ -277,18 +344,66 @@
+   Mv = max((int)ceilf(S * Mv), 2);  // XXX handle 0 & 1?
+ 
+   /* inner grid */
+-  add_grid(sub, Mu, Mv, sub.inner_grid_vert_offset);
++  add_grid(sub, Mu, Mv, sub.inner_grid_vert_offset, tri);
+ 
+   /* sides */
+-  set_side(sub, 0);
+-  set_side(sub, 1);
+-  set_side(sub, 2);
+-  set_side(sub, 3);
+-
+-  stitch_triangles(sub, 0);
+-  stitch_triangles(sub, 1);
+-  stitch_triangles(sub, 2);
+-  stitch_triangles(sub, 3);
++  side_P.clear();
++  int side_start[4];
++  for (int edge = 0; edge < 4; edge++) {
++    side_start[edge] = int(side_P.size());
++    set_side(sub, edge, sub_index, owner, side_P);
++  }
++
++  for (int edge = 0; edge < 4; edge++) {
++    stitch_triangles(sub, edge, side_P, side_start, tri);
++  }
++}
++
++void QuadDice::dice(Subpatch *const *subpatches,
++                    const size_t num_subpatches,
++                    const int *tri_offsets,
++                    const int num_triangles,
++                    const int num_edge_verts)
++{
++  /* The triangles go where they would have been appended. */
++  const size_t first_tri = resize_triangles(num_triangles);
++
++  /* The last subpatch in order that sets each vertex on a subpatch edge. */
++  unique_ptr<std::atomic<int>[]> owner(new std::atomic<int>[max(num_edge_verts, 1)]);
++
++  tbb::this_task_arena::isolate([&] {
++    parallel_for(blocked_range<int>(0, num_edge_verts, 4096), [&](const blocked_range<int> &r) {
++      for (int i = r.begin(); i != r.end(); i++) {
++        owner[i].store(-1, std::memory_order_relaxed);
++      }
++    });
++
++    parallel_for(blocked_range<size_t>(0, num_subpatches, 64), [&](const blocked_range<size_t> &r) {
++      for (size_t s = r.begin(); s != r.end(); s++) {
++        const Subpatch &sub = *subpatches[s];
++        for (int edge = 0; edge < 4; edge++) {
++          for (int i = 0; i < sub.edges[edge].T; i++) {
++            std::atomic<int> &o = owner[sub.get_vert_along_edge(edge, i)];
++            int current = o.load(std::memory_order_relaxed);
++            while (current < int(s) &&
++                   !o.compare_exchange_weak(current, int(s), std::memory_order_relaxed))
++            {
++            }
++          }
++        }
++      }
++    });
++
++    /* Every write of a vertex is now owned by one subpatch, and the owners are written before
++     * this loop starts (parallel_for joins). */
++    parallel_for(blocked_range<size_t>(0, num_subpatches, 16), [&](const blocked_range<size_t> &r) {
++      params.mark_thread();
++      vector<float3> side_P;
++      for (size_t s = r.begin(); s != r.end(); s++) {
++        dice(*subpatches[s], int(s), int(first_tri) + tri_offsets[s], owner.get(), side_P);
++      }
++    });
++  });
+ }
+ 
+ CCL_NAMESPACE_END
+diff --git a/src/subd/dice.h b/src/subd/dice.h
+--- a/src/subd/dice.h
++++ b/src/subd/dice.h
+@@ -10,6 +10,9 @@
+  * ARB_tessellation_shader OpenGL extension, Section 2.X.2. */
+ 
+ #include "util/transform.h"
++#include "util/vector.h"
++
++#include <atomic>
+ 
+ #include "subd/subpatch.h"
+ 
+@@ -29,6 +32,12 @@
+   int max_level;
+   Camera *camera;
+   Transform objecttoworld;
++
++  /* Marks, by task arena slot, the threads that dice (statistics; may be null). */
++  std::atomic<bool> *threads_used = nullptr;
++  int num_thread_slots = 0;
++
++  void mark_thread() const;
+ 
+   SubdParams(Mesh *mesh_, bool ptex_ = false)
+   {
+@@ -56,11 +65,21 @@
+   explicit EdgeDice(const SubdParams &params);
+ 
+   void reserve(const int num_verts, const int num_triangles);
++  /* Sizes the mesh's triangle arrays for `num_triangles` more, written by add_triangle at their
++   * index. Returns the index of the first. */
++  size_t resize_triangles(const int num_triangles);
+ 
+   void set_vert(Patch *patch, const int index, const float2 uv);
+-  void add_triangle(Patch *patch, const int v0, const int v1, const int v2);
++  /* Writes the triangle at index `tri` of the mesh (sized for all of them) and advances it. */
++  void add_triangle(Patch *patch, const int v0, const int v1, const int v2, int &tri);
+ 
+-  void stitch_triangles(Subpatch &sub, const int edge);
++  /* The vertices on the subpatch's edges are read from `side_P` (what this subpatch evaluated
++   * for them, side `e` from `side_start[e]`), not from the mesh, which other threads write. */
++  void stitch_triangles(Subpatch &sub,
++                        const int edge,
++                        const vector<float3> &side_P,
++                        const int side_start[4],
++                        int &tri);
+ };
+ 
+ /* Quad EdgeDice */
+@@ -74,14 +93,32 @@
+   float2 map_uv(Subpatch &sub, const float u, float v);
+   void set_vert(Subpatch &sub, const int index, const float u, float v);
+ 
+-  void add_grid(Subpatch &sub, const int Mu, const int Mv, const int offset);
++  void add_grid(Subpatch &sub, const int Mu, const int Mv, const int offset, int &tri);
+ 
+-  void set_side(Subpatch &sub, const int edge);
++  void set_side(Subpatch &sub,
++                const int edge,
++                const int sub_index,
++                const std::atomic<int> *owner,
++                vector<float3> &side_P);
+ 
+   float quad_area(const float3 &a, const float3 &b, const float3 &c, const float3 &d);
+   float scale_factor(Subpatch &sub, const int Mu, const int Mv);
+ 
+-  void dice(Subpatch &sub);
++  void dice(Subpatch &sub,
++            const int sub_index,
++            int tri,
++            const std::atomic<int> *owner,
++            vector<float3> &side_P);
++
++  /* Dices the subpatches (in parallel; the triangles of subpatch i start at tri_offsets[i] after
++   * the mesh's own). A vertex on a subpatch edge is shared by the subpatches along that edge:
++   * the last of them in order writes it, as when they were diced one after the other.
++   * `num_edge_verts`: the vertices on subpatch edges come first, the inner grids after them. */
++  void dice(Subpatch *const *subpatches,
++            const size_t num_subpatches,
++            const int *tri_offsets,
++            const int num_triangles,
++            const int num_edge_verts);
+ };
+ 
+ CCL_NAMESPACE_END
+diff --git a/src/subd/split.cpp b/src/subd/split.cpp
+--- a/src/subd/split.cpp
++++ b/src/subd/split.cpp
+@@ -10,6 +10,9 @@
+ #include "subd/split.h"
+ 
+ #include "util/algorithm.h"
++#include "util/tbb.h"
++
++#include <tbb/parallel_sort.h>
+ 
+ #include "util/hash.h"
+ #include "util/math.h"
+@@ -337,27 +340,48 @@
+ 
+ void DiagSplit::split_patches(Patch *patches, const size_t patches_byte_stride)
+ {
++  Mesh *mesh = params.mesh;
++  const int num_faces = mesh->get_num_subd_faces();
++
++  /* The first patch of every face. */
++  vector<int> face_patch(num_faces);
+   int patch_index = 0;
+-
+-  for (int f = 0; f < params.mesh->get_num_subd_faces(); f++) {
+-    Mesh::SubdFace face = params.mesh->get_subd_face(f);
+-
+-    Patch *patch = (Patch *)(((char *)patches) + patch_index * patches_byte_stride);
+-
+-    if (face.is_quad()) {
+-      patch_index++;
+-
+-      split_quad(face, patch);
+-    }
+-    else {
+-      patch_index += face.num_corners;
+-
+-      split_ngon(face, patch, patches_byte_stride);
+-    }
+-  }
+-
+-  params.mesh->vert_to_stitching_key_map.clear();
+-  params.mesh->vert_stitching_map.clear();
++  for (int f = 0; f < num_faces; f++) {
++    face_patch[f] = patch_index;
++    Mesh::SubdFace face = mesh->get_subd_face(f);
++    patch_index += face.is_quad() ? 1 : face.num_corners;
++  }
++
++  /* Faces are split independently of each other (the edges they share are matched by their
++   * stitching keys afterwards), so blocks of them are split in parallel. Isolated, so that a
++   * thread waiting here only takes work of this mesh (meshes are diced in parallel too). */
++  const int block_size = 256;
++  const int num_blocks = (num_faces + block_size - 1) / block_size;
++  blocks.clear();
++  blocks.resize(num_blocks);
++  tbb::this_task_arena::isolate([&] {
++    parallel_for(blocked_range<int>(0, num_blocks, 1), [&](const blocked_range<int> &range) {
++      params.mark_thread();
++      for (int b = range.begin(); b != range.end(); b++) {
++        blocks[b] = make_unique<DiagSplit>(params);
++        DiagSplit &block = *blocks[b];
++        const int end = min(num_faces, (b + 1) * block_size);
++        for (int f = b * block_size; f < end; f++) {
++          Mesh::SubdFace face = mesh->get_subd_face(f);
++          Patch *patch = (Patch *)(((char *)patches) + face_patch[f] * patches_byte_stride);
++          if (face.is_quad()) {
++            block.split_quad(face, patch);
++          }
++          else {
++            block.split_ngon(face, patch, patches_byte_stride);
++          }
++        }
++      }
++    });
++  });
++
++  mesh->vert_to_stitching_key_map.clear();
++  mesh->vert_stitching_map.clear();
+ 
+   post_split();
+ }
+@@ -607,11 +631,39 @@
+ 
+ void DiagSplit::post_split()
+ {
++  /* The vertices each block made while splitting come after those of the blocks before it. */
++  vector<int> block_vert_offset(blocks.size());
++  for (size_t b = 0; b < blocks.size(); b++) {
++    block_vert_offset[b] = alloc_verts(blocks[b]->num_alloced_verts);
++  }
++  tbb::this_task_arena::isolate([&] {
++    parallel_for(size_t(0), blocks.size(), [&](const size_t b) {
++      const int offset = block_vert_offset[b];
++      for (Edge &edge : blocks[b]->edges) {
++        if (edge.start_vert_index >= 0) {
++          edge.start_vert_index += offset;
++        }
++        if (edge.end_vert_index >= 0) {
++          edge.end_vert_index += offset;
++        }
++      }
++    });
++  });
++
++  /* Every edge and every subpatch, in the order the faces were split. */
++  auto for_each_edge = [this](auto &&fn) {
++    for (unique_ptr<DiagSplit> &block : blocks) {
++      for (Edge &edge : block->edges) {
++        fn(edge);
++      }
++    }
++  };
++
+   int num_stitch_verts = 0;
+ 
+   /* All patches are now split, and all T values known. */
+ 
+-  for (Edge &edge : edges) {
++  for_each_edge([&](Edge &edge) {
+     if (edge.second_vert_index < 0) {
+       edge.second_vert_index = alloc_verts(edge.T - 1);
+     }
+@@ -620,35 +672,54 @@
+       num_stitch_verts = max(num_stitch_verts,
+                              max(edge.stitch_start_vert_index, edge.stitch_end_vert_index));
+     }
+-  }
++  });
+ 
+   num_stitch_verts += 1;
+ 
+-  /* Map of edge key to edge stitching vert offset. */
+-  struct pair_hasher {
+-    size_t operator()(const pair<int, int> &k) const
+-    {
+-      return hash_uint2(k.first, k.second);
+-    }
++  /* The stitching vertices of each edge key: the first edge (in order) with a key takes the next
++   * stitch_edge_T - 1 of them, and every edge with that key gets the same. Edges with the same key
++   * are found by sorting them, not with a hash map, which took most of the time of a dense mesh. */
++  struct StitchKey {
++    pair<int, int> key;
++    int order;
++    Edge *edge;
+   };
+-  using edge_stitch_verts_map_t = unordered_map<pair<int, int>, int, pair_hasher>;
+-  edge_stitch_verts_map_t edge_stitch_verts_map;
+-
+-  for (Edge &edge : edges) {
++  vector<StitchKey> stitch_keys;
++  for_each_edge([&](Edge &edge) {
+     if (edge.is_stitch_edge) {
+       if (edge.stitch_edge_T == 0) {
+         edge.stitch_edge_T = edge.T;
+       }
+-
+-      if (edge_stitch_verts_map.find(edge.stitch_edge_key) == edge_stitch_verts_map.end()) {
+-        edge_stitch_verts_map[edge.stitch_edge_key] = num_stitch_verts;
+-        num_stitch_verts += edge.stitch_edge_T - 1;
+-      }
+-    }
+-  }
++      stitch_keys.push_back({edge.stitch_edge_key, int(stitch_keys.size()), &edge});
++    }
++  });
++  tbb::parallel_sort(
++      stitch_keys.begin(), stitch_keys.end(), [](const StitchKey &a, const StitchKey &b) {
++        return a.key < b.key || (a.key == b.key && a.order < b.order);
++      });
++  /* The first edge of every key, in edge order. */
++  vector<pair<int, size_t>> first_of_key;
++  for (size_t i = 0; i < stitch_keys.size(); i++) {
++    if (i == 0 || stitch_keys[i].key != stitch_keys[i - 1].key) {
++      first_of_key.push_back({stitch_keys[i].order, i});
++    }
++  }
++  tbb::parallel_sort(first_of_key.begin(), first_of_key.end());
++  for (const pair<int, size_t> &first : first_of_key) {
++    const int start = num_stitch_verts;
++    num_stitch_verts += stitch_keys[first.second].edge->stitch_edge_T - 1;
++    for (size_t i = first.second;
++         i < stitch_keys.size() && stitch_keys[i].key == stitch_keys[first.second].key;
++         i++)
++    {
++      stitch_keys[i].edge->stitch_verts_start = start;
++    }
++  }
++  stitch_keys = vector<StitchKey>();
++  first_of_key = vector<pair<int, size_t>>();
+ 
+   /* Set start and end indices for edges generated from a split. */
+-  for (Edge &edge : edges) {
++  for_each_edge([&](Edge &edge) {
+     if (edge.start_vert_index < 0) {
+       /* Fix up offsets. */
+       if (edge.top_indices_decrease) {
+@@ -665,14 +736,25 @@
+ 
+       edge.end_vert_index = edge.bottom->get_vert_along_edge(edge.bottom_offset);
+     }
+-  }
++  });
+ 
+   const int vert_offset = params.mesh->verts.size();
+ 
+-  /* Add verts to stitching map. */
+-  for (const Edge &edge : edges) {
++  /* Add verts to stitching map (one thread: a hash map; the order of insertion is kept). */
++  auto build_stitching_map = [&]() {
++  /* Room for every vertex on a stitching edge (some are on two), so the maps are not rehashed. */
++  size_t num_stitch_edge_verts = 0;
++  for_each_edge([&](const Edge &edge) {
+     if (edge.is_stitch_edge) {
+-      const int second_stitch_vert_index = edge_stitch_verts_map[edge.stitch_edge_key];
++      num_stitch_edge_verts += edge.T + 1;
++    }
++  });
++  params.mesh->vert_to_stitching_key_map.reserve(num_stitch_edge_verts);
++  params.mesh->vert_stitching_map.reserve(num_stitch_edge_verts);
++
++  for_each_edge([&](const Edge &edge) {
++    if (edge.is_stitch_edge) {
++      const int second_stitch_vert_index = edge.stitch_verts_start;
+ 
+       for (int i = 0; i <= edge.T; i++) {
+         /* Get proper stitching key. */
+@@ -697,7 +779,7 @@
+           }
+         }
+         else if (key < 0 && edge.top) { /* ngon spoke edge */
+-          const int s = edge_stitch_verts_map[edge.top->stitch_edge_key];
++          const int s = edge.top->stitch_verts_start;
+           if (edge.stitch_top_offset >= 0) {
+             key = s - 1 + edge.stitch_top_offset;
+           }
+@@ -710,42 +792,58 @@
+         const int vert = edge.get_vert_along_edge(i) + vert_offset;
+ 
+         /* Add to map */
+-        if (params.mesh->vert_to_stitching_key_map.find(vert) ==
+-            params.mesh->vert_to_stitching_key_map.end())
+-        {
+-          params.mesh->vert_to_stitching_key_map[vert] = key;
++        if (params.mesh->vert_to_stitching_key_map.try_emplace(vert, key).second) {
+           params.mesh->vert_stitching_map.insert({key, vert});
+         }
+       }
+     }
+-  }
++  });
++  };
+ 
+   /* Dice; TODO(mai): Move this out of split. */
+   QuadDice dice(params);
+ 
++  vector<Subpatch *> subs;
++  for (unique_ptr<DiagSplit> &block : blocks) {
++    for (Subpatch &sub : block->subpatches) {
++      subs.push_back(&sub);
++    }
++  }
++
++  /* The vertices on the edges of subpatches are the ones made so far, the inner grids follow. */
++  const int num_edge_verts = num_alloced_verts;
+   int num_verts = num_alloced_verts;
+   int num_triangles = 0;
+ 
+-  for (size_t i = 0; i < subpatches.size(); i++) {
+-    subpatches[i].inner_grid_vert_offset = num_verts;
+-    num_verts += subpatches[i].calc_num_inner_verts();
+-    num_triangles += subpatches[i].calc_num_triangles();
++  for (Subpatch *sub : subs) {
++    sub->inner_grid_vert_offset = num_verts;
++    num_verts += sub->calc_num_inner_verts();
++    num_triangles += sub->calc_num_triangles();
+   }
+ 
+   dice.reserve(num_verts, num_triangles);
+ 
+-  for (size_t i = 0; i < subpatches.size(); i++) {
+-    Subpatch &sub = subpatches[i];
++  /* Where the triangles of each subpatch start, in the order they were appended one subpatch
++   * after the other. */
++  vector<int> sub_tri_offset(subs.size());
++  num_triangles = 0;
++  for (size_t i = 0; i < subs.size(); i++) {
++    Subpatch &sub = *subs[i];
+ 
+     sub.edge_u0.T = max(sub.edge_u0.T, 1);
+     sub.edge_u1.T = max(sub.edge_u1.T, 1);
+     sub.edge_v0.T = max(sub.edge_v0.T, 1);
+     sub.edge_v1.T = max(sub.edge_v1.T, 1);
+ 
+-    dice.dice(sub);
+-  }
++    sub_tri_offset[i] = num_triangles;
++    num_triangles += sub.calc_num_triangles();
++  }
++
++  build_stitching_map();
++  dice.dice(subs.data(), subs.size(), sub_tri_offset.data(), num_triangles, num_edge_verts);
+ 
+   /* Cleanup */
++  blocks.clear();
+   subpatches.clear();
+   edges.clear();
+ }
+diff --git a/src/subd/split.h b/src/subd/split.h
+--- a/src/subd/split.h
++++ b/src/subd/split.h
+@@ -16,6 +16,7 @@
+ 
+ #include "util/deque.h"
+ #include "util/types.h"
++#include "util/unique_ptr.h"
+ #include "util/vector.h"
+ 
+ CCL_NAMESPACE_BEGIN
+@@ -49,6 +50,12 @@
+   int num_alloced_verts = 0;
+   int alloc_verts(const int n); /* Returns start index of new verts. */
+ 
++  /* The faces are split in blocks of consecutive faces, each block on a thread of its own with its
++   * own subpatches, edges and vertex numbering (from 0). post_split numbers the vertices of every
++   * block after those of the blocks before it, so the result is the one a single DiagSplit going
++   * through the faces in order gives. */
++  vector<unique_ptr<DiagSplit>> blocks;
++
+  public:
+   Edge *alloc_edge();
+ 
+diff --git a/src/subd/subpatch.h b/src/subd/subpatch.h
+--- a/src/subd/subpatch.h
++++ b/src/subd/subpatch.h
+@@ -142,6 +142,8 @@
+ 
+   /* Full T along edge (may be larger than T for edges split from ngon edges) */
+   int stitch_edge_T = 0;
++  /* The first stitching vertex of this edge's key (set by DiagSplit::post_split). */
++  int stitch_verts_start = 0;
+   int stitch_offset = 0;
+   int stitch_top_offset;
+   int stitch_start_vert_index;

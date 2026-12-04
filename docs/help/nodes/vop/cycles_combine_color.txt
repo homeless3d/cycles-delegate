@@ -1,0 +1,53 @@
+#type: node
+#context: vop
+#internal: cycles_combine_color
+
+= Cycles Combine Color =
+
+"""Builds a color from three channels."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:combine_color`.
+
+In RGB, HSV or HSL.
+
+@parameters
+
+Type:
+    #id: color_type
+
+    `rgb`, `hsv` or `hsl`.
+
+    Type: menu. Default: `rgb`. Values: `rgb`, `hsv`, `hsl`.
+
+Red:
+    #id: r
+
+    First channel: red, or hue.
+
+    Type: float. Default: `0`. Can be wired.
+
+Green:
+    #id: g
+
+    Second channel: green, or saturation.
+
+    Type: float. Default: `0`. Can be wired.
+
+Blue:
+    #id: b
+
+    Third channel: blue, or value (HSV) / lightness (HSL).
+
+    Type: float. Default: `0`. Can be wired.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color. (color)
+
+@related
+
+* [Cycles Separate Color|Node:vop/cycles_separate_color]
+* [Cycles native nodes|/cycles/native_nodes]

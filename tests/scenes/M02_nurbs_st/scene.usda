@@ -1,0 +1,134 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# What `st` a NurbsPatch without one gets: Karma's, one 0..1 tile per face of the control mesh, whatever the knots say.
+# Left to right: a 2x3 order 2 patch with v knots 0..2, the same with uneven v knots 0, 0.25, 1, a flat bicubic 4x4
+# Bezier patch, and a 2x3 patch with its own vertex st. The texture writes s in red and t in green and is emitted, so the
+# pixel is the st. 16 px/unit, 192x96.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 60
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Material "ramp"
+    {
+        token outputs:surface.connect = </World/ramp/surf.outputs:surface>
+        def Shader "surf"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0, 0, 0)
+            color3f inputs:specularColor = (0, 0, 0)
+            int inputs:useSpecularWorkflow = 1
+            color3f inputs:emissiveColor.connect = </World/ramp/tex.outputs:rgb>
+            float inputs:roughness = 1
+            token outputs:surface
+        }
+        def Shader "tex"
+        {
+            uniform token info:id = "UsdUVTexture"
+            asset inputs:file = @ramp.exr@
+            token inputs:sourceColorSpace = "raw"
+            float2 inputs:st.connect = </World/ramp/reader.outputs:result>
+            token inputs:wrapS = "clamp"
+            token inputs:wrapT = "clamp"
+            float3 outputs:rgb
+        }
+        def Shader "reader"
+        {
+            uniform token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+    }
+
+    def Xform "patches" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/ramp>
+
+        def NurbsPatch "knots_0_2"
+        {
+            int uVertexCount = 2
+            int vVertexCount = 3
+            int uOrder = 2
+            int vOrder = 2
+            double[] uKnots = [0, 0, 1, 1]
+            double[] vKnots = [0, 0, 1, 2, 2]
+            point3f[] points = [(-5.5, -2, 0), (-3.5, -2, 0), (-5.5, 0, 0), (-3.5, 0, 0), (-5.5, 2, 0), (-3.5, 2, 0)]
+        }
+
+        def NurbsPatch "uneven"
+        {
+            int uVertexCount = 2
+            int vVertexCount = 3
+            int uOrder = 2
+            int vOrder = 2
+            double[] uKnots = [0, 0, 1, 1]
+            double[] vKnots = [0, 0, 0.25, 1, 1]
+            point3f[] points = [(-3, -2, 0), (-1, -2, 0), (-3, 0, 0), (-1, 0, 0), (-3, 2, 0), (-1, 2, 0)]
+        }
+
+        def NurbsPatch "bicubic"
+        {
+            int uVertexCount = 4
+            int vVertexCount = 4
+            int uOrder = 4
+            int vOrder = 4
+            double[] uKnots = [0, 0, 0, 0, 1, 1, 1, 1]
+            double[] vKnots = [0, 0, 0, 0, 1, 1, 1, 1]
+            point3f[] points = [(-0.5, -2, 0), (0.5, -2, 0), (1.5, -2, 0), (2.5, -2, 0),
+                                (-0.5, -0.667, 0), (0.5, -0.667, 0), (1.5, -0.667, 0), (2.5, -0.667, 0),
+                                (-0.5, 0.667, 0), (0.5, 0.667, 0), (1.5, 0.667, 0), (2.5, 0.667, 0),
+                                (-0.5, 2, 0), (0.5, 2, 0), (1.5, 2, 0), (2.5, 2, 0)]
+        }
+
+        def NurbsPatch "own_st"
+        {
+            int uVertexCount = 2
+            int vVertexCount = 3
+            int uOrder = 2
+            int vOrder = 2
+            double[] uKnots = [0, 0, 1, 1]
+            double[] vKnots = [0, 0, 1, 2, 2]
+            point3f[] points = [(3, -2, 0), (5, -2, 0), (3, 0, 0), (5, 0, 0), (3, 2, 0), (5, 2, 0)]
+            texCoord2f[] primvars:st = [(0, 0), (1, 0), (0, 0.5), (1, 0.5), (0, 1), (1, 1)] (interpolation = "vertex")
+        }
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 96)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M02_nurbs_st.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

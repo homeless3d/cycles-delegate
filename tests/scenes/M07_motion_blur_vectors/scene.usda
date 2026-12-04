@@ -1,0 +1,107 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+    startTimeCode = 1
+    endTimeCode = 1
+    timeCodesPerSecond = 24
+)
+
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 80
+        float verticalAperture = 80
+        float focalLength = 50
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Materials"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/Materials/grey/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "slider" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-3, -1, 0), (-1, -1, 0), (-1, 1, 0), (-3, 1, 0)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/grey>
+        double3 xformOp:translate.timeSamples = {0: (-1, -0.5, 0), 1: (0, 0, 0), 2: (1, 0.5, 0)}
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Mesh "deforming" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points.timeSamples = {
+            0: [(0.5, -1, 0), (2.5, -1.5, 0), (2.5, 0.5, 0), (0.5, 1, 0)],
+            1: [(1, -1, 0), (3, -1, 0), (3, 1, 0), (1, 1, 0)],
+            2: [(1.5, -1, 0), (3.5, -0.5, 0), (3.5, 1.5, 0), (1.5, 1, 0)],
+        }
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Materials/grey>
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (64, 64)
+        rel products = </Render/product>
+        int cycles:samples = 16
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M07_motion_blur_vectors.exr"
+        rel orderedVars = [</Render/C>, </Render/motionvectors>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4h"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "motionvectors" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "vector3f"
+        custom token driver:parameters:aov:format = "vector3h"
+        custom string driver:parameters:aov:name = "motionvectors"
+        uniform string sourceName = "ray:motionvector"
+        uniform token sourceType = "raw"
+    }
+}

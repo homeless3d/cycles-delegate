@@ -1,0 +1,32 @@
+#type: node
+#context: vop
+#internal: cycles_color
+
+= Cycles RGB =
+
+"""A constant color."""
+
+Tab menu: __Cycles / Input__. USD shader id: `cycles:color`.
+
+Outputs __Color__. Use it to share one color between several inputs.
+
+@parameters
+
+Value:
+    #id: value
+
+    The color.
+
+    Type: color. Default: `(0, 0, 0)`.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color. (color)
+
+@related
+
+* [Cycles Value|Node:vop/cycles_value]
+* [Cycles native nodes|/cycles/native_nodes]

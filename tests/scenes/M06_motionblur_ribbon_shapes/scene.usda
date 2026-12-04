@@ -1,0 +1,175 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 2
+    endTimeCode = 2
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Ribbons whose shape changes over the shutter (frames 1.5 to 2.5, samples at 1, 2 and 3). Orthographic, 16 px per unit, 320x96,
+# column centres at x = -8, -4, 0, 4, 8:
+#   zigzag:    linear camera-facing ribbon (curve_style 0), 5 points, width 0.4; the odd points go from x - 0.75 to x + 0.75 and the
+#              even ones the other way, so every bend turns over during the shutter
+#   both:      cubic oriented ribbon (curve_style 2), width 1: its points slide from x - 1 to x + 1 (3 samples) and its normals turn
+#              from the camera (frame 1) towards +x (frame 3, 2 samples)
+#   velocity:  linear camera-facing ribbon without point samples, velocities 24 units per second along +x, Karma's vblur 1
+#   instanced: a PointInstancer with two copies (y = +1 and -1) of a short linear camera-facing ribbon that slides like "both"
+#   static:    a linear camera-facing ribbon with a bend that does not move, for the unblurred shape
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 200
+        float verticalAperture = 60
+        float focalLength = 50
+        double shutter:open = -0.5
+        double shutter:close = 0.5
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "M"
+    {
+        def Material "h"
+        {
+            token outputs:surface.connect = </World/M/h/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+        }
+    }
+
+    def BasisCurves "zigzag" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token type = "linear"
+        uniform token wrap = "nonperiodic"
+        int[] curveVertexCounts = [5]
+        point3f[] points.timeSamples = {
+            1: [(-9.5,-2,0), (-6.5,-1,0), (-9.5,0,0), (-6.5,1,0), (-9.5,2,0)],
+            2: [(-8,-2,0), (-8,-1,0), (-8,0,0), (-8,1,0), (-8,2,0)],
+            3: [(-6.5,-2,0), (-9.5,-1,0), (-6.5,0,0), (-9.5,1,0), (-6.5,2,0)],
+        }
+        float[] widths = [0.4] (interpolation = "constant")
+        int primvars:karma:object:curve_style = 0
+        rel material:binding = </World/M/h>
+    }
+
+    def BasisCurves "both" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token type = "cubic"
+        uniform token basis = "bspline"
+        uniform token wrap = "pinned"
+        int[] curveVertexCounts = [4]
+        point3f[] points.timeSamples = {
+            1: [(-6,-2,0), (-6,-0.667,0), (-6,0.667,0), (-6,2,0)],
+            2: [(-4,-2,0), (-4,-0.667,0), (-4,0.667,0), (-4,2,0)],
+            3: [(-2,-2,0), (-2,-0.667,0), (-2,0.667,0), (-2,2,0)],
+        }
+        normal3f[] normals (interpolation = "vertex")
+        normal3f[] normals.timeSamples = {
+            1: [(0,0,1), (0,0,1), (0,0,1), (0,0,1)],
+            3: [(1,0,0), (1,0,0), (1,0,0), (1,0,0)],
+        }
+        float[] widths = [1] (interpolation = "constant")
+        int primvars:karma:object:curve_style = 2
+        rel material:binding = </World/M/h>
+    }
+
+    def BasisCurves "velocity" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token type = "linear"
+        uniform token wrap = "nonperiodic"
+        int[] curveVertexCounts = [2]
+        point3f[] points = [(0,-2,0), (0,2,0)]
+        vector3f[] velocities = [(24,0,0), (24,0,0)]
+        float[] widths = [0.5] (interpolation = "constant")
+        int primvars:karma:object:curve_style = 0
+        int primvars:karma:object:vblur = 1
+        rel material:binding = </World/M/h>
+    }
+
+    def PointInstancer "instanced"
+    {
+        point3f[] positions = [(4, 1, 0), (4, -1, 0)]
+        int[] protoIndices = [0, 0]
+        rel prototypes = </World/instanced/proto>
+        def Scope "proto"
+        {
+            def BasisCurves "ribbon" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                uniform token type = "linear"
+                uniform token wrap = "nonperiodic"
+                int[] curveVertexCounts = [2]
+                point3f[] points.timeSamples = {
+                    1: [(-1,-0.5,0), (-1,0.5,0)],
+                    2: [(0,-0.5,0), (0,0.5,0)],
+                    3: [(1,-0.5,0), (1,0.5,0)],
+                }
+                float[] widths = [0.5] (interpolation = "constant")
+                int primvars:karma:object:curve_style = 0
+                rel material:binding = </World/M/h>
+            }
+        }
+    }
+
+    def BasisCurves "static" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token type = "linear"
+        uniform token wrap = "nonperiodic"
+        int[] curveVertexCounts = [3]
+        point3f[] points = [(8,-2,0), (7,0,0), (8,2,0)]
+        float[] widths = [0.5] (interpolation = "constant")
+        int primvars:karma:object:curve_style = 0
+        rel material:binding = </World/M/h>
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (320, 96)
+        rel products = </Render/product>
+        int cycles:samples = 128
+        bool cycles:adaptive_sampling = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M06_motionblur_ribbon_shapes.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+        bool driver:parameters:aov:husk:multiSampled = 1
+    }
+}

@@ -1,0 +1,67 @@
+#type: node
+#context: vop
+#internal: cycles_toon_bsdf
+
+= Cycles Toon BSDF =
+
+"""Cartoon shading: the lobe is a flat disc with a soft edge instead of a gradient."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:toon_bsdf`.
+
+:fig: [Image:/images/cycles/toon_bsdf.jpg]
+    """Toon BSDF: diffuse. Parameters: `color` (0.9, 0.3, 0.1), `component` "diffuse", `size` 0.5, `smooth` 0.05."""
+
+A non-photorealistic diffuse or glossy lobe whose brightness is constant inside __Size__ and falls off linearly over __Smooth__. Karma has no toon shader (docs/karma_parity.md lists it as not done) and the delegate has no test scene for it.
+
+:fig: [Image:/images/cycles/toon_bsdf_glossy.jpg]
+    """Toon BSDF: glossy. Parameters: `color` (1, 1, 1), `component` "glossy", `size` 0.3, `smooth` 0.05."""
+
+@parameters
+
+Color:
+    #id: color
+
+    Color of the lobe.
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Component:
+    #id: component
+
+    `diffuse` for flat cartoon shading, `glossy` for a hard highlight.
+
+    Type: menu. Default: `diffuse`. Values: `diffuse`, `glossy`.
+
+Size:
+    #id: size
+
+    Angle of the lit area as a fraction of 90 degrees (1 is the whole hemisphere).
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Smooth:
+    #id: smooth
+
+    Width of the soft edge, as a fraction of 90 degrees. 0 is a hard edge.
+
+    Type: float. Default: `0`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Diffuse BSDF|Node:vop/cycles_diffuse_bsdf]
+* [Cycles Glossy BSDF|Node:vop/cycles_glossy_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

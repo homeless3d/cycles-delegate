@@ -1,0 +1,95 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+    startTimeCode = 1
+    endTimeCode = 1
+)
+def Xform "World"
+{
+    # The Karma Procedural LOP (deprecated, still rendered by Karma 22): a Points prim whose vertex primvar karma_procedural asks for a sphere of `radius` (default 1) and colour `color` on each point. grey: three points of radius 1, 1.5 and 0.5 in one prim, the same grey on each (Karma 22 reads point i's colour at float i of the array, not 3 i, so only a colour with equal components survives on points after the first); red and blue: one point each (radius 0.75 and the default 1). The other types (file, vdbiso) are in M09_karma_procedural_file. Values measured with Karma 22 are in check.py.
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.2
+    }
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 15000
+        float inputs:angle = 1
+        double3 xformOp:rotateXYZ = (0, 45, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def Xform "grey" (
+        kind = "component"
+    )
+    {
+        def Points "points_0"
+        {
+            point3f[] points = [(-4, 1.5, 0), (0, 1.5, 0), (4, -1.5, 0)]
+            float3[] primvars:color = [(0.8, 0.8, 0.8), (0.8, 0.8, 0.8), (0.8, 0.8, 0.8)] (interpolation = "vertex")
+            string[] primvars:filename = ["", "", ""] (interpolation = "vertex")
+            string[] primvars:karma_procedural = ["sphere", "sphere", "sphere"] (interpolation = "vertex")
+            float[] primvars:radius = [1, 1.5, 0.5] (interpolation = "vertex")
+        }
+    }
+    def Xform "red" (
+        kind = "component"
+    )
+    {
+        def Points "points_0"
+        {
+            point3f[] points = [(-2, -2, 0)]
+            float3[] primvars:color = [(1, 0, 0)] (interpolation = "vertex")
+            string[] primvars:filename = [""] (interpolation = "vertex")
+            string[] primvars:karma_procedural = ["sphere"] (interpolation = "vertex")
+            float[] primvars:radius = [0.75] (interpolation = "vertex")
+        }
+    }
+    def Xform "blue" (
+        kind = "component"
+    )
+    {
+        def Points "points_0"
+        {
+            point3f[] points = [(4, 2, 0)]
+            float3[] primvars:color = [(0, 0, 1)] (interpolation = "vertex")
+            string[] primvars:filename = [""] (interpolation = "vertex")
+            string[] primvars:karma_procedural = ["sphere"] (interpolation = "vertex")
+        }
+    }
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+        int karma:global:pathtracedsamples = 32
+        int cycles:samples = 32
+    }
+    def RenderProduct "product"
+    {
+        rel orderedVars = [</Render/C>]
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+        uniform token dataType = "color4f"
+        token driver:parameters:aov:format = "color4h"
+        string driver:parameters:aov:name = "C"
+    }
+}

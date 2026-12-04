@@ -1,0 +1,80 @@
+#type: node
+#context: vop
+#internal: cycles_vector_curves
+
+= Cycles Vector Curves =
+
+"""Remaps a vector through curves."""
+
+Tab menu: __Cycles / Vector__. USD shader id: `cycles:vector_curves`.
+
+One curve per axis, as Houdini ramps over `min_x` to `max_x`.
+
+@parameters
+
+X:
+    #id: curve_x
+
+    X curve.
+
+    Type: float ramp.
+
+Y:
+    #id: curve_y
+
+    Y curve.
+
+    Type: float ramp.
+
+Z:
+    #id: curve_z
+
+    Z curve.
+
+    Type: float ramp.
+
+Min X:
+    #id: min_x
+
+    Input value of the left end.
+
+    Type: float. Default: `0`.
+
+Max X:
+    #id: max_x
+
+    Input value of the right end.
+
+    Type: float. Default: `1`.
+
+Extrapolate:
+    #id: extrapolate
+
+    Continues the curves beyond the ends.
+
+    Type: toggle. Default: on.
+
+Fac:
+    #id: fac
+
+    Blend with the input.
+
+    Type: float. Default: `0`. Can be wired.
+
+Vector:
+    #id: value
+
+    Vector to remap.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+Vector:
+    #id: value
+
+    The remapped vector. (vector)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

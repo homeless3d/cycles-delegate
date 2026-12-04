@@ -1,0 +1,85 @@
+#type: node
+#context: vop
+#internal: cycles_map_range
+
+= Cycles Map Range =
+
+"""Remaps a float from one range to another."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:map_range`.
+
+:fig: [Image:/images/cycles/map_range.jpg]
+    """Map Range turns a Noise into a mask. Nodes: Cycles Noise Texture: `dimensions` "3D", `scale` 5, `detail` 2, `roughness` 0.5; Cycles Map Range: `range_type` "smoothstep", `value` from Cycles Noise Texture `fac`, `from_min` 0.45, `from_max` 0.55, `to_min` 0, `to_max` 1; Cycles Principled BSDF: `base_color` from Cycles Map Range `result`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Maps __From Min..From Max__ to __To Min..To Max__, linear, stepped or smooth. With `smoothstep` it turns a noise into a soft mask (the picture).
+
+@parameters
+
+Type:
+    #id: range_type
+
+    `linear`, `stepped`, `smoothstep` or `smootherstep`.
+
+    Type: menu. Default: `linear`. Values: `linear`, `stepped`, `smoothstep`, `smootherstep`.
+
+Value:
+    #id: value
+
+    Value to remap.
+
+    Type: float. Default: `1`. Can be wired.
+
+From Min:
+    #id: from_min
+
+    Lower end of the input range.
+
+    Type: float. Default: `0`. Can be wired.
+
+From Max:
+    #id: from_max
+
+    Upper end of the input range.
+
+    Type: float. Default: `1`. Can be wired.
+
+To Min:
+    #id: to_min
+
+    Lower end of the output range.
+
+    Type: float. Default: `0`. Can be wired.
+
+To Max:
+    #id: to_max
+
+    Upper end of the output range.
+
+    Type: float. Default: `1`. Can be wired.
+
+Steps:
+    #id: steps
+
+    Number of steps (`stepped`).
+
+    Type: float. Default: `4`. Can be wired.
+
+Clamp:
+    #id: clamp
+
+    Clamps the result to the output range.
+
+    Type: toggle. Default: off.
+
+@outputs
+
+Result:
+    #id: result
+
+    The remapped value. (float)
+
+@related
+
+* [Cycles Clamp|Node:vop/cycles_clamp]
+* [Cycles Vector Map Range|Node:vop/cycles_vector_map_range]
+* [Cycles native nodes|/cycles/native_nodes]

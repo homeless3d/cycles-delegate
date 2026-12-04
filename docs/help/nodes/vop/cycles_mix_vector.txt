@@ -1,0 +1,54 @@
+#type: node
+#context: vop
+#internal: cycles_mix_vector
+
+= Cycles Mix Vector =
+
+"""Blends two vectors."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:mix_vector`.
+
+__A__ and __B__ weighted by __Fac__.
+
+@parameters
+
+Factor:
+    #id: fac
+
+    Weight of __B__.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+A:
+    #id: a
+
+    First vector.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+B:
+    #id: b
+
+    Second vector.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+Use Clamp:
+    #id: use_clamp
+
+    Clamps __Fac__ to 0..1.
+
+    Type: toggle. Default: on.
+
+@outputs
+
+Result:
+    #id: result
+
+    The blended vector. (vector)
+
+@related
+
+* [Cycles Mix Color|Node:vop/cycles_mix_color]
+* [Cycles Mix Float|Node:vop/cycles_mix_float]
+* [Cycles native nodes|/cycles/native_nodes]

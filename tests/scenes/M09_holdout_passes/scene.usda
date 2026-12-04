@@ -1,0 +1,266 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+    startTimeCode = 1
+    endTimeCode = 1
+)
+
+# Matte ground; the checks render it also as a shadow catcher and with no holdout.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        float focalLength = 60
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (1,0,0,0), (0,0.94,-0.342,0), (0,0.342,0.94,0), (0,4,10,1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+    def Scope "M"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/M/grey/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5,0.5,0.5)
+                float inputs:roughness = 1.0
+                float inputs:metallic = 0.0
+                float inputs:ior = 1.5
+                
+                token outputs:surface
+            }
+        }
+        def Material "red"
+        {
+            token outputs:surface.connect = </World/M/red/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.8,0.1,0.1)
+                float inputs:roughness = 1.0
+                float inputs:metallic = 0.0
+                float inputs:ior = 1.5
+                
+                token outputs:surface
+            }
+        }
+        def Material "mirror"
+        {
+            token outputs:surface.connect = </World/M/mirror/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.9,0.9,0.9)
+                float inputs:roughness = 0.0
+                float inputs:metallic = 1.0
+                float inputs:ior = 1.5
+                
+                token outputs:surface
+            }
+        }
+    }
+    def Mesh "ground" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-6,0,-6),(6,0,-6),(6,0,6),(-6,0,6)]
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/M/grey>
+        int primvars:karma:object:holdoutmode = 1 (interpolation = "constant")
+    }
+    def Sphere "ball" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 1
+        rel material:binding = </World/M/red>
+        double3 xformOp:translate = (-1.5,1,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Sphere "chrome" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 1
+        rel material:binding = </World/M/mirror>
+        double3 xformOp:translate = (1.6,1,0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 15000
+        float inputs:angle = 1
+        matrix4d xformOp:transform = ( (0.7071,0,0.7071,0), (0.5,0.7071,-0.5,0), (-0.5,0.7071,0.5,0), (0,0,0,1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.4
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (128, 96)
+        rel products = </Render/product>
+        int cycles:samples = 64
+        int karma:global:pathtracedsamples = 256
+        bool cycles:adaptive_sampling = 0
+        int karma:global:randomseed = 1
+    }
+    def RenderProduct "product"
+    {
+        token productName = "M09_holdout_passes.exr"
+        rel orderedVars = [</Render/C>, </Render/h_beauty>, </Render/hs_beauty>, </Render/hs_cdl>, </Render/hs_cdnl>, </Render/hs_cdal>, </Render/hs_shadow>, </Render/h_cdl>, </Render/h_cdnl>, </Render/h_cgl>, </Render/plain_cdl>, </Render/plain_cdnl>, </Render/depth>, </Render/N>]
+    }
+    def RenderVar "h_beauty" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "h_beauty"
+        uniform string sourceName = "holdout;C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "hs_beauty" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "hs_beauty"
+        uniform string sourceName = "holdouts;C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "hs_cdl" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "hs_cdl"
+        uniform string sourceName = "holdouts;CDL"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "hs_cdnl" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "hs_cdnl"
+        uniform string sourceName = "holdouts;CD.+L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "hs_cdal" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "hs_cdal"
+        uniform string sourceName = "holdouts;CD.*L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "hs_shadow" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "hs_shadow"
+        uniform string sourceName = "holdouts;shadow;CDL"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "h_cdl" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "h_cdl"
+        uniform string sourceName = "holdout;CDL"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "h_cdnl" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "h_cdnl"
+        uniform string sourceName = "holdout;CD.+L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "h_cgl" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "h_cgl"
+        uniform string sourceName = "holdout;C<RG>.*L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "plain_cdl" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "plain_cdl"
+        uniform string sourceName = "CDL"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "plain_cdnl" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4f"
+        custom string driver:parameters:aov:name = "plain_cdnl"
+        uniform string sourceName = "CD.+L"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "C" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "color4f"
+        custom token driver:parameters:aov:format = "color4h"
+        custom string driver:parameters:aov:name = "C"
+        uniform string sourceName = "C.*[LO]"
+        uniform token sourceType = "lpe"
+    }
+    def RenderVar "depth" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "float"
+        custom token driver:parameters:aov:format = "float"
+        custom string driver:parameters:aov:name = "depth"
+        uniform string sourceName = "ray:hitPz"
+        uniform token sourceType = "raw"
+    }
+    def RenderVar "N" (
+        prepend apiSchemas = ["KarmaRenderVarAPI", "HuskRenderVarAPI"]
+    )
+    {
+        uniform token dataType = "normal3f"
+        custom token driver:parameters:aov:format = "normal3f"
+        custom string driver:parameters:aov:name = "N"
+        uniform string sourceName = "ray:hitN"
+        uniform token sourceType = "raw"
+    }
+}

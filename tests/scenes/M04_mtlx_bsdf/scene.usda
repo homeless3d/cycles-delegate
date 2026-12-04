@@ -1,0 +1,838 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# MaterialX shader nodes through ND_surface: oren_nayar and burley diffuse (weight), mix_bsdf, add_bsdf, layer
+# (dielectric over diffuse), dielectric reflection, conductor (physical ior / extinction) and generalized_schlick,
+# translucent, uniform_edf, surface opacity and surface_unlit, plus the helper nodes roughness_anisotropy,
+# artistic_ior, rotate3d, logical nodes, the sRGB transfer function, plus and the per-channel colour mix. Lit
+# by a dome of 1 on a flat quad, so the reflection of a smooth dielectric is its Fresnel reflectance at normal
+# incidence (0.04), a conductor its F0 and diffuse its albedo (analytic values). Opacity 0.5 shows premultiplied.
+# Karma 22 renders the same graph within 10 % of these values (its oren_nayar diffuse gives 0.55 for an albedo of
+# 0.5, the layered dielectric 0.49, translucent 0.49, the conductor 0.944/0.776/0.373); the only node whose result
+# differs is roughness_anisotropy (Karma 0.31/0.155 against the analytic 0.354/0.177), for which the check keeps
+# the MaterialX definition.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 100
+        float verticalAperture = 100
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "diffuse"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/diffuse/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.5, 0.5, 0.5)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/diffuse/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "burley"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/burley/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_burley_diffuse_bsdf"
+                color3f inputs:color = (0.3, 0.6, 0.9)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/burley/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "diffuse_weight"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/diffuse_weight/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.8, 0.8, 0.8)
+                float inputs:weight = 0.5
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/diffuse_weight/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "mix_bsdf"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/mix_bsdf/ss.outputs:out>
+            def Shader "b1"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.2, 0.2, 0.2)
+                token outputs:out
+            }
+            def Shader "b2"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.8, 0.8, 0.8)
+                token outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_mix_bsdf"
+                token inputs:bg.connect = </World/Materials/mix_bsdf/b1.outputs:out>
+                token inputs:fg.connect = </World/Materials/mix_bsdf/b2.outputs:out>
+                float inputs:mix = 0.25
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/mix_bsdf/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "add_bsdf"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/add_bsdf/ss.outputs:out>
+            def Shader "b1"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.2, 0.2, 0.2)
+                token outputs:out
+            }
+            def Shader "b2"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.3, 0.3, 0.3)
+                token outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_add_bsdf"
+                token inputs:in1.connect = </World/Materials/add_bsdf/b1.outputs:out>
+                token inputs:in2.connect = </World/Materials/add_bsdf/b2.outputs:out>
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/add_bsdf/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "layer_dielectric"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/layer_dielectric/ss.outputs:out>
+            def Shader "base"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.5, 0.5, 0.5)
+                token outputs:out
+            }
+            def Shader "top"
+            {
+                uniform token info:id = "ND_dielectric_bsdf"
+                float2 inputs:roughness = (0.05, 0.05)
+                float inputs:ior = 1.5
+                token outputs:out
+            }
+            def Shader "b"
+            {
+                uniform token info:id = "ND_layer_bsdf"
+                token inputs:top.connect = </World/Materials/layer_dielectric/top.outputs:out>
+                token inputs:base.connect = </World/Materials/layer_dielectric/base.outputs:out>
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/layer_dielectric/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "dielectric_r"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/dielectric_r/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_dielectric_bsdf"
+                float2 inputs:roughness = (0.05, 0.05)
+                float inputs:ior = 1.5
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/dielectric_r/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "conductor"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/conductor/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_conductor_bsdf"
+                float2 inputs:roughness = (0.02, 0.02)
+                color3f inputs:ior = (0.183, 0.421, 1.373)
+                color3f inputs:extinction = (3.424, 2.346, 1.77)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/conductor/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "schlick"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/schlick/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_generalized_schlick_bsdf"
+                float2 inputs:roughness = (0.02, 0.02)
+                color3f inputs:color0 = (0.9, 0.6, 0.2)
+                color3f inputs:color82 = (0.9, 0.6, 0.2)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/schlick/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "translucent"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/translucent/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_translucent_bsdf"
+                color3f inputs:color = (0.5, 0.4, 0.3)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/translucent/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "uniform_edf"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/uniform_edf/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_uniform_edf"
+                color3f inputs:color = (0.4, 0.3, 0.2)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/uniform_edf/b.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "surface_edf"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/surface_edf/ss.outputs:out>
+            def Shader "e"
+            {
+                uniform token info:id = "ND_uniform_edf"
+                color3f inputs:color = (0.4, 0.3, 0.2)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:edf.connect = </World/Materials/surface_edf/e.outputs:out>
+                token outputs:out
+            }
+        }
+        def Material "surface_opacity"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/surface_opacity/ss.outputs:out>
+            def Shader "b"
+            {
+                uniform token info:id = "ND_oren_nayar_diffuse_bsdf"
+                color3f inputs:color = (0.5, 0.5, 0.5)
+                token outputs:out
+            }
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface"
+                token inputs:bsdf.connect = </World/Materials/surface_opacity/b.outputs:out>
+                float inputs:opacity = 0.5
+                token outputs:out
+            }
+        }
+        def Material "surface_unlit"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/surface_unlit/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_surface_unlit"
+                float inputs:emission = 1.0
+                color3f inputs:emission_color = (0.3, 0.6, 0.9)
+                token outputs:out
+            }
+        }
+        def Material "roughness_aniso"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/roughness_aniso/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/roughness_aniso/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_roughness_anisotropy"
+                float inputs:roughness = 0.5
+                float inputs:anisotropy = 0.5
+                float2 outputs:out
+            }
+        }
+        def Material "artistic_ior"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/artistic_ior/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/artistic_ior/op.outputs:ior>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_artistic_ior"
+                color3f inputs:reflectivity = (0.947, 0.776, 0.371)
+                color3f inputs:edge_color = (1.0, 0.982, 0.753)
+                color3f outputs:ior
+                color3f outputs:extinction
+            }
+        }
+        def Material "artistic_k"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/artistic_k/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/artistic_k/op.outputs:extinction>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_artistic_ior"
+                color3f inputs:reflectivity = (0.947, 0.776, 0.371)
+                color3f inputs:edge_color = (1.0, 0.982, 0.753)
+                color3f outputs:ior
+                color3f outputs:extinction
+            }
+        }
+        def Material "rotate3d"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/rotate3d/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/rotate3d/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_rotate3d_vector3"
+                float3 inputs:in = (1.0, 0.0, 0.0)
+                float inputs:amount = 90.0
+                float3 inputs:axis = (0.0, 0.0, -1.0)
+                float3 outputs:out
+            }
+        }
+        def Material "logical"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/logical/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/logical/n.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_logical_and"
+                bool inputs:in1 = true
+                bool inputs:in2 = false
+                bool outputs:out
+            }
+            def Shader "n"
+            {
+                uniform token info:id = "ND_logical_not"
+                bool inputs:in.connect = </World/Materials/logical/op.outputs:out>
+                bool outputs:out
+            }
+        }
+        def Material "srgb_to_linear"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/srgb_to_linear/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/srgb_to_linear/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_srgb_texture_to_lin_rec709_color3"
+                color3f inputs:in = (0.5, 0.2, 0.02)
+                color3f outputs:out
+            }
+        }
+        def Material "plus"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/plus/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/plus/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_plus_color3"
+                color3f inputs:fg = (0.1, 0.2, 0.3)
+                color3f inputs:bg = (0.3, 0.2, 0.1)
+                float inputs:mix = 1.0
+                color3f outputs:out
+            }
+        }
+        def Material "mix_color_variant"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/mix_color_variant/ss.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color.connect = </World/Materials/mix_color_variant/op.outputs:out>
+                float inputs:specular = 0
+                token outputs:out
+            }
+            def Shader "op"
+            {
+                uniform token info:id = "ND_mix_color3_color3"
+                color3f inputs:fg = (1.0, 0.0, 0.0)
+                color3f inputs:bg = (0.0, 0.0, 1.0)
+                color3f inputs:mix = (0.25, 0.5, 0.75)
+                color3f outputs:out
+            }
+        }
+    }
+
+    def Mesh "q_diffuse" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/diffuse>
+        double3 xformOp:translate = (-4, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_burley" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/burley>
+        double3 xformOp:translate = (-2, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_diffuse_weight" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/diffuse_weight>
+        double3 xformOp:translate = (0, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_mix_bsdf" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/mix_bsdf>
+        double3 xformOp:translate = (2, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_add_bsdf" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/add_bsdf>
+        double3 xformOp:translate = (4, 4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_layer_dielectric" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/layer_dielectric>
+        double3 xformOp:translate = (-4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_dielectric_r" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/dielectric_r>
+        double3 xformOp:translate = (-2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_conductor" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/conductor>
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_schlick" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/schlick>
+        double3 xformOp:translate = (2, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_translucent" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/translucent>
+        double3 xformOp:translate = (4, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_uniform_edf" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/uniform_edf>
+        double3 xformOp:translate = (-4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_surface_edf" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/surface_edf>
+        double3 xformOp:translate = (-2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_surface_opacity" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/surface_opacity>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_surface_unlit" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/surface_unlit>
+        double3 xformOp:translate = (2, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_roughness_aniso" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/roughness_aniso>
+        double3 xformOp:translate = (4, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_artistic_ior" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/artistic_ior>
+        double3 xformOp:translate = (-4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_artistic_k" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/artistic_k>
+        double3 xformOp:translate = (-2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_rotate3d" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/rotate3d>
+        double3 xformOp:translate = (0, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_logical" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/logical>
+        double3 xformOp:translate = (2, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_srgb_to_linear" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/srgb_to_linear>
+        double3 xformOp:translate = (4, -2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_plus" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/plus>
+        double3 xformOp:translate = (-4, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "q_mix_color_variant" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.9, -0.9, 0), (0.9, -0.9, 0), (0.9, 0.9, 0), (-0.9, 0.9, 0)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/mix_color_variant>
+        double3 xformOp:translate = (-2, -4, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (160, 160)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_mtlx_bsdf.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

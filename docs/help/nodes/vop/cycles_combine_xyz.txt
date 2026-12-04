@@ -1,0 +1,44 @@
+#type: node
+#context: vop
+#internal: cycles_combine_xyz
+
+= Cycles Combine XYZ =
+
+"""Builds a vector from three floats."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:combine_xyz`.
+
+@parameters
+
+X:
+    #id: x
+
+    X.
+
+    Type: float. Default: `0`. Can be wired.
+
+Y:
+    #id: y
+
+    Y.
+
+    Type: float. Default: `0`. Can be wired.
+
+Z:
+    #id: z
+
+    Z.
+
+    Type: float. Default: `0`. Can be wired.
+
+@outputs
+
+Vector:
+    #id: vector
+
+    The vector. (vector)
+
+@related
+
+* [Cycles Separate XYZ|Node:vop/cycles_separate_xyz]
+* [Cycles native nodes|/cycles/native_nodes]

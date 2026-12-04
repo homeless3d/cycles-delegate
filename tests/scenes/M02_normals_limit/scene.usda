@@ -1,0 +1,224 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Karma's limit on shading normals. Quads facing the camera, each with one authored vertex normal tilted by 0, 15, 30, 45, 60,
+# 75 degrees towards the light (which comes from +X at 60 degrees from the view) and by -105, -135, -165 degrees (pointing into
+# the surface, away from the light). Right handed, seen from the front. 16 px/unit, 256x32.
+def Xform "World"
+{
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 10000
+        double3 xformOp:rotateXYZ = (0, 60, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 160
+        float verticalAperture = 20
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "grey"
+        {
+            token outputs:surface.connect = </World/Materials/grey/surf.outputs:surface>
+            def Shader "surf"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+                float inputs:roughness = 1
+                float inputs:ior = 1
+                token outputs:surface
+            }
+        }
+    }
+
+    def Mesh "q0_0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/grey>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        normal3f[] primvars:normals = [(0.00000, 0, 1.00000), (0.00000, 0, 1.00000), (0.00000, 0, 1.00000), (0.00000, 0, 1.00000)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "rightHanded"
+        double3 xformOp:translate = (-6.0, 0, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q0_1" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/grey>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        normal3f[] primvars:normals = [(0.25882, 0, 0.96593), (0.25882, 0, 0.96593), (0.25882, 0, 0.96593), (0.25882, 0, 0.96593)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "rightHanded"
+        double3 xformOp:translate = (-4.5, 0, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q0_2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/grey>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        normal3f[] primvars:normals = [(0.50000, 0, 0.86603), (0.50000, 0, 0.86603), (0.50000, 0, 0.86603), (0.50000, 0, 0.86603)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "rightHanded"
+        double3 xformOp:translate = (-3.0, 0, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q0_3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/grey>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        normal3f[] primvars:normals = [(0.70711, 0, 0.70711), (0.70711, 0, 0.70711), (0.70711, 0, 0.70711), (0.70711, 0, 0.70711)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "rightHanded"
+        double3 xformOp:translate = (-1.5, 0, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q0_4" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/grey>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        normal3f[] primvars:normals = [(0.86603, 0, 0.50000), (0.86603, 0, 0.50000), (0.86603, 0, 0.50000), (0.86603, 0, 0.50000)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "rightHanded"
+        double3 xformOp:translate = (0.0, 0, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q0_5" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/grey>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        normal3f[] primvars:normals = [(0.96593, 0, 0.25882), (0.96593, 0, 0.25882), (0.96593, 0, 0.25882), (0.96593, 0, 0.25882)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "rightHanded"
+        double3 xformOp:translate = (1.5, 0, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q0_6" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/grey>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        normal3f[] primvars:normals = [(-0.96593, 0, -0.25882), (-0.96593, 0, -0.25882), (-0.96593, 0, -0.25882), (-0.96593, 0, -0.25882)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "rightHanded"
+        double3 xformOp:translate = (3.0, 0, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q0_7" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/grey>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        normal3f[] primvars:normals = [(-0.70711, 0, -0.70711), (-0.70711, 0, -0.70711), (-0.70711, 0, -0.70711), (-0.70711, 0, -0.70711)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "rightHanded"
+        double3 xformOp:translate = (4.5, 0, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+    def Mesh "q0_8" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/grey>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 0), (-0.5, 0.5, 0)]
+        normal3f[] primvars:normals = [(-0.25882, 0, -0.96593), (-0.25882, 0, -0.96593), (-0.25882, 0, -0.96593), (-0.25882, 0, -0.96593)] (interpolation = "vertex")
+        uniform token subdivisionScheme = "none"
+        uniform token orientation = "rightHanded"
+        double3 xformOp:translate = (6.0, 0, 0)
+        double3 xformOp:rotateXYZ = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
+
+
+
+
+
+
+
+
+
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (256, 32)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M02_normals_limit.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

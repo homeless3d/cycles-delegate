@@ -1,0 +1,122 @@
+#type: node
+#context: vop
+#internal: cycles_noise_texture
+
+= Cycles Noise Texture =
+
+"""Smooth fractal noise: clouds, marble, rock."""
+
+Tab menu: __Cycles / Texture__. USD shader id: `cycles:noise_texture`.
+
+:fig: [Image:/images/cycles/noise_texture.jpg]
+    """Noise Texture. Nodes: Cycles Noise Texture: `dimensions` "3D", `type` "fBM", `scale` 6, `detail` 4, `roughness` 0.5, `lacunarity` 2; Cycles Principled BSDF: `base_color` from Cycles Noise Texture `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Fractal Perlin noise in 1D to 4D. __Detail__ adds octaves, __Roughness__ sets how much each octave contributes, __Distortion__ warps the coordinate by noise. Not wired, the __Vector__ input is the mesh's __Generated__ coordinate (0 to 1 across the bounding box, plain and subdivided meshes).
+
+@parameters
+
+Dimensions:
+    #id: dimensions
+
+    Dimension of the noise: `1D` to `4D`. 4D uses __W__.
+
+    Type: menu. Default: `3D`. Values: `1D`, `2D`, `3D`, `4D`.
+
+Type:
+    #id: type
+
+    Fractal type: `multifractal`, `fBM`, `hybrid_multifractal`, `ridged_multifractal`, `hetero_terrain`.
+
+    Type: menu. Default: `fBM`. Values: `multifractal`, `fBM`, `hybrid_multifractal`, `ridged_multifractal`, `hetero_terrain`.
+
+Normalize:
+    #id: use_normalize
+
+    Maps the result to the range 0 to 1.
+
+    Type: toggle. Default: on.
+
+W:
+    #id: w
+
+    4th coordinate (`4D`), or the position in 1D.
+
+    Type: float. Default: `0`. Can be wired.
+
+Scale:
+    #id: scale
+
+    Scale of the noise: higher gives smaller features.
+
+    Type: float. Default: `1`. Can be wired.
+
+Detail:
+    #id: detail
+
+    Number of octaves added on top of the base noise.
+
+    Type: float. Default: `2`. Can be wired.
+
+Roughness:
+    #id: roughness
+
+    How much each higher octave adds, 0 to 1.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Lacunarity:
+    #id: lacunarity
+
+    Frequency factor between octaves.
+
+    Type: float. Default: `2`. Can be wired.
+
+Offset:
+    #id: offset
+
+    Offset of the noise for the `hybrid_multifractal`, `ridged_multifractal` and `hetero_terrain` types.
+
+    Type: float. Default: `0`. Can be wired.
+
+Gain:
+    #id: gain
+
+    Gain for the `hybrid_multifractal` and `ridged_multifractal` types.
+
+    Type: float. Default: `1`. Can be wired.
+
+Distortion:
+    #id: distortion
+
+    Warps the coordinate by a noise before evaluating.
+
+    Type: float. Default: `0`. Can be wired.
+
+@inputs
+
+Vector:
+    #id: vector
+
+    Texture coordinate to evaluate at. Not wired: the mesh's __Generated__ coordinate (0 to 1 across its bounding box). Wire a [Texture Coordinate|Node:vop/cycles_texture_coordinate], [UV Map|Node:vop/cycles_uvmap] or [Mapping|Node:vop/cycles_mapping] node to change it. Connector only: wire it to override the default.
+
+@outputs
+
+Fac:
+    #id: fac
+
+    The noise as a float. (float)
+
+Color:
+    #id: color
+
+    The noise as a color (three decorrelated noises). (color)
+
+@related
+
+* [Cycles Voronoi Texture|Node:vop/cycles_voronoi_texture]
+* [Cycles White Noise Texture|Node:vop/cycles_white_noise_texture]
+* [Cycles Gabor Texture|Node:vop/cycles_gabor_texture]
+* [Cycles Color Ramp|Node:vop/cycles_rgb_ramp]
+* [Cycles Map Range|Node:vop/cycles_map_range]
+* [Cycles Bump|Node:vop/cycles_bump]
+* [Cycles native nodes|/cycles/native_nodes]

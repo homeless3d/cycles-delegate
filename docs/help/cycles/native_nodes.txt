@@ -1,0 +1,159 @@
+= Cycles native nodes =
+
+"""Cycles' own shader nodes as Houdini shader VOPs: Principled BSDF, Glass, Noise Texture, Color Ramp, Mix Shader and 83 more, for the Cycles render delegate."""
+
+The Cycles render delegate (__Hou_CyclesDelegate__) renders MaterialX, UsdPreviewSurface and Karma materials by translating them, and it also has Cycles' own shader nodes: 88 of the 162 node types of Cycles 4.4.0, available in the network editor like Karma's `kma_*` nodes. A material built from them is a plain USD material: each node is a `UsdShadeShader` with the `info:id` `cycles:<node>`, and the delegate builds one Cycles node per USD shader, so what you wire is what Cycles evaluates.
+
+== Using the nodes ==
+
+# In a [Material Library LOP|Node:lop/materiallibrary], add the tool __Cycles Material Builder__ (Tab menu of the network, submenu __Cycles__). It creates a builder subnet with a [Cycles Principled BSDF|Node:vop/cycles_principled_bsdf] wired to the __Surface__ output and empty __Displacement__ and __Volume__ outputs.
+# Inside the builder the Tab menu offers the nodes under __Cycles / Shader__, __Texture__, __Color__, __Vector__, __Converter__ and __Input__. The Karma and MaterialX nodes are hidden there.
+# Assign the material as usual. It is authored as `outputs:cycles:surface` (`:volume`, `:displacement`); the delegate prefers it over `outputs:mtlx:*`, the universal terminal and Karma's. Karma and Storm ignore the Cycles terminal.
+
+TIP:
+    A material can have both a Cycles terminal and a MaterialX one (two connectors in the builder): it renders natively in Cycles and through MaterialX in Karma.
+
+== Conventions ==
+
+* __Names.__ Parameters and outputs keep the Cycles socket names: the parameter `base_color` of a Principled BSDF is `inputs:base_color` in USD, its output `BSDF` is `outputs:BSDF`. Only parameters that differ from their default are authored.
+* __Wiring.__ Float, integer, color and vector parameters have a connector and can be wired. Menus, toggles and strings (`filename`) are not connectable. Inputs that have no parameter (__Normal__, __Tangent__, the __Vector__ of a texture) appear under __Inputs__ on each node page: not wired, Cycles uses the surface normal, the default tangent, or the mesh's __Generated__ coordinate.
+* __Menus.__ A menu parameter holds the Cycles enum name as a USD token, for example `multi_ggx`.
+* __Defaults.__ The defaults are the Cycles core's, not Blender's interface defaults: Principled __Specular IOR Level__ is `0` (Blender shows `0.5`), Noise __Scale__ `1` (Blender `5`), Checker colors black (Blender gray). The pictures set the values that matter explicitly.
+* __Generated coordinates.__ The default __Vector__ of every texture node is the mesh's Generated coordinate: 0 to 1 across its bounding box (plain and subdivided meshes). Wire a [Cycles UV Map|Node:vop/cycles_uvmap] for the UV mapping.
+* __Colors__ are scene-linear. For images, __Color Space__ is `auto`, `raw`, `sRGB` or an OCIO name.
+* __Signatures.__ [Mix Shader|Node:vop/cycles_mix_closure], [Add Shader|Node:vop/cycles_add_closure] and [Emission|Node:vop/cycles_emission] have a __Signature__ menu (__Surface__ / __Volume__) that picks the terminal the closure feeds.
+
+== Pages ==
+
+* [Cycles native nodes: surface shaders|/cycles/native_shaders]: Principled BSDF, the other closures, hair, emission, Mix and Add Shader, on the shaderball.
+* [Cycles native nodes: volumes|/cycles/native_volumes]: Absorption, scattering, Principled Volume and the Emission volume, inside the shaderball.
+* [Cycles native nodes: textures, colors and converters|/cycles/native_textures]: Procedural and image textures, and the nodes that turn their output into colors.
+* [Cycles native nodes: inputs and vectors|/cycles/native_inputs]: Inputs that describe the surface (Fresnel, Layer Weight, Ambient Occlusion, coordinates) and the vector nodes (Mapping, Bump).
+
+== Images == (images)
+
+Every material picture of these pages is rendered by the delegate on Houdini's own shaderball asset (`$HH/usd/assets/shaderball/shaderball.usd`, `$HH` being `$HFS/houdini`): the material is bound to the ball's __PreviewSurface__ shell, the stand and the neutral core keep their MaterialX materials. All pictures share one rig:
+
+* A dome light with the HDRI `$HH/materialx_resources/Lights/san_giuseppe_bridge.hdr` (intensity 0.9, rotated 200 degrees about Y) and one distant light (intensity 2.5, angle 1.5 degrees). The dome is not visible to the camera: the background is a flat gray.
+* The same perspective camera (50 mm lens) 1.62 m from the ball, 52 degrees to the side and 14 up.
+* 40 samples per pixel at three times the picture size, box filtered down, denoised with Open Image Denoise; 384 x 384 pixels.
+* Rendered with the delegate and Houdini 21.0. The script is `tools/make_cycles_help_images.py`; the materials are in `tools/cycles_help_spec.py`, so the captions and the pictures cannot drift apart.
+
+Pictures that show a closure that needs hair (the two hair shaders) or a volume (inside the closed shell) say so in their caption.
+
+== Not exposed ==
+
+74 of the 162 node types are not exposed: the 64 automatic type conversions, the world shader, the legacy duplicates of Mix, Combine and Separate nodes, and the nodes the delegate builds itself (output, AOV output). The list is in `docs/cycles_native_nodes.md` of the delegate's repository.
+
+== Nodes ==
+
+=== Shader ===
+
+* [Cycles Volume Absorption|Node:vop/cycles_absorption_volume]: A medium that only absorbs light: colored, clear fog or dye.
+* [Cycles Add Shader|Node:vop/cycles_add_closure]: Adds two shaders: the light of both.
+* [Cycles Diffuse BSDF|Node:vop/cycles_diffuse_bsdf]: Matte reflection: light scattered equally in all directions (Lambert, or Oren-Nayar when rough).
+* [Cycles Emission|Node:vop/cycles_emission]: Light emitted by the surface (or, with the Volume signature, by a volume).
+* [Cycles Glass BSDF|Node:vop/cycles_glass_bsdf]: Glass: reflection and refraction with a Fresnel mix, for closed solid geometry.
+* [Cycles Glossy BSDF|Node:vop/cycles_glossy_bsdf]: Shiny, mirror-like reflection of a dielectric-free (metal-like) surface.
+* [Cycles Hair BSDF|Node:vop/cycles_hair_bsdf]: Simple hair shading: a reflection or a transmission lobe along the strand.
+* [Cycles Holdout|Node:vop/cycles_holdout]: Cuts a hole in the render: the surface renders as alpha 0 and black.
+* [Cycles Metallic BSDF|Node:vop/cycles_metallic_bsdf]: Reflection of a conductor, with either a physical Fresnel (IOR and extinction) or the artist-friendly F82 tint.
+* [Cycles Mix Shader|Node:vop/cycles_mix_closure]: Blends two shaders.
+* [Cycles Principled BSDF|Node:vop/cycles_principled_bsdf]: Cycles' all-purpose physically based surface shader: diffuse, metal, glass, subsurface, sheen, coat and emission in one node.
+* [Cycles Principled Hair BSDF|Node:vop/cycles_principled_hair_bsdf]: Physically based hair and fur: reflection, transmission and secondary reflection lobes, with melanin or direct coloring.
+* [Cycles Principled Volume|Node:vop/cycles_principled_volume]: All-round volume: scattering, absorption, emission and blackbody fire in one node, driven by density and temperature.
+* [Cycles Ray Portal BSDF|Node:vop/cycles_ray_portal_bsdf]: The end of a light portal: sends the ray on to a given position and direction.
+* [Cycles Refraction BSDF|Node:vop/cycles_refraction_bsdf]: Refraction only, without the reflection that glass has.
+* [Cycles Volume Scatter|Node:vop/cycles_scatter_volume]: A medium that scatters light: milk, clouds, smoke without absorption.
+* [Cycles Sheen BSDF|Node:vop/cycles_sheen_bsdf]: The soft rim of light of cloth and dust.
+* [Cycles Subsurface Scattering|Node:vop/cycles_subsurface_scattering]: Light that enters the surface, scatters inside and leaves elsewhere: skin, wax, marble, milk.
+* [Cycles Toon BSDF|Node:vop/cycles_toon_bsdf]: Cartoon shading: the lobe is a flat disc with a soft edge instead of a gradient.
+* [Cycles Translucent BSDF|Node:vop/cycles_translucent_bsdf]: Light that passes diffusely through a thin surface, like a leaf or a lampshade.
+* [Cycles Transparent BSDF|Node:vop/cycles_transparent_bsdf]: A surface that is not there: rays pass straight through, tinted by __Color__.
+
+=== Texture ===
+
+* [Cycles Brick Texture|Node:vop/cycles_brick_texture]: A brick wall pattern with mortar.
+* [Cycles Checker Texture|Node:vop/cycles_checker_texture]: A checkerboard of two colors.
+* [Cycles Environment Texture|Node:vop/cycles_environment_texture]: Reads an image as a spherical environment (HDRI), looked up by direction.
+* [Cycles Gabor Texture|Node:vop/cycles_gabor_texture]: Gabor noise: stripes with a direction, like brushed or wood-grain structure.
+* [Cycles Gradient Texture|Node:vop/cycles_gradient_texture]: Gradients: linear, radial, spherical and more.
+* [Cycles IES Texture|Node:vop/cycles_ies_light]: Looks up the intensity of an IES light profile by direction.
+* [Cycles Image Texture|Node:vop/cycles_image_texture]: Reads an image file.
+* [Cycles Magic Texture|Node:vop/cycles_magic_texture]: A psychedelic pattern of sine waves.
+* [Cycles Noise Texture|Node:vop/cycles_noise_texture]: Smooth fractal noise: clouds, marble, rock.
+* [Cycles Point Density|Node:vop/cycles_point_density_texture]: Density of a point cloud or voxel file at a position.
+* [Cycles Sky Texture|Node:vop/cycles_sky_texture]: Procedural sky: Preetham, Hosek-Wilkie or the Nishita atmosphere with a sun.
+* [Cycles Voronoi Texture|Node:vop/cycles_voronoi_texture]: Cellular noise: distance to random points, cell colors and positions.
+* [Cycles Wave Texture|Node:vop/cycles_wave_texture]: Bands or rings, with noise distortion: wood grain, marble veins.
+* [Cycles White Noise Texture|Node:vop/cycles_white_noise_texture]: A random value per point: no coherence, no scale.
+
+=== Color ===
+
+* [Cycles Brightness/Contrast|Node:vop/cycles_brightness_contrast]: Brightness and contrast of a color.
+* [Cycles Gamma|Node:vop/cycles_gamma]: Applies a gamma power to a color.
+* [Cycles Hue/Saturation/Value|Node:vop/cycles_hsv]: Shifts hue, saturation and value of a color.
+* [Cycles Invert Color|Node:vop/cycles_invert]: Inverts a color: 1 minus the color.
+* [Cycles Light Falloff|Node:vop/cycles_light_falloff]: Changes how the light of a light shader falls off with distance.
+* [Cycles Mix Color|Node:vop/cycles_mix_color]: Blends two colors with a blend mode.
+* [Cycles RGB Curves|Node:vop/cycles_rgb_curves]: Remaps a color through curves.
+
+=== Vector ===
+
+* [Cycles Bump|Node:vop/cycles_bump]: Bump mapping: perturbs the normal from a height.
+* [Cycles Displacement|Node:vop/cycles_displacement]: Moves the surface along the normal.
+* [Cycles Mapping|Node:vop/cycles_mapping]: Moves, rotates and scales coordinates.
+* [Cycles Normal|Node:vop/cycles_normal]: A fixed direction and the dot product with a normal.
+* [Cycles Normal Map|Node:vop/cycles_normal_map]: Turns a normal map color into a shading normal.
+* [Cycles Set Normal|Node:vop/cycles_set_normal]: Replaces the shading normal by a vector.
+* [Cycles Vector Curves|Node:vop/cycles_vector_curves]: Remaps a vector through curves.
+* [Cycles Vector Displacement|Node:vop/cycles_vector_displacement]: Moves the surface by a vector, e.g. from a displacement map.
+* [Cycles Vector Rotate|Node:vop/cycles_vector_rotate]: Rotates a vector.
+* [Cycles Vector Transform|Node:vop/cycles_vector_transform]: Converts a vector between world, object and camera space.
+
+=== Converter ===
+
+* [Cycles Blackbody|Node:vop/cycles_blackbody]: The color of a hot body of a temperature.
+* [Cycles Clamp|Node:vop/cycles_clamp]: Limits a value.
+* [Cycles Combine Color|Node:vop/cycles_combine_color]: Builds a color from three channels.
+* [Cycles Combine XYZ|Node:vop/cycles_combine_xyz]: Builds a vector from three floats.
+* [Cycles Float Curve|Node:vop/cycles_float_curve]: Remaps a float through a curve.
+* [Cycles Map Range|Node:vop/cycles_map_range]: Remaps a float from one range to another.
+* [Cycles Math|Node:vop/cycles_math]: Math on floats: arithmetic, trigonometry, rounding, comparisons.
+* [Cycles Mix Float|Node:vop/cycles_mix_float]: Blends two floats.
+* [Cycles Mix Vector|Node:vop/cycles_mix_vector]: Blends two vectors.
+* [Cycles Color Ramp|Node:vop/cycles_rgb_ramp]: Turns a float into a color through a ramp.
+* [Cycles RGB to BW|Node:vop/cycles_rgb_to_bw]: Converts a color to a gray value (luminance).
+* [Cycles Separate Color|Node:vop/cycles_separate_color]: Splits a color into three channels.
+* [Cycles Separate XYZ|Node:vop/cycles_separate_xyz]: Splits a vector into three floats.
+* [Cycles Vector Map Range|Node:vop/cycles_vector_map_range]: Remaps a vector from one range to another.
+* [Cycles Vector Math|Node:vop/cycles_vector_math]: Math on vectors: dot, cross, normalize, reflect...
+* [Cycles Wavelength|Node:vop/cycles_wavelength]: The color of a wavelength of light.
+
+=== Input ===
+
+* [Cycles Ambient Occlusion|Node:vop/cycles_ambient_occlusion]: How much of the hemisphere above the point is open: occlusion by nearby geometry.
+* [Cycles Attribute|Node:vop/cycles_attribute]: Reads a geometry attribute (a primvar), a color or a float.
+* [Cycles Bevel|Node:vop/cycles_bevel]: Rounds the edges in the shading normal, without changing the shape.
+* [Cycles Camera Data|Node:vop/cycles_camera_info]: The camera's view of the point: view vector and distance.
+* [Cycles RGB|Node:vop/cycles_color]: A constant color.
+* [Cycles Fresnel|Node:vop/cycles_fresnel]: How much a dielectric reflects at this angle of view: the Fresnel factor.
+* [Cycles Geometry|Node:vop/cycles_geometry]: Position, normals, tangent and more of the point being shaded.
+* [Cycles Curves Info|Node:vop/cycles_hair_info]: Information about the strand being shaded.
+* [Cycles Layer Weight|Node:vop/cycles_layer_weight]: Fresnel and facing weights for layering shaders.
+* [Cycles Light Path|Node:vop/cycles_light_path]: Which kind of ray is being shaded, and its depth.
+* [Cycles Object Info|Node:vop/cycles_object_info]: Information about the object being shaded.
+* [Cycles Particle Info|Node:vop/cycles_particle_info]: Information about the particle (instance) being shaded.
+* [Cycles Point Info|Node:vop/cycles_point_info]: Information about the point being shaded, for point clouds.
+* [Cycles Tangent|Node:vop/cycles_tangent]: A tangent direction.
+* [Cycles Texture Coordinate|Node:vop/cycles_texture_coordinate]: All the texture coordinates of the point.
+* [Cycles UV Map|Node:vop/cycles_uvmap]: The coordinates of a UV map.
+* [Cycles Value|Node:vop/cycles_value]: A constant number.
+* [Cycles Color Attribute|Node:vop/cycles_vertex_color]: Reads a color attribute.
+* [Cycles Volume Info|Node:vop/cycles_volume_info]: Reads the grids of a volume at the point.
+* [Cycles Wireframe|Node:vop/cycles_wireframe]: Edges of the polygons as a mask.
+
+@related
+
+* [Using MaterialX in Solaris|/solaris/materialx]
+* [Karma|/solaris/karma]

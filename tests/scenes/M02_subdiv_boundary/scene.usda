@@ -1,0 +1,80 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# An open 3x3 grid of quads (3x3 units) with Catmull-Clark subdivision and each interpolateBoundary rule: none
+# (the boundary shrinks like an interior surface), edgeOnly (edges stay, corners round off) and edgeAndCorner
+# (USD's default: the corners stay too). 16 px/unit, 192x80, camera on +Z.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 50
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 0.5
+    }
+
+    def Mesh "none"
+    {
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 5, 4, 1, 2, 6, 5, 2, 3, 7, 6, 4, 5, 9, 8, 5, 6, 10, 9, 6, 7, 11, 10, 8, 9, 13, 12, 9, 10, 14, 13, 10, 11, 15, 14]
+        point3f[] points = [(-6, -1.5, 0), (-5, -1.5, 0), (-4, -1.5, 0), (-3, -1.5, 0), (-6, -0.5, 0), (-5, -0.5, 0), (-4, -0.5, 0), (-3, -0.5, 0), (-6, 0.5, 0), (-5, 0.5, 0), (-4, 0.5, 0), (-3, 0.5, 0), (-6, 1.5, 0), (-5, 1.5, 0), (-4, 1.5, 0), (-3, 1.5, 0)]
+        uniform token subdivisionScheme = "catmullClark"
+        token interpolateBoundary = "none"
+        color3f[] primvars:displayColor = [(0.8, 0.8, 0.8)] (interpolation = "constant")
+    }
+    def Mesh "edgeOnly"
+    {
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 5, 4, 1, 2, 6, 5, 2, 3, 7, 6, 4, 5, 9, 8, 5, 6, 10, 9, 6, 7, 11, 10, 8, 9, 13, 12, 9, 10, 14, 13, 10, 11, 15, 14]
+        point3f[] points = [(-1.5, -1.5, 0), (-0.5, -1.5, 0), (0.5, -1.5, 0), (1.5, -1.5, 0), (-1.5, -0.5, 0), (-0.5, -0.5, 0), (0.5, -0.5, 0), (1.5, -0.5, 0), (-1.5, 0.5, 0), (-0.5, 0.5, 0), (0.5, 0.5, 0), (1.5, 0.5, 0), (-1.5, 1.5, 0), (-0.5, 1.5, 0), (0.5, 1.5, 0), (1.5, 1.5, 0)]
+        uniform token subdivisionScheme = "catmullClark"
+        token interpolateBoundary = "edgeOnly"
+        color3f[] primvars:displayColor = [(0.8, 0.8, 0.8)] (interpolation = "constant")
+    }
+    def Mesh "edgeAndCorner"
+    {
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 5, 4, 1, 2, 6, 5, 2, 3, 7, 6, 4, 5, 9, 8, 5, 6, 10, 9, 6, 7, 11, 10, 8, 9, 13, 12, 9, 10, 14, 13, 10, 11, 15, 14]
+        point3f[] points = [(3, -1.5, 0), (4, -1.5, 0), (5, -1.5, 0), (6, -1.5, 0), (3, -0.5, 0), (4, -0.5, 0), (5, -0.5, 0), (6, -0.5, 0), (3, 0.5, 0), (4, 0.5, 0), (5, 0.5, 0), (6, 0.5, 0), (3, 1.5, 0), (4, 1.5, 0), (5, 1.5, 0), (6, 1.5, 0)]
+        uniform token subdivisionScheme = "catmullClark"
+        token interpolateBoundary = "edgeAndCorner"
+        color3f[] primvars:displayColor = [(0.8, 0.8, 0.8)] (interpolation = "constant")
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 80)
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M02_subdiv_boundary.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

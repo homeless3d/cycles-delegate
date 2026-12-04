@@ -1,0 +1,45 @@
+#type: node
+#context: vop
+#internal: cycles_brightness_contrast
+
+= Cycles Brightness/Contrast =
+
+"""Brightness and contrast of a color."""
+
+Tab menu: __Cycles / Color__. USD shader id: `cycles:brightness_contrast`.
+
+Adds __Bright__ and scales around the mid-gray by __Contrast__.
+
+@parameters
+
+Color:
+    #id: color
+
+    Input color.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+Bright:
+    #id: bright
+
+    Added to the color.
+
+    Type: float. Default: `0`. Can be wired.
+
+Contrast:
+    #id: contrast
+
+    Contrast: positive increases.
+
+    Type: float. Default: `0`. Can be wired.
+
+@outputs
+
+Color:
+    #id: color
+
+    The result. (color)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

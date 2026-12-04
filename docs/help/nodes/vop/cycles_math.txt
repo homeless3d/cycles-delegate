@@ -1,0 +1,62 @@
+#type: node
+#context: vop
+#internal: cycles_math
+
+= Cycles Math =
+
+"""Math on floats: arithmetic, trigonometry, rounding, comparisons."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:math`.
+
+One operation on up to three floats. __Math Type__ chooses it.
+
+@parameters
+
+Type:
+    #id: math_type
+
+    The operation. Most use __Value1__ and __Value2__ (the one-value functions only __Value1__); `multiply_add`, `compare`, `smoothmin`, `smoothmax` and `wrap` also use __Value3__.
+
+    Type: menu. Default: `add`. Values: `add`, `subtract`, `multiply`, `divide`, `sine`, `cosine`, `tangent`, `arcsine`, `arccosine`, `arctangent`, `power`, `logarithm`, `minimum`, `maximum`, `round`, `less_than`, `greater_than`, `modulo`, `absolute`, `arctan2`, `floor`, `ceil`, `fraction`, `sqrt`, `inversesqrt`, `sign`, `exponent`, `radians`, `degrees`, `sinh`, `cosh`, `tanh`, `trunc`, `snap`, `wrap`, `compare`, `multiply_add`, `pingpong`, `smoothmin`, `smoothmax`, `floored_modulo`.
+
+Use Clamp:
+    #id: use_clamp
+
+    Clamps the result to 0..1.
+
+    Type: toggle. Default: off.
+
+Value1:
+    #id: value1
+
+    First operand.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Value2:
+    #id: value2
+
+    Second operand.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Value3:
+    #id: value3
+
+    Third operand (`multiply_add`, `compare`, `smoothmin`, `smoothmax`, `wrap`).
+
+    Type: float. Default: `0`. Can be wired.
+
+@outputs
+
+Value:
+    #id: value
+
+    The result. (float)
+
+@related
+
+* [Cycles Vector Math|Node:vop/cycles_vector_math]
+* [Cycles Map Range|Node:vop/cycles_map_range]
+* [Cycles Clamp|Node:vop/cycles_clamp]
+* [Cycles native nodes|/cycles/native_nodes]

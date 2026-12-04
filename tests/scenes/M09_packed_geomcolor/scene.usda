@@ -1,0 +1,1016 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    renderSettingsPrimPath = "/Render/settings"
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        float focalLength = 50
+        float horizontalAperture = 120
+        token projection = "orthographic"
+        float verticalAperture = 80
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 0.5
+    }
+
+    def Xform "box_pointinstancer" (
+        apiSchemas = ["MaterialBindingAPI"]
+        kind = "component"
+    )
+    {
+        rel material:binding = </materials/geomcolor>
+        double3 xformOp:translate = (-3.5, 3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def PointInstancer "instances"
+        {
+            int64[] invisibleIds = []
+            quath[] orientations = [(1, 0, 0, 0), (1, 0, 0, 0), (1, 0, 0, 0)]
+            point3f[] positions = [(-1.5, 0, 0), (0, 0, 0), (1.5, 0, 0)]
+            color3f[] primvars:displayColor = [(1, 0, 0), (0, 1, 0), (0, 0, 1)] (
+                customData = {
+                    int64 HoudiniDataId = 105
+                }
+                interpolation = "vertex"
+            )
+            int[] primvars:displayColor:indices = None
+            int[] protoIndices = [0, 0, 0]
+            rel prototypes = </World/box_pointinstancer/instances/Prototypes/obj_0>
+            float3[] scales = [(1, 1, 1), (1, 1, 1), (1, 1, 1)]
+
+            def Scope "Prototypes"
+            {
+                def Xform "obj_0"
+                {
+                    def Mesh "mesh_0"
+                    {
+                        float3[] extent = [(-0.4, -0.4, -0.4), (0.4, 0.4, 0.4)]
+                        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4] (
+                            customData = {
+                                int64 HoudiniDataId = -7706651465132885299
+                            }
+                        )
+                        int[] faceVertexIndices = [1, 5, 4, 0, 2, 6, 5, 1, 3, 7, 6, 2, 0, 4, 7, 3, 2, 1, 0, 3, 5, 6, 7, 4] (
+                            customData = {
+                                int64 HoudiniDataId = -7706651465132885299
+                            }
+                        )
+                        uniform token orientation = "leftHanded"
+                        point3f[] points = [(-0.4, -0.4, -0.4), (0.4, -0.4, -0.4), (0.4, -0.4, 0.4), (-0.4, -0.4, 0.4), (-0.4, 0.4, -0.4), (0.4, 0.4, -0.4), (0.4, 0.4, 0.4), (-0.4, 0.4, 0.4)] (
+                            customData = {
+                                int64 HoudiniDataId = 33
+                            }
+                            interpolation = "vertex"
+                        )
+                        uniform token subdivisionScheme = "none"
+                    }
+                }
+            }
+        }
+    }
+
+    def Xform "box_nativeinstances" (
+        apiSchemas = ["MaterialBindingAPI"]
+        kind = "component"
+    )
+    {
+        rel material:binding = </materials/geomcolor>
+        double3 xformOp:translate = (-3.5, 1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "obj_2" (
+            instanceable = true
+            add references = </Flattened_Prototype_1>
+        )
+        {
+            color3f primvars:displayColor = (0, 0, 1) (
+                customData = {
+                    int64 HoudiniDataId = 72
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+        }
+
+        def Xform "obj_1" (
+            instanceable = true
+            add references = </Flattened_Prototype_1>
+        )
+        {
+            color3f primvars:displayColor = (0, 1, 0) (
+                customData = {
+                    int64 HoudiniDataId = 72
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+        }
+
+        def Xform "obj_0" (
+            instanceable = true
+            add references = </Flattened_Prototype_1>
+        )
+        {
+            color3f primvars:displayColor = (1, 0, 0) (
+                customData = {
+                    int64 HoudiniDataId = 72
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (-1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+        }
+
+        def Scope "Prototypes"
+        {
+            token visibility = "invisible"
+
+            def Xform "obj_0"
+            {
+                def Mesh "mesh_0"
+                {
+                    float3[] extent = [(-0.4, -0.4, -0.4), (0.4, 0.4, 0.4)]
+                    int[] faceVertexCounts = [4, 4, 4, 4, 4, 4] (
+                        customData = {
+                            int64 HoudiniDataId = -7706651465132885299
+                        }
+                    )
+                    int[] faceVertexIndices = [1, 5, 4, 0, 2, 6, 5, 1, 3, 7, 6, 2, 0, 4, 7, 3, 2, 1, 0, 3, 5, 6, 7, 4] (
+                        customData = {
+                            int64 HoudiniDataId = -7706651465132885299
+                        }
+                    )
+                    uniform token orientation = "leftHanded"
+                    point3f[] points = [(-0.4, -0.4, -0.4), (0.4, -0.4, -0.4), (0.4, -0.4, 0.4), (-0.4, -0.4, 0.4), (-0.4, 0.4, -0.4), (0.4, 0.4, -0.4), (0.4, 0.4, 0.4), (-0.4, 0.4, 0.4)] (
+                        customData = {
+                            int64 HoudiniDataId = 33
+                        }
+                        interpolation = "vertex"
+                    )
+                    uniform token subdivisionScheme = "none"
+                }
+            }
+        }
+    }
+
+    def Xform "box_xforms" (
+        apiSchemas = ["MaterialBindingAPI"]
+        kind = "component"
+    )
+    {
+        rel material:binding = </materials/geomcolor>
+        double3 xformOp:translate = (-3.5, -1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "obj_2"
+        {
+            color3f primvars:displayColor = (0, 0, 1) (
+                customData = {
+                    int64 HoudiniDataId = 72
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+
+            def Mesh "mesh_0"
+            {
+                float3[] extent = [(-0.4, -0.4, -0.4), (0.4, 0.4, 0.4)]
+                int[] faceVertexCounts = [4, 4, 4, 4, 4, 4] (
+                    customData = {
+                        int64 HoudiniDataId = -7706651465132885299
+                    }
+                )
+                int[] faceVertexIndices = [1, 5, 4, 0, 2, 6, 5, 1, 3, 7, 6, 2, 0, 4, 7, 3, 2, 1, 0, 3, 5, 6, 7, 4] (
+                    customData = {
+                        int64 HoudiniDataId = -7706651465132885299
+                    }
+                )
+                uniform token orientation = "leftHanded"
+                point3f[] points = [(-0.4, -0.4, -0.4), (0.4, -0.4, -0.4), (0.4, -0.4, 0.4), (-0.4, -0.4, 0.4), (-0.4, 0.4, -0.4), (0.4, 0.4, -0.4), (0.4, 0.4, 0.4), (-0.4, 0.4, 0.4)] (
+                    customData = {
+                        int64 HoudiniDataId = 33
+                    }
+                    interpolation = "vertex"
+                )
+                uniform token subdivisionScheme = "none"
+            }
+        }
+
+        def Xform "obj_1"
+        {
+            color3f primvars:displayColor = (0, 1, 0) (
+                customData = {
+                    int64 HoudiniDataId = 72
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+
+            def Mesh "mesh_0"
+            {
+                float3[] extent = [(-0.4, -0.4, -0.4), (0.4, 0.4, 0.4)]
+                int[] faceVertexCounts = [4, 4, 4, 4, 4, 4] (
+                    customData = {
+                        int64 HoudiniDataId = -7706651465132885299
+                    }
+                )
+                int[] faceVertexIndices = [1, 5, 4, 0, 2, 6, 5, 1, 3, 7, 6, 2, 0, 4, 7, 3, 2, 1, 0, 3, 5, 6, 7, 4] (
+                    customData = {
+                        int64 HoudiniDataId = -7706651465132885299
+                    }
+                )
+                uniform token orientation = "leftHanded"
+                point3f[] points = [(-0.4, -0.4, -0.4), (0.4, -0.4, -0.4), (0.4, -0.4, 0.4), (-0.4, -0.4, 0.4), (-0.4, 0.4, -0.4), (0.4, 0.4, -0.4), (0.4, 0.4, 0.4), (-0.4, 0.4, 0.4)] (
+                    customData = {
+                        int64 HoudiniDataId = 33
+                    }
+                    interpolation = "vertex"
+                )
+                uniform token subdivisionScheme = "none"
+            }
+        }
+
+        def Xform "obj_0"
+        {
+            color3f primvars:displayColor = (1, 0, 0) (
+                customData = {
+                    int64 HoudiniDataId = 72
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (-1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+
+            def Mesh "mesh_0"
+            {
+                float3[] extent = [(-0.4, -0.4, -0.4), (0.4, 0.4, 0.4)]
+                int[] faceVertexCounts = [4, 4, 4, 4, 4, 4] (
+                    customData = {
+                        int64 HoudiniDataId = -7706651465132885299
+                    }
+                )
+                int[] faceVertexIndices = [1, 5, 4, 0, 2, 6, 5, 1, 3, 7, 6, 2, 0, 4, 7, 3, 2, 1, 0, 3, 5, 6, 7, 4] (
+                    customData = {
+                        int64 HoudiniDataId = -7706651465132885299
+                    }
+                )
+                uniform token orientation = "leftHanded"
+                point3f[] points = [(-0.4, -0.4, -0.4), (0.4, -0.4, -0.4), (0.4, -0.4, 0.4), (-0.4, -0.4, 0.4), (-0.4, 0.4, -0.4), (0.4, 0.4, -0.4), (0.4, 0.4, 0.4), (-0.4, 0.4, 0.4)] (
+                    customData = {
+                        int64 HoudiniDataId = 33
+                    }
+                    interpolation = "vertex"
+                )
+                uniform token subdivisionScheme = "none"
+            }
+        }
+    }
+
+    def Xform "box_unpack" (
+        apiSchemas = ["MaterialBindingAPI"]
+        kind = "component"
+    )
+    {
+        rel material:binding = </materials/geomcolor>
+        double3 xformOp:translate = (-3.5, -3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Mesh "mesh_2"
+        {
+            float3[] extent = [(-0.4, -0.4, -0.4), (0.4, 0.4, 0.4)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4] (
+                customData = {
+                    int64 HoudiniDataId = 271148248112481692
+                }
+            )
+            int[] faceVertexIndices = [1, 5, 4, 0, 2, 6, 5, 1, 3, 7, 6, 2, 0, 4, 7, 3, 2, 1, 0, 3, 5, 6, 7, 4] (
+                customData = {
+                    int64 HoudiniDataId = 271148248112481692
+                }
+            )
+            uniform token orientation = "leftHanded"
+            point3f[] points = [(-0.4, -0.4, -0.4), (0.4, -0.4, -0.4), (0.4, -0.4, 0.4), (-0.4, -0.4, 0.4), (-0.4, 0.4, -0.4), (0.4, 0.4, -0.4), (0.4, 0.4, 0.4), (-0.4, 0.4, 0.4)] (
+                customData = {
+                    int64 HoudiniDataId = 333
+                }
+                interpolation = "vertex"
+            )
+            color3f[] primvars:displayColor = [(0, 0, 1)] (
+                customData = {
+                    int64 HoudiniDataId = 326
+                }
+                interpolation = "constant"
+            )
+            int[] primvars:displayColor:indices = None
+            uniform token subdivisionScheme = "none"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+        }
+
+        def Mesh "mesh_1"
+        {
+            float3[] extent = [(-0.4, -0.4, -0.4), (0.4, 0.4, 0.4)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4] (
+                customData = {
+                    int64 HoudiniDataId = -8552368555636855174
+                }
+            )
+            int[] faceVertexIndices = [1, 5, 4, 0, 2, 6, 5, 1, 3, 7, 6, 2, 0, 4, 7, 3, 2, 1, 0, 3, 5, 6, 7, 4] (
+                customData = {
+                    int64 HoudiniDataId = -8552368555636855174
+                }
+            )
+            uniform token orientation = "leftHanded"
+            point3f[] points = [(-0.4, -0.4, -0.4), (0.4, -0.4, -0.4), (0.4, -0.4, 0.4), (-0.4, -0.4, 0.4), (-0.4, 0.4, -0.4), (0.4, 0.4, -0.4), (0.4, 0.4, 0.4), (-0.4, 0.4, 0.4)] (
+                customData = {
+                    int64 HoudiniDataId = 293
+                }
+                interpolation = "vertex"
+            )
+            color3f[] primvars:displayColor = [(0, 1, 0)] (
+                customData = {
+                    int64 HoudiniDataId = 286
+                }
+                interpolation = "constant"
+            )
+            int[] primvars:displayColor:indices = None
+            uniform token subdivisionScheme = "none"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+        }
+
+        def Mesh "mesh_0"
+        {
+            float3[] extent = [(-0.4, -0.4, -0.4), (0.4, 0.4, 0.4)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4] (
+                customData = {
+                    int64 HoudiniDataId = 1241131678047372712
+                }
+            )
+            int[] faceVertexIndices = [1, 5, 4, 0, 2, 6, 5, 1, 3, 7, 6, 2, 0, 4, 7, 3, 2, 1, 0, 3, 5, 6, 7, 4] (
+                customData = {
+                    int64 HoudiniDataId = 1241131678047372712
+                }
+            )
+            uniform token orientation = "leftHanded"
+            point3f[] points = [(-0.4, -0.4, -0.4), (0.4, -0.4, -0.4), (0.4, -0.4, 0.4), (-0.4, -0.4, 0.4), (-0.4, 0.4, -0.4), (0.4, 0.4, -0.4), (0.4, 0.4, 0.4), (-0.4, 0.4, 0.4)] (
+                customData = {
+                    int64 HoudiniDataId = 253
+                }
+                interpolation = "vertex"
+            )
+            color3f[] primvars:displayColor = [(1, 0, 0)] (
+                customData = {
+                    int64 HoudiniDataId = 245
+                }
+                interpolation = "constant"
+            )
+            int[] primvars:displayColor:indices = None
+            uniform token subdivisionScheme = "none"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (-1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+        }
+    }
+
+    def Xform "curves_xforms" (
+        kind = "component"
+    )
+    {
+        double3 xformOp:translate = (3.5, 3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "obj_2"
+        {
+            color3f primvars:displayColor = (0, 0, 1) (
+                customData = {
+                    int64 HoudiniDataId = 405
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+
+            def BasisCurves "curve_0"
+            {
+                uniform token basis = ""
+                int[] curveVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4] (
+                    customData = {
+                        int64 HoudiniDataId = -4233226502305342472
+                    }
+                )
+                float3[] extent = [(-0.4, -0.4, 0), (0.4, 0.4, 0)]
+                point3f[] points = [(-0.4, -0.4, 0), (-0.4, -0.13333333, 0), (-0.4, 0.13333336, 0), (-0.4, 0.4, 0), (-0.3794872, -0.4, 0), (-0.3794872, -0.13333333, 0), (-0.3794872, 0.13333336, 0), (-0.3794872, 0.4, 0), (-0.35897437, -0.4, 0), (-0.35897437, -0.13333333, 0), (-0.35897437, 0.13333336, 0), (-0.35897437, 0.4, 0), (-0.33846155, -0.4, 0), (-0.33846155, -0.13333333, 0), (-0.33846155, 0.13333336, 0), (-0.33846155, 0.4, 0), (-0.31794873, -0.4, 0), (-0.31794873, -0.13333333, 0), (-0.31794873, 0.13333336, 0), (-0.31794873, 0.4, 0), (-0.2974359, -0.4, 0), (-0.2974359, -0.13333333, 0), (-0.2974359, 0.13333336, 0), (-0.2974359, 0.4, 0), (-0.27692306, -0.4, 0), (-0.27692306, -0.13333333, 0), (-0.27692306, 0.13333336, 0), (-0.27692306, 0.4, 0), (-0.25641027, -0.4, 0), (-0.25641027, -0.13333333, 0), (-0.25641027, 0.13333336, 0), (-0.25641027, 0.4, 0), (-0.23589744, -0.4, 0), (-0.23589744, -0.13333333, 0), (-0.23589744, 0.13333336, 0), (-0.23589744, 0.4, 0), (-0.21538462, -0.4, 0), (-0.21538462, -0.13333333, 0), (-0.21538462, 0.13333336, 0), (-0.21538462, 0.4, 0), (-0.1948718, -0.4, 0), (-0.1948718, -0.13333333, 0), (-0.1948718, 0.13333336, 0), (-0.1948718, 0.4, 0), (-0.17435898, -0.4, 0), (-0.17435898, -0.13333333, 0), (-0.17435898, 0.13333336, 0), (-0.17435898, 0.4, 0), (-0.15384614, -0.4, 0), (-0.15384614, -0.13333333, 0), (-0.15384614, 0.13333336, 0), (-0.15384614, 0.4, 0), (-0.13333333, -0.4, 0), (-0.13333333, -0.13333333, 0), (-0.13333333, 0.13333336, 0), (-0.13333333, 0.4, 0), (-0.112820536, -0.4, 0), (-0.112820536, -0.13333333, 0), (-0.112820536, 0.13333336, 0), (-0.112820536, 0.4, 0), (-0.09230769, -0.4, 0), (-0.09230769, -0.13333333, 0), (-0.09230769, 0.13333336, 0), (-0.09230769, 0.4, 0), (-0.07179487, -0.4, 0), (-0.07179487, -0.13333333, 0), (-0.07179487, 0.13333336, 0), (-0.07179487, 0.4, 0), (-0.05128205, -0.4, 0), (-0.05128205, -0.13333333, 0), (-0.05128205, 0.13333336, 0), (-0.05128205, 0.4, 0), (-0.030769229, -0.4, 0), (-0.030769229, -0.13333333, 0), (-0.030769229, 0.13333336, 0), (-0.030769229, 0.4, 0), (-0.01025641, -0.4, 0), (-0.01025641, -0.13333333, 0), (-0.01025641, 0.13333336, 0), (-0.01025641, 0.4, 0), (0.01025641, -0.4, 0), (0.01025641, -0.13333333, 0), (0.01025641, 0.13333336, 0), (0.01025641, 0.4, 0), (0.030769259, -0.4, 0), (0.030769259, -0.13333333, 0), (0.030769259, 0.13333336, 0), (0.030769259, 0.4, 0), (0.05128205, -0.4, 0), (0.05128205, -0.13333333, 0), (0.05128205, 0.13333336, 0), (0.05128205, 0.4, 0), (0.07179487, -0.4, 0), (0.07179487, -0.13333333, 0), (0.07179487, 0.13333336, 0), (0.07179487, 0.4, 0), (0.09230772, -0.4, 0), (0.09230772, -0.13333333, 0), (0.09230772, 0.13333336, 0), (0.09230772, 0.4, 0), (0.112820536, -0.4, 0), (0.112820536, -0.13333333, 0), (0.112820536, 0.13333336, 0), (0.112820536, 0.4, 0), (0.13333336, -0.4, 0), (0.13333336, -0.13333333, 0), (0.13333336, 0.13333336, 0), (0.13333336, 0.4, 0), (0.15384617, -0.4, 0), (0.15384617, -0.13333333, 0), (0.15384617, 0.13333336, 0), (0.15384617, 0.4, 0), (0.17435893, -0.4, 0), (0.17435893, -0.13333333, 0), (0.17435893, 0.13333336, 0), (0.17435893, 0.4, 0), (0.19487181, -0.4, 0), (0.19487181, -0.13333333, 0), (0.19487181, 0.13333336, 0), (0.19487181, 0.4, 0), (0.21538463, -0.4, 0), (0.21538463, -0.13333333, 0), (0.21538463, 0.13333336, 0), (0.21538463, 0.4, 0), (0.23589745, -0.4, 0), (0.23589745, -0.13333333, 0), (0.23589745, 0.13333336, 0), (0.23589745, 0.4, 0), (0.25641027, -0.4, 0), (0.25641027, -0.13333333, 0), (0.25641027, 0.13333336, 0), (0.25641027, 0.4, 0), (0.2769231, -0.4, 0), (0.2769231, -0.13333333, 0), (0.2769231, 0.13333336, 0), (0.2769231, 0.4, 0), (0.2974359, -0.4, 0), (0.2974359, -0.13333333, 0), (0.2974359, 0.13333336, 0), (0.2974359, 0.4, 0), (0.31794873, -0.4, 0), (0.31794873, -0.13333333, 0), (0.31794873, 0.13333336, 0), (0.31794873, 0.4, 0), (0.33846155, -0.4, 0), (0.33846155, -0.13333333, 0), (0.33846155, 0.13333336, 0), (0.33846155, 0.4, 0), (0.35897437, -0.4, 0), (0.35897437, -0.13333333, 0), (0.35897437, 0.13333336, 0), (0.35897437, 0.4, 0), (0.3794872, -0.4, 0), (0.3794872, -0.13333333, 0), (0.3794872, 0.13333336, 0), (0.3794872, 0.4, 0), (0.4, -0.4, 0), (0.4, -0.13333333, 0), (0.4, 0.13333336, 0), (0.4, 0.4, 0)] (
+                    customData = {
+                        int64 HoudiniDataId = 387
+                    }
+                    interpolation = "vertex"
+                )
+                uniform token type = "linear"
+                float[] widths = [0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03] (
+                    customData = {
+                        int64 HoudiniDataId = 388
+                    }
+                    interpolation = "vertex"
+                )
+                uniform token wrap = "nonperiodic"
+            }
+        }
+
+        def Xform "obj_1"
+        {
+            color3f primvars:displayColor = (0, 1, 0) (
+                customData = {
+                    int64 HoudiniDataId = 405
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+
+            def BasisCurves "curve_0"
+            {
+                uniform token basis = ""
+                int[] curveVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4] (
+                    customData = {
+                        int64 HoudiniDataId = -4233226502305342472
+                    }
+                )
+                float3[] extent = [(-0.4, -0.4, 0), (0.4, 0.4, 0)]
+                point3f[] points = [(-0.4, -0.4, 0), (-0.4, -0.13333333, 0), (-0.4, 0.13333336, 0), (-0.4, 0.4, 0), (-0.3794872, -0.4, 0), (-0.3794872, -0.13333333, 0), (-0.3794872, 0.13333336, 0), (-0.3794872, 0.4, 0), (-0.35897437, -0.4, 0), (-0.35897437, -0.13333333, 0), (-0.35897437, 0.13333336, 0), (-0.35897437, 0.4, 0), (-0.33846155, -0.4, 0), (-0.33846155, -0.13333333, 0), (-0.33846155, 0.13333336, 0), (-0.33846155, 0.4, 0), (-0.31794873, -0.4, 0), (-0.31794873, -0.13333333, 0), (-0.31794873, 0.13333336, 0), (-0.31794873, 0.4, 0), (-0.2974359, -0.4, 0), (-0.2974359, -0.13333333, 0), (-0.2974359, 0.13333336, 0), (-0.2974359, 0.4, 0), (-0.27692306, -0.4, 0), (-0.27692306, -0.13333333, 0), (-0.27692306, 0.13333336, 0), (-0.27692306, 0.4, 0), (-0.25641027, -0.4, 0), (-0.25641027, -0.13333333, 0), (-0.25641027, 0.13333336, 0), (-0.25641027, 0.4, 0), (-0.23589744, -0.4, 0), (-0.23589744, -0.13333333, 0), (-0.23589744, 0.13333336, 0), (-0.23589744, 0.4, 0), (-0.21538462, -0.4, 0), (-0.21538462, -0.13333333, 0), (-0.21538462, 0.13333336, 0), (-0.21538462, 0.4, 0), (-0.1948718, -0.4, 0), (-0.1948718, -0.13333333, 0), (-0.1948718, 0.13333336, 0), (-0.1948718, 0.4, 0), (-0.17435898, -0.4, 0), (-0.17435898, -0.13333333, 0), (-0.17435898, 0.13333336, 0), (-0.17435898, 0.4, 0), (-0.15384614, -0.4, 0), (-0.15384614, -0.13333333, 0), (-0.15384614, 0.13333336, 0), (-0.15384614, 0.4, 0), (-0.13333333, -0.4, 0), (-0.13333333, -0.13333333, 0), (-0.13333333, 0.13333336, 0), (-0.13333333, 0.4, 0), (-0.112820536, -0.4, 0), (-0.112820536, -0.13333333, 0), (-0.112820536, 0.13333336, 0), (-0.112820536, 0.4, 0), (-0.09230769, -0.4, 0), (-0.09230769, -0.13333333, 0), (-0.09230769, 0.13333336, 0), (-0.09230769, 0.4, 0), (-0.07179487, -0.4, 0), (-0.07179487, -0.13333333, 0), (-0.07179487, 0.13333336, 0), (-0.07179487, 0.4, 0), (-0.05128205, -0.4, 0), (-0.05128205, -0.13333333, 0), (-0.05128205, 0.13333336, 0), (-0.05128205, 0.4, 0), (-0.030769229, -0.4, 0), (-0.030769229, -0.13333333, 0), (-0.030769229, 0.13333336, 0), (-0.030769229, 0.4, 0), (-0.01025641, -0.4, 0), (-0.01025641, -0.13333333, 0), (-0.01025641, 0.13333336, 0), (-0.01025641, 0.4, 0), (0.01025641, -0.4, 0), (0.01025641, -0.13333333, 0), (0.01025641, 0.13333336, 0), (0.01025641, 0.4, 0), (0.030769259, -0.4, 0), (0.030769259, -0.13333333, 0), (0.030769259, 0.13333336, 0), (0.030769259, 0.4, 0), (0.05128205, -0.4, 0), (0.05128205, -0.13333333, 0), (0.05128205, 0.13333336, 0), (0.05128205, 0.4, 0), (0.07179487, -0.4, 0), (0.07179487, -0.13333333, 0), (0.07179487, 0.13333336, 0), (0.07179487, 0.4, 0), (0.09230772, -0.4, 0), (0.09230772, -0.13333333, 0), (0.09230772, 0.13333336, 0), (0.09230772, 0.4, 0), (0.112820536, -0.4, 0), (0.112820536, -0.13333333, 0), (0.112820536, 0.13333336, 0), (0.112820536, 0.4, 0), (0.13333336, -0.4, 0), (0.13333336, -0.13333333, 0), (0.13333336, 0.13333336, 0), (0.13333336, 0.4, 0), (0.15384617, -0.4, 0), (0.15384617, -0.13333333, 0), (0.15384617, 0.13333336, 0), (0.15384617, 0.4, 0), (0.17435893, -0.4, 0), (0.17435893, -0.13333333, 0), (0.17435893, 0.13333336, 0), (0.17435893, 0.4, 0), (0.19487181, -0.4, 0), (0.19487181, -0.13333333, 0), (0.19487181, 0.13333336, 0), (0.19487181, 0.4, 0), (0.21538463, -0.4, 0), (0.21538463, -0.13333333, 0), (0.21538463, 0.13333336, 0), (0.21538463, 0.4, 0), (0.23589745, -0.4, 0), (0.23589745, -0.13333333, 0), (0.23589745, 0.13333336, 0), (0.23589745, 0.4, 0), (0.25641027, -0.4, 0), (0.25641027, -0.13333333, 0), (0.25641027, 0.13333336, 0), (0.25641027, 0.4, 0), (0.2769231, -0.4, 0), (0.2769231, -0.13333333, 0), (0.2769231, 0.13333336, 0), (0.2769231, 0.4, 0), (0.2974359, -0.4, 0), (0.2974359, -0.13333333, 0), (0.2974359, 0.13333336, 0), (0.2974359, 0.4, 0), (0.31794873, -0.4, 0), (0.31794873, -0.13333333, 0), (0.31794873, 0.13333336, 0), (0.31794873, 0.4, 0), (0.33846155, -0.4, 0), (0.33846155, -0.13333333, 0), (0.33846155, 0.13333336, 0), (0.33846155, 0.4, 0), (0.35897437, -0.4, 0), (0.35897437, -0.13333333, 0), (0.35897437, 0.13333336, 0), (0.35897437, 0.4, 0), (0.3794872, -0.4, 0), (0.3794872, -0.13333333, 0), (0.3794872, 0.13333336, 0), (0.3794872, 0.4, 0), (0.4, -0.4, 0), (0.4, -0.13333333, 0), (0.4, 0.13333336, 0), (0.4, 0.4, 0)] (
+                    customData = {
+                        int64 HoudiniDataId = 387
+                    }
+                    interpolation = "vertex"
+                )
+                uniform token type = "linear"
+                float[] widths = [0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03] (
+                    customData = {
+                        int64 HoudiniDataId = 388
+                    }
+                    interpolation = "vertex"
+                )
+                uniform token wrap = "nonperiodic"
+            }
+        }
+
+        def Xform "obj_0"
+        {
+            color3f primvars:displayColor = (1, 0, 0) (
+                customData = {
+                    int64 HoudiniDataId = 405
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (-1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+
+            def BasisCurves "curve_0"
+            {
+                uniform token basis = ""
+                int[] curveVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4] (
+                    customData = {
+                        int64 HoudiniDataId = -4233226502305342472
+                    }
+                )
+                float3[] extent = [(-0.4, -0.4, 0), (0.4, 0.4, 0)]
+                point3f[] points = [(-0.4, -0.4, 0), (-0.4, -0.13333333, 0), (-0.4, 0.13333336, 0), (-0.4, 0.4, 0), (-0.3794872, -0.4, 0), (-0.3794872, -0.13333333, 0), (-0.3794872, 0.13333336, 0), (-0.3794872, 0.4, 0), (-0.35897437, -0.4, 0), (-0.35897437, -0.13333333, 0), (-0.35897437, 0.13333336, 0), (-0.35897437, 0.4, 0), (-0.33846155, -0.4, 0), (-0.33846155, -0.13333333, 0), (-0.33846155, 0.13333336, 0), (-0.33846155, 0.4, 0), (-0.31794873, -0.4, 0), (-0.31794873, -0.13333333, 0), (-0.31794873, 0.13333336, 0), (-0.31794873, 0.4, 0), (-0.2974359, -0.4, 0), (-0.2974359, -0.13333333, 0), (-0.2974359, 0.13333336, 0), (-0.2974359, 0.4, 0), (-0.27692306, -0.4, 0), (-0.27692306, -0.13333333, 0), (-0.27692306, 0.13333336, 0), (-0.27692306, 0.4, 0), (-0.25641027, -0.4, 0), (-0.25641027, -0.13333333, 0), (-0.25641027, 0.13333336, 0), (-0.25641027, 0.4, 0), (-0.23589744, -0.4, 0), (-0.23589744, -0.13333333, 0), (-0.23589744, 0.13333336, 0), (-0.23589744, 0.4, 0), (-0.21538462, -0.4, 0), (-0.21538462, -0.13333333, 0), (-0.21538462, 0.13333336, 0), (-0.21538462, 0.4, 0), (-0.1948718, -0.4, 0), (-0.1948718, -0.13333333, 0), (-0.1948718, 0.13333336, 0), (-0.1948718, 0.4, 0), (-0.17435898, -0.4, 0), (-0.17435898, -0.13333333, 0), (-0.17435898, 0.13333336, 0), (-0.17435898, 0.4, 0), (-0.15384614, -0.4, 0), (-0.15384614, -0.13333333, 0), (-0.15384614, 0.13333336, 0), (-0.15384614, 0.4, 0), (-0.13333333, -0.4, 0), (-0.13333333, -0.13333333, 0), (-0.13333333, 0.13333336, 0), (-0.13333333, 0.4, 0), (-0.112820536, -0.4, 0), (-0.112820536, -0.13333333, 0), (-0.112820536, 0.13333336, 0), (-0.112820536, 0.4, 0), (-0.09230769, -0.4, 0), (-0.09230769, -0.13333333, 0), (-0.09230769, 0.13333336, 0), (-0.09230769, 0.4, 0), (-0.07179487, -0.4, 0), (-0.07179487, -0.13333333, 0), (-0.07179487, 0.13333336, 0), (-0.07179487, 0.4, 0), (-0.05128205, -0.4, 0), (-0.05128205, -0.13333333, 0), (-0.05128205, 0.13333336, 0), (-0.05128205, 0.4, 0), (-0.030769229, -0.4, 0), (-0.030769229, -0.13333333, 0), (-0.030769229, 0.13333336, 0), (-0.030769229, 0.4, 0), (-0.01025641, -0.4, 0), (-0.01025641, -0.13333333, 0), (-0.01025641, 0.13333336, 0), (-0.01025641, 0.4, 0), (0.01025641, -0.4, 0), (0.01025641, -0.13333333, 0), (0.01025641, 0.13333336, 0), (0.01025641, 0.4, 0), (0.030769259, -0.4, 0), (0.030769259, -0.13333333, 0), (0.030769259, 0.13333336, 0), (0.030769259, 0.4, 0), (0.05128205, -0.4, 0), (0.05128205, -0.13333333, 0), (0.05128205, 0.13333336, 0), (0.05128205, 0.4, 0), (0.07179487, -0.4, 0), (0.07179487, -0.13333333, 0), (0.07179487, 0.13333336, 0), (0.07179487, 0.4, 0), (0.09230772, -0.4, 0), (0.09230772, -0.13333333, 0), (0.09230772, 0.13333336, 0), (0.09230772, 0.4, 0), (0.112820536, -0.4, 0), (0.112820536, -0.13333333, 0), (0.112820536, 0.13333336, 0), (0.112820536, 0.4, 0), (0.13333336, -0.4, 0), (0.13333336, -0.13333333, 0), (0.13333336, 0.13333336, 0), (0.13333336, 0.4, 0), (0.15384617, -0.4, 0), (0.15384617, -0.13333333, 0), (0.15384617, 0.13333336, 0), (0.15384617, 0.4, 0), (0.17435893, -0.4, 0), (0.17435893, -0.13333333, 0), (0.17435893, 0.13333336, 0), (0.17435893, 0.4, 0), (0.19487181, -0.4, 0), (0.19487181, -0.13333333, 0), (0.19487181, 0.13333336, 0), (0.19487181, 0.4, 0), (0.21538463, -0.4, 0), (0.21538463, -0.13333333, 0), (0.21538463, 0.13333336, 0), (0.21538463, 0.4, 0), (0.23589745, -0.4, 0), (0.23589745, -0.13333333, 0), (0.23589745, 0.13333336, 0), (0.23589745, 0.4, 0), (0.25641027, -0.4, 0), (0.25641027, -0.13333333, 0), (0.25641027, 0.13333336, 0), (0.25641027, 0.4, 0), (0.2769231, -0.4, 0), (0.2769231, -0.13333333, 0), (0.2769231, 0.13333336, 0), (0.2769231, 0.4, 0), (0.2974359, -0.4, 0), (0.2974359, -0.13333333, 0), (0.2974359, 0.13333336, 0), (0.2974359, 0.4, 0), (0.31794873, -0.4, 0), (0.31794873, -0.13333333, 0), (0.31794873, 0.13333336, 0), (0.31794873, 0.4, 0), (0.33846155, -0.4, 0), (0.33846155, -0.13333333, 0), (0.33846155, 0.13333336, 0), (0.33846155, 0.4, 0), (0.35897437, -0.4, 0), (0.35897437, -0.13333333, 0), (0.35897437, 0.13333336, 0), (0.35897437, 0.4, 0), (0.3794872, -0.4, 0), (0.3794872, -0.13333333, 0), (0.3794872, 0.13333336, 0), (0.3794872, 0.4, 0), (0.4, -0.4, 0), (0.4, -0.13333333, 0), (0.4, 0.13333336, 0), (0.4, 0.4, 0)] (
+                    customData = {
+                        int64 HoudiniDataId = 387
+                    }
+                    interpolation = "vertex"
+                )
+                uniform token type = "linear"
+                float[] widths = [0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03] (
+                    customData = {
+                        int64 HoudiniDataId = 388
+                    }
+                    interpolation = "vertex"
+                )
+                uniform token wrap = "nonperiodic"
+            }
+        }
+    }
+
+    def Xform "curves_pointinstancer" (
+        apiSchemas = ["MaterialBindingAPI"]
+        kind = "component"
+    )
+    {
+        rel material:binding = </materials/geomcolor>
+        double3 xformOp:translate = (3.5, 1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def PointInstancer "instances"
+        {
+            int64[] invisibleIds = []
+            quath[] orientations = [(1, 0, 0, 0), (1, 0, 0, 0), (1, 0, 0, 0)]
+            point3f[] positions = [(-1.5, 0, 0), (0, 0, 0), (1.5, 0, 0)]
+            color3f[] primvars:displayColor = [(1, 0, 0), (0, 1, 0), (0, 0, 1)] (
+                customData = {
+                    int64 HoudiniDataId = 502
+                }
+                interpolation = "vertex"
+            )
+            int[] primvars:displayColor:indices = None
+            int[] protoIndices = [0, 0, 0]
+            rel prototypes = </World/curves_pointinstancer/instances/Prototypes/obj_0>
+            float3[] scales = [(1, 1, 1), (1, 1, 1), (1, 1, 1)]
+
+            def Scope "Prototypes"
+            {
+                def Xform "obj_0"
+                {
+                    def BasisCurves "curve_0"
+                    {
+                        uniform token basis = ""
+                        int[] curveVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4] (
+                            customData = {
+                                int64 HoudiniDataId = -4233226502305342472
+                            }
+                        )
+                        float3[] extent = [(-0.4, -0.4, 0), (0.4, 0.4, 0)]
+                        point3f[] points = [(-0.4, -0.4, 0), (-0.4, -0.13333333, 0), (-0.4, 0.13333336, 0), (-0.4, 0.4, 0), (-0.3794872, -0.4, 0), (-0.3794872, -0.13333333, 0), (-0.3794872, 0.13333336, 0), (-0.3794872, 0.4, 0), (-0.35897437, -0.4, 0), (-0.35897437, -0.13333333, 0), (-0.35897437, 0.13333336, 0), (-0.35897437, 0.4, 0), (-0.33846155, -0.4, 0), (-0.33846155, -0.13333333, 0), (-0.33846155, 0.13333336, 0), (-0.33846155, 0.4, 0), (-0.31794873, -0.4, 0), (-0.31794873, -0.13333333, 0), (-0.31794873, 0.13333336, 0), (-0.31794873, 0.4, 0), (-0.2974359, -0.4, 0), (-0.2974359, -0.13333333, 0), (-0.2974359, 0.13333336, 0), (-0.2974359, 0.4, 0), (-0.27692306, -0.4, 0), (-0.27692306, -0.13333333, 0), (-0.27692306, 0.13333336, 0), (-0.27692306, 0.4, 0), (-0.25641027, -0.4, 0), (-0.25641027, -0.13333333, 0), (-0.25641027, 0.13333336, 0), (-0.25641027, 0.4, 0), (-0.23589744, -0.4, 0), (-0.23589744, -0.13333333, 0), (-0.23589744, 0.13333336, 0), (-0.23589744, 0.4, 0), (-0.21538462, -0.4, 0), (-0.21538462, -0.13333333, 0), (-0.21538462, 0.13333336, 0), (-0.21538462, 0.4, 0), (-0.1948718, -0.4, 0), (-0.1948718, -0.13333333, 0), (-0.1948718, 0.13333336, 0), (-0.1948718, 0.4, 0), (-0.17435898, -0.4, 0), (-0.17435898, -0.13333333, 0), (-0.17435898, 0.13333336, 0), (-0.17435898, 0.4, 0), (-0.15384614, -0.4, 0), (-0.15384614, -0.13333333, 0), (-0.15384614, 0.13333336, 0), (-0.15384614, 0.4, 0), (-0.13333333, -0.4, 0), (-0.13333333, -0.13333333, 0), (-0.13333333, 0.13333336, 0), (-0.13333333, 0.4, 0), (-0.112820536, -0.4, 0), (-0.112820536, -0.13333333, 0), (-0.112820536, 0.13333336, 0), (-0.112820536, 0.4, 0), (-0.09230769, -0.4, 0), (-0.09230769, -0.13333333, 0), (-0.09230769, 0.13333336, 0), (-0.09230769, 0.4, 0), (-0.07179487, -0.4, 0), (-0.07179487, -0.13333333, 0), (-0.07179487, 0.13333336, 0), (-0.07179487, 0.4, 0), (-0.05128205, -0.4, 0), (-0.05128205, -0.13333333, 0), (-0.05128205, 0.13333336, 0), (-0.05128205, 0.4, 0), (-0.030769229, -0.4, 0), (-0.030769229, -0.13333333, 0), (-0.030769229, 0.13333336, 0), (-0.030769229, 0.4, 0), (-0.01025641, -0.4, 0), (-0.01025641, -0.13333333, 0), (-0.01025641, 0.13333336, 0), (-0.01025641, 0.4, 0), (0.01025641, -0.4, 0), (0.01025641, -0.13333333, 0), (0.01025641, 0.13333336, 0), (0.01025641, 0.4, 0), (0.030769259, -0.4, 0), (0.030769259, -0.13333333, 0), (0.030769259, 0.13333336, 0), (0.030769259, 0.4, 0), (0.05128205, -0.4, 0), (0.05128205, -0.13333333, 0), (0.05128205, 0.13333336, 0), (0.05128205, 0.4, 0), (0.07179487, -0.4, 0), (0.07179487, -0.13333333, 0), (0.07179487, 0.13333336, 0), (0.07179487, 0.4, 0), (0.09230772, -0.4, 0), (0.09230772, -0.13333333, 0), (0.09230772, 0.13333336, 0), (0.09230772, 0.4, 0), (0.112820536, -0.4, 0), (0.112820536, -0.13333333, 0), (0.112820536, 0.13333336, 0), (0.112820536, 0.4, 0), (0.13333336, -0.4, 0), (0.13333336, -0.13333333, 0), (0.13333336, 0.13333336, 0), (0.13333336, 0.4, 0), (0.15384617, -0.4, 0), (0.15384617, -0.13333333, 0), (0.15384617, 0.13333336, 0), (0.15384617, 0.4, 0), (0.17435893, -0.4, 0), (0.17435893, -0.13333333, 0), (0.17435893, 0.13333336, 0), (0.17435893, 0.4, 0), (0.19487181, -0.4, 0), (0.19487181, -0.13333333, 0), (0.19487181, 0.13333336, 0), (0.19487181, 0.4, 0), (0.21538463, -0.4, 0), (0.21538463, -0.13333333, 0), (0.21538463, 0.13333336, 0), (0.21538463, 0.4, 0), (0.23589745, -0.4, 0), (0.23589745, -0.13333333, 0), (0.23589745, 0.13333336, 0), (0.23589745, 0.4, 0), (0.25641027, -0.4, 0), (0.25641027, -0.13333333, 0), (0.25641027, 0.13333336, 0), (0.25641027, 0.4, 0), (0.2769231, -0.4, 0), (0.2769231, -0.13333333, 0), (0.2769231, 0.13333336, 0), (0.2769231, 0.4, 0), (0.2974359, -0.4, 0), (0.2974359, -0.13333333, 0), (0.2974359, 0.13333336, 0), (0.2974359, 0.4, 0), (0.31794873, -0.4, 0), (0.31794873, -0.13333333, 0), (0.31794873, 0.13333336, 0), (0.31794873, 0.4, 0), (0.33846155, -0.4, 0), (0.33846155, -0.13333333, 0), (0.33846155, 0.13333336, 0), (0.33846155, 0.4, 0), (0.35897437, -0.4, 0), (0.35897437, -0.13333333, 0), (0.35897437, 0.13333336, 0), (0.35897437, 0.4, 0), (0.3794872, -0.4, 0), (0.3794872, -0.13333333, 0), (0.3794872, 0.13333336, 0), (0.3794872, 0.4, 0), (0.4, -0.4, 0), (0.4, -0.13333333, 0), (0.4, 0.13333336, 0), (0.4, 0.4, 0)] (
+                            customData = {
+                                int64 HoudiniDataId = 387
+                            }
+                            interpolation = "vertex"
+                        )
+                        uniform token type = "linear"
+                        float[] widths = [0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03] (
+                            customData = {
+                                int64 HoudiniDataId = 388
+                            }
+                            interpolation = "vertex"
+                        )
+                        uniform token wrap = "nonperiodic"
+                    }
+                }
+            }
+        }
+    }
+
+    def Xform "points_xforms" (
+        kind = "component"
+    )
+    {
+        double3 xformOp:translate = (3.5, -1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "obj_2"
+        {
+            color3f primvars:displayColor = (0, 0, 1) (
+                customData = {
+                    int64 HoudiniDataId = 548
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+
+            def Points "points_0"
+            {
+                float3[] extent = [(-0.35, -0.35, 0), (0.35, 0.35, 0)]
+                point3f[] points = [(-0.35, -0.35, 0), (-0.25, -0.35, 0), (-0.14999999, -0.35, 0), (-0.049999982, -0.35, 0), (0.050000012, -0.35, 0), (0.15, -0.35, 0), (0.25000003, -0.35, 0), (0.35, -0.35, 0), (-0.35, -0.25, 0), (-0.25, -0.25, 0), (-0.14999999, -0.25, 0), (-0.049999982, -0.25, 0), (0.050000012, -0.25, 0), (0.15, -0.25, 0), (0.25000003, -0.25, 0), (0.35, -0.25, 0), (-0.35, -0.14999999, 0), (-0.25, -0.14999999, 0), (-0.14999999, -0.14999999, 0), (-0.049999982, -0.14999999, 0), (0.050000012, -0.14999999, 0), (0.15, -0.14999999, 0), (0.25000003, -0.14999999, 0), (0.35, -0.14999999, 0), (-0.35, -0.049999982, 0), (-0.25, -0.049999982, 0), (-0.14999999, -0.049999982, 0), (-0.049999982, -0.049999982, 0), (0.050000012, -0.049999982, 0), (0.15, -0.049999982, 0), (0.25000003, -0.049999982, 0), (0.35, -0.049999982, 0), (-0.35, 0.050000012, 0), (-0.25, 0.050000012, 0), (-0.14999999, 0.050000012, 0), (-0.049999982, 0.050000012, 0), (0.050000012, 0.050000012, 0), (0.15, 0.050000012, 0), (0.25000003, 0.050000012, 0), (0.35, 0.050000012, 0), (-0.35, 0.15, 0), (-0.25, 0.15, 0), (-0.14999999, 0.15, 0), (-0.049999982, 0.15, 0), (0.050000012, 0.15, 0), (0.15, 0.15, 0), (0.25000003, 0.15, 0), (0.35, 0.15, 0), (-0.35, 0.25000003, 0), (-0.25, 0.25000003, 0), (-0.14999999, 0.25000003, 0), (-0.049999982, 0.25000003, 0), (0.050000012, 0.25000003, 0), (0.15, 0.25000003, 0), (0.25000003, 0.25000003, 0), (0.35, 0.25000003, 0), (-0.35, 0.35, 0), (-0.25, 0.35, 0), (-0.14999999, 0.35, 0), (-0.049999982, 0.35, 0), (0.050000012, 0.35, 0), (0.15, 0.35, 0), (0.25000003, 0.35, 0), (0.35, 0.35, 0)] (
+                    customData = {
+                        int64 HoudiniDataId = 535
+                    }
+                    interpolation = "vertex"
+                )
+                float[] widths = [0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12] (
+                    customData = {
+                        int64 HoudiniDataId = 536
+                    }
+                    interpolation = "vertex"
+                )
+            }
+        }
+
+        def Xform "obj_1"
+        {
+            color3f primvars:displayColor = (0, 1, 0) (
+                customData = {
+                    int64 HoudiniDataId = 548
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+
+            def Points "points_0"
+            {
+                float3[] extent = [(-0.35, -0.35, 0), (0.35, 0.35, 0)]
+                point3f[] points = [(-0.35, -0.35, 0), (-0.25, -0.35, 0), (-0.14999999, -0.35, 0), (-0.049999982, -0.35, 0), (0.050000012, -0.35, 0), (0.15, -0.35, 0), (0.25000003, -0.35, 0), (0.35, -0.35, 0), (-0.35, -0.25, 0), (-0.25, -0.25, 0), (-0.14999999, -0.25, 0), (-0.049999982, -0.25, 0), (0.050000012, -0.25, 0), (0.15, -0.25, 0), (0.25000003, -0.25, 0), (0.35, -0.25, 0), (-0.35, -0.14999999, 0), (-0.25, -0.14999999, 0), (-0.14999999, -0.14999999, 0), (-0.049999982, -0.14999999, 0), (0.050000012, -0.14999999, 0), (0.15, -0.14999999, 0), (0.25000003, -0.14999999, 0), (0.35, -0.14999999, 0), (-0.35, -0.049999982, 0), (-0.25, -0.049999982, 0), (-0.14999999, -0.049999982, 0), (-0.049999982, -0.049999982, 0), (0.050000012, -0.049999982, 0), (0.15, -0.049999982, 0), (0.25000003, -0.049999982, 0), (0.35, -0.049999982, 0), (-0.35, 0.050000012, 0), (-0.25, 0.050000012, 0), (-0.14999999, 0.050000012, 0), (-0.049999982, 0.050000012, 0), (0.050000012, 0.050000012, 0), (0.15, 0.050000012, 0), (0.25000003, 0.050000012, 0), (0.35, 0.050000012, 0), (-0.35, 0.15, 0), (-0.25, 0.15, 0), (-0.14999999, 0.15, 0), (-0.049999982, 0.15, 0), (0.050000012, 0.15, 0), (0.15, 0.15, 0), (0.25000003, 0.15, 0), (0.35, 0.15, 0), (-0.35, 0.25000003, 0), (-0.25, 0.25000003, 0), (-0.14999999, 0.25000003, 0), (-0.049999982, 0.25000003, 0), (0.050000012, 0.25000003, 0), (0.15, 0.25000003, 0), (0.25000003, 0.25000003, 0), (0.35, 0.25000003, 0), (-0.35, 0.35, 0), (-0.25, 0.35, 0), (-0.14999999, 0.35, 0), (-0.049999982, 0.35, 0), (0.050000012, 0.35, 0), (0.15, 0.35, 0), (0.25000003, 0.35, 0), (0.35, 0.35, 0)] (
+                    customData = {
+                        int64 HoudiniDataId = 535
+                    }
+                    interpolation = "vertex"
+                )
+                float[] widths = [0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12] (
+                    customData = {
+                        int64 HoudiniDataId = 536
+                    }
+                    interpolation = "vertex"
+                )
+            }
+        }
+
+        def Xform "obj_0"
+        {
+            color3f primvars:displayColor = (1, 0, 0) (
+                customData = {
+                    int64 HoudiniDataId = 548
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (-1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+
+            def Points "points_0"
+            {
+                float3[] extent = [(-0.35, -0.35, 0), (0.35, 0.35, 0)]
+                point3f[] points = [(-0.35, -0.35, 0), (-0.25, -0.35, 0), (-0.14999999, -0.35, 0), (-0.049999982, -0.35, 0), (0.050000012, -0.35, 0), (0.15, -0.35, 0), (0.25000003, -0.35, 0), (0.35, -0.35, 0), (-0.35, -0.25, 0), (-0.25, -0.25, 0), (-0.14999999, -0.25, 0), (-0.049999982, -0.25, 0), (0.050000012, -0.25, 0), (0.15, -0.25, 0), (0.25000003, -0.25, 0), (0.35, -0.25, 0), (-0.35, -0.14999999, 0), (-0.25, -0.14999999, 0), (-0.14999999, -0.14999999, 0), (-0.049999982, -0.14999999, 0), (0.050000012, -0.14999999, 0), (0.15, -0.14999999, 0), (0.25000003, -0.14999999, 0), (0.35, -0.14999999, 0), (-0.35, -0.049999982, 0), (-0.25, -0.049999982, 0), (-0.14999999, -0.049999982, 0), (-0.049999982, -0.049999982, 0), (0.050000012, -0.049999982, 0), (0.15, -0.049999982, 0), (0.25000003, -0.049999982, 0), (0.35, -0.049999982, 0), (-0.35, 0.050000012, 0), (-0.25, 0.050000012, 0), (-0.14999999, 0.050000012, 0), (-0.049999982, 0.050000012, 0), (0.050000012, 0.050000012, 0), (0.15, 0.050000012, 0), (0.25000003, 0.050000012, 0), (0.35, 0.050000012, 0), (-0.35, 0.15, 0), (-0.25, 0.15, 0), (-0.14999999, 0.15, 0), (-0.049999982, 0.15, 0), (0.050000012, 0.15, 0), (0.15, 0.15, 0), (0.25000003, 0.15, 0), (0.35, 0.15, 0), (-0.35, 0.25000003, 0), (-0.25, 0.25000003, 0), (-0.14999999, 0.25000003, 0), (-0.049999982, 0.25000003, 0), (0.050000012, 0.25000003, 0), (0.15, 0.25000003, 0), (0.25000003, 0.25000003, 0), (0.35, 0.25000003, 0), (-0.35, 0.35, 0), (-0.25, 0.35, 0), (-0.14999999, 0.35, 0), (-0.049999982, 0.35, 0), (0.050000012, 0.35, 0), (0.15, 0.35, 0), (0.25000003, 0.35, 0), (0.35, 0.35, 0)] (
+                    customData = {
+                        int64 HoudiniDataId = 535
+                    }
+                    interpolation = "vertex"
+                )
+                float[] widths = [0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12] (
+                    customData = {
+                        int64 HoudiniDataId = 536
+                    }
+                    interpolation = "vertex"
+                )
+            }
+        }
+    }
+
+    def Xform "sphere_nativeinstances" (
+        apiSchemas = ["MaterialBindingAPI"]
+        kind = "component"
+    )
+    {
+        rel material:binding = </materials/geomcolor>
+        double3 xformOp:translate = (3.5, -3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "obj_2" (
+            instanceable = true
+            add references = </Flattened_Prototype_2>
+        )
+        {
+            color3f primvars:displayColor = (0, 0, 1) (
+                customData = {
+                    int64 HoudiniDataId = 656
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+        }
+
+        def Xform "obj_1" (
+            instanceable = true
+            add references = </Flattened_Prototype_2>
+        )
+        {
+            color3f primvars:displayColor = (0, 1, 0) (
+                customData = {
+                    int64 HoudiniDataId = 656
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+        }
+
+        def Xform "obj_0" (
+            instanceable = true
+            add references = </Flattened_Prototype_2>
+        )
+        {
+            color3f primvars:displayColor = (1, 0, 0) (
+                customData = {
+                    int64 HoudiniDataId = 656
+                }
+            )
+            int[] primvars:displayColor:indices = None
+            token visibility = "inherited"
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (-1.5, 0, 0)
+            float3 xformOp:translate:pivot = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+        }
+
+        def Scope "Prototypes"
+        {
+            token visibility = "invisible"
+
+            def Xform "obj_0"
+            {
+                def Sphere "sphere_0"
+                {
+                    float3[] extent = [(-1, -1, -1), (1, 1, 1)]
+                    double radius = 1
+                    float3 xformOp:rotateXYZ = (-90, 0, 0)
+                    float3 xformOp:scale = (0.4, 0.4, 0.4)
+                    double3 xformOp:translate = (0, 0, 0)
+                    float3 xformOp:translate:pivot = (0, 0, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+                }
+            }
+        }
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        bool cycles:adaptive_sampling = 0
+        int cycles:samples = 32
+        rel products = </Render/product>
+        int2 resolution = (192, 128)
+    }
+
+    def RenderProduct "product"
+    {
+        rel orderedVars = </Render/color>
+        token productName = "M09_packed_geomcolor.exr"
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        string driver:parameters:aov:husk:name = "color"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+    }
+}
+
+over "Flattened_Prototype_1"
+{
+    def Mesh "mesh_0"
+    {
+        float3[] extent = [(-0.4, -0.4, -0.4), (0.4, 0.4, 0.4)]
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4] (
+            customData = {
+                int64 HoudiniDataId = -7706651465132885299
+            }
+        )
+        int[] faceVertexIndices = [1, 5, 4, 0, 2, 6, 5, 1, 3, 7, 6, 2, 0, 4, 7, 3, 2, 1, 0, 3, 5, 6, 7, 4] (
+            customData = {
+                int64 HoudiniDataId = -7706651465132885299
+            }
+        )
+        uniform token orientation = "leftHanded"
+        point3f[] points = [(-0.4, -0.4, -0.4), (0.4, -0.4, -0.4), (0.4, -0.4, 0.4), (-0.4, -0.4, 0.4), (-0.4, 0.4, -0.4), (0.4, 0.4, -0.4), (0.4, 0.4, 0.4), (-0.4, 0.4, 0.4)] (
+            customData = {
+                int64 HoudiniDataId = 33
+            }
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+    }
+}
+
+over "Flattened_Prototype_2"
+{
+    def Sphere "sphere_0"
+    {
+        float3[] extent = [(-1, -1, -1), (1, 1, 1)]
+        double radius = 1
+        float3 xformOp:rotateXYZ = (-90, 0, 0)
+        float3 xformOp:scale = (0.4, 0.4, 0.4)
+        double3 xformOp:translate = (0, 0, 0)
+        float3 xformOp:translate:pivot = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translate:pivot", "xformOp:rotateXYZ", "xformOp:scale", "!invert!xformOp:translate:pivot"]
+    }
+}
+
+def Scope "materials"
+{
+    def Material "geomcolor" (
+        apiSchemas = ["MaterialXConfigAPI"]
+        customData = {
+            int[] HoudiniPrimEditorNodes = [35]
+        }
+    )
+    {
+        string config:mtlx:version = "1.39"
+        token outputs:mtlx:surface.connect = </materials/geomcolor/geomcolor.outputs:out>
+        token outputs:surface.connect = </materials/geomcolor/geomcolor_preview.outputs:surface>
+
+        def Shader "geomcolor" (
+            apiSchemas = ["NodeGraphNodeAPI"]
+            customData = {
+                bool HoudiniHasAutoPreviewShader = 1
+            }
+        )
+        {
+            uniform token info:id = "ND_standard_surface_surfaceshader"
+            float inputs:base (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double default_value = 1
+                        string ogl_diff_intensity = "1"
+                    }
+                }
+            )
+            color3f inputs:base_color (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double3 default_value = (0.8, 0.8, 0.8)
+                        string ogl_diff = "1"
+                    }
+                }
+            )
+            color3f inputs:base_color.connect = </materials/geomcolor/color.outputs:out>
+            float inputs:coat (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double default_value = 0
+                        string ogl_coat_intensity = "1"
+                    }
+                }
+            )
+            float inputs:coat_roughness (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double default_value = 0.1
+                        string ogl_coat_rough = "1"
+                    }
+                }
+            )
+            float inputs:emission (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double default_value = 0
+                        string ogl_emit_intensity = "1"
+                    }
+                }
+            )
+            color3f inputs:emission_color (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double3 default_value = (1, 1, 1)
+                        string ogl_emit = "1"
+                    }
+                }
+            )
+            float inputs:metalness (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double default_value = 0
+                        string ogl_metallic = "1"
+                    }
+                }
+            )
+            float inputs:specular = 0 (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double default_value = 1
+                        string ogl_spec_intensity = "1"
+                    }
+                }
+            )
+            color3f inputs:specular_color (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double3 default_value = (1, 1, 1)
+                        string ogl_spec = "1"
+                    }
+                }
+            )
+            float inputs:specular_IOR (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double default_value = 1.5
+                        string ogl_ior = "1"
+                    }
+                }
+            )
+            float inputs:specular_roughness (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double default_value = 0.2
+                        string ogl_rough = "1"
+                    }
+                }
+            )
+            float inputs:transmission (
+                customData = {
+                    dictionary HoudiniPreviewTags = {
+                        double default_value = 0
+                        string ogl_transparency = "1"
+                    }
+                }
+            )
+            token outputs:out
+            uniform float2 ui:nodegraph:node:pos = (0, 0)
+        }
+
+        def Shader "color" (
+            apiSchemas = ["NodeGraphNodeAPI"]
+        )
+        {
+            uniform token info:id = "ND_geomcolor_color3"
+            color3f outputs:out
+            uniform float2 ui:nodegraph:node:pos = (0, 0)
+        }
+
+        def Shader "geomcolor_preview" (
+            customData = {
+                bool HoudiniIsAutoCreatedShader = 1
+            }
+        )
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            float inputs:clearcoatRoughness = 0.1
+            color3f inputs:diffuseColor = (0.8, 0.8, 0.8)
+            float inputs:roughness = 0.2
+            token outputs:surface
+        }
+    }
+}
+

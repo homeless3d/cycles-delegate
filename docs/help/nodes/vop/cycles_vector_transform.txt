@@ -1,0 +1,52 @@
+#type: node
+#context: vop
+#internal: cycles_vector_transform
+
+= Cycles Vector Transform =
+
+"""Converts a vector between world, object and camera space."""
+
+Tab menu: __Cycles / Vector__. USD shader id: `cycles:vector_transform`.
+
+As a `vector` (direction), `point` (position) or `normal`.
+
+@parameters
+
+Type:
+    #id: transform_type
+
+    `vector`, `point` or `normal`.
+
+    Type: menu. Default: `vector`. Values: `vector`, `point`, `normal`.
+
+Convert From:
+    #id: convert_from
+
+    `world`, `object` or `camera`.
+
+    Type: menu. Default: `world`. Values: `world`, `object`, `camera`.
+
+Convert To:
+    #id: convert_to
+
+    `world`, `object` or `camera`.
+
+    Type: menu. Default: `object`. Values: `world`, `object`, `camera`.
+
+Vector:
+    #id: vector
+
+    Vector to convert.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+Vector:
+    #id: vector
+
+    The converted vector. (vector)
+
+@related
+
+* [Cycles native nodes|/cycles/native_nodes]

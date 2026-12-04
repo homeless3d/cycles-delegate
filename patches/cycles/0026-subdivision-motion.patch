@@ -1,0 +1,268 @@
+Motion blur for Catmull-Clark subdivision surfaces whose control points move (the TODO for ATTR_ELEMENT_VERTEX_MOTION in
+Mesh::tessellate): the motion steps of the control points are the subdivision attribute ATTR_STD_MOTION_VERTEX_POSITION (each
+step verts + ngons values apart). Tessellation refines every step with the refiner and patch table of the frame, and each vertex
+EdgeDice makes gets the point and normal of its patch, at its (u, v), in every step (Patch::eval_motion); the diced mesh gets the
+usual ATTR_STD_MOTION_VERTEX_POSITION and ATTR_STD_MOTION_VERTEX_NORMAL. So a moving surface is diced adaptively, as a still one.
+A linear subdivision has no patches to evaluate: its diced vertices keep their position in every step. The object is flagged
+SD_OBJECT_HAS_VERTEX_MOTION before it is diced, and its vertex count (KernelObject::numverts, by which the kernel steps through
+the motion vertices) and primitive type (a motion triangle once it has motion steps: shading would otherwise take the frame's
+triangle at a hit on the moving one) are written again once it is diced. Host code only (no kernel change).
+
+diff --git a/src/scene/mesh.h b/src/scene/mesh.h
+--- a/src/scene/mesh.h
++++ b/src/scene/mesh.h
+@@ -170,6 +170,12 @@
+   size_t num_subd_verts;
+   size_t num_subd_faces;
+ 
++  /* Motion steps of the vertices a moving subdivision surface is diced into (for each vertex its
++   * motion_steps - 1 positions and normals), filled by EdgeDice while tessellating. */
++  int subd_motion_count = 0;
++  vector<float3> subd_diced_motion;
++  vector<float3> subd_diced_motion_normals;
++
+   unordered_map<int, int> vert_to_stitching_key_map; /* real vert index -> stitching index */
+   unordered_multimap<int, int>
+       vert_stitching_map; /* stitching index -> multiple real vert indices */
+diff --git a/src/scene/mesh_subdivision.cpp b/src/scene/mesh_subdivision.cpp
+--- a/src/scene/mesh_subdivision.cpp
++++ b/src/scene/mesh_subdivision.cpp
+@@ -170,6 +170,7 @@
+ class OsdData {
+   Mesh *mesh = nullptr;
+   vector<OsdValue<float3>> verts;
++  vector<vector<OsdValue<float3>>> motion_verts;
+   unique_ptr<Far::TopologyRefiner> refiner;
+   unique_ptr<Far::PatchTable> patch_table;
+   unique_ptr<Far::PatchMap> patch_map;
+@@ -225,6 +226,31 @@
+     patch_map = make_unique<Far::PatchMap>(*patch_table);
+   }
+ 
++  /* The refined points of every motion step of the control points (`count` steps of
++   * `num_control` points each), refined as the points themselves. */
++  void build_motion(const float3 *control, const int count, const int num_control)
++  {
++    const int num_refiner_verts = refiner->GetNumVerticesTotal();
++    const int num_local_points = patch_table->GetNumLocalPoints();
++    motion_verts.resize(count);
++    for (int step = 0; step < count; step++) {
++      vector<OsdValue<float3>> &step_verts = motion_verts[step];
++      step_verts.resize(num_refiner_verts + num_local_points);
++      for (int i = 0; i < num_control; i++) {
++        step_verts[i].value = control[step * num_control + i];
++      }
++      OsdValue<float3> *src = step_verts.data();
++      for (int i = 0; i < refiner->GetMaxLevel(); i++) {
++        OsdValue<float3> *dest = src + refiner->GetLevel(i).GetNumVertices();
++        Far::PrimvarRefiner(*refiner).Interpolate(i + 1, src, dest);
++        src = dest;
++      }
++      if (num_local_points) {
++        patch_table->ComputeLocalPointValues(step_verts.data(), &step_verts[num_refiner_verts]);
++      }
++    }
++  }
++
+   void subdivide_attribute(Attribute &attr)
+   {
+     const Far::PrimvarRefiner primvar_refiner(*refiner);
+@@ -384,6 +410,35 @@
+       *N = (t != 0.0f) ? *N / t : make_float3(0.0f, 0.0f, 1.0f);
+     }
+   }
++
++  void eval_motion(const int step, float3 *P, float3 *N, const float u, const float v) override
++  {
++    if (step >= int(osd_data->motion_verts.size())) {
++      eval(P, nullptr, nullptr, N, u, v);
++      return;
++    }
++    const Far::PatchTable::PatchHandle *handle = osd_data->patch_map->FindPatch(
++        patch_index, (double)u, (double)v);
++    assert(handle);
++
++    float p_weights[20];
++    float du_weights[20];
++    float dv_weights[20];
++    osd_data->patch_table->EvaluateBasis(*handle, u, v, p_weights, du_weights, dv_weights);
++    const Far::ConstIndexArray cv = osd_data->patch_table->GetPatchVertices(*handle);
++    float3 du = zero_float3();
++    float3 dv = zero_float3();
++    *P = zero_float3();
++    for (int i = 0; i < cv.size(); i++) {
++      const float3 p = osd_data->motion_verts[step][cv[i]].value;
++      *P += p * p_weights[i];
++      du += p * du_weights[i];
++      dv += p * dv_weights[i];
++    }
++    *N = cross(du, dv);
++    const float t = len(*N);
++    *N = (t != 0.0f) ? *N / t : make_float3(0.0f, 0.0f, 1.0f);
++  }
+ };
+ 
+ #endif
+@@ -394,6 +449,28 @@
+    * between calls or data updates */
+   num_subd_verts = 0;
+ 
++  /* Control points that move: their motion steps (motion_steps - 1 of num_control points), from
++   * the subdivision attribute ATTR_STD_MOTION_VERTEX_POSITION (each step `num_control + ngons`
++   * values apart). The vertices it is diced into get theirs from the patches of each step. */
++  const int num_control = int(verts.size());
++  vector<float3> control_motion;
++  subd_motion_count = 0;
++  subd_diced_motion.clear();
++  subd_diced_motion_normals.clear();
++  const Attribute *attr_subd_mP = subd_attributes.find(ATTR_STD_MOTION_VERTEX_POSITION);
++  if (attr_subd_mP && motion_steps > 1 && num_control > 0) {
++    const int count = motion_steps - 1;
++    const size_t stride = attr_subd_mP->buffer.size() / sizeof(float3) / count;
++    if (stride >= size_t(num_control)) {
++      const float3 *data = attr_subd_mP->data_float3();
++      control_motion.resize(size_t(count) * num_control);
++      for (int step = 0; step < count; step++) {
++        std::copy_n(data + step * stride, num_control, control_motion.data() + step * num_control);
++      }
++      subd_motion_count = count;
++    }
++  }
++
+ #ifdef WITH_OPENSUBDIV
+   OsdData osd_data;
+   bool need_packed_patch_table = false;
+@@ -401,6 +478,9 @@
+   if (subdivision_type == SUBDIVISION_CATMULL_CLARK) {
+     if (get_num_subd_faces()) {
+       osd_data.build_from_mesh(this);
++      if (subd_motion_count) {
++        osd_data.build_motion(control_motion.data(), subd_motion_count, num_control);
++      }
+     }
+   }
+   else
+@@ -658,6 +738,28 @@
+     }
+   }
+ 
++  /* the motion steps of the diced mesh: its control points' (which no triangle uses), then the
++   * diced vertices' with their normals */
++  if (subd_motion_count) {
++    Attribute *attr_mP = attributes.add(ATTR_STD_MOTION_VERTEX_POSITION);
++    Attribute *attr_mN = attributes.add(ATTR_STD_MOTION_VERTEX_NORMAL);
++    float3 *mP = attr_mP->data_float3();
++    float3 *mN = attr_mN->data_float3();
++    const size_t num_verts = verts.size();
++    for (int step = 0; step < subd_motion_count; step++) {
++      for (size_t i = 0; i < num_verts; i++) {
++        const bool control = i < size_t(num_control);
++        mP[step * num_verts + i] = control ? control_motion[step * num_control + i] :
++                                             subd_diced_motion[i * subd_motion_count + step];
++        mN[step * num_verts + i] = control ?
++                                       make_float3(0.0f, 0.0f, 1.0f) :
++                                       subd_diced_motion_normals[i * subd_motion_count + step];
++      }
++    }
++    subd_diced_motion.clear();
++    subd_diced_motion_normals.clear();
++  }
++
+ #ifdef WITH_OPENSUBDIV
+   /* pack patch tables */
+   if (need_packed_patch_table) {
+diff --git a/src/scene/object.cpp b/src/scene/object.cpp
+--- a/src/scene/object.cpp
++++ b/src/scene/object.cpp
+@@ -519,7 +519,11 @@
+ 
+   if (geom->is_mesh() || geom->is_pointcloud()) {
+     /* TODO: why only mesh? */
+-    if (geom->attributes.find(ATTR_STD_MOTION_VERTEX_POSITION)) {
++    /* (a subdivision surface gets its motion steps when it is diced, later) */
++    if (geom->attributes.find(ATTR_STD_MOTION_VERTEX_POSITION) ||
++        (geom->is_mesh() &&
++         static_cast<Mesh *>(geom)->subd_attributes.find(ATTR_STD_MOTION_VERTEX_POSITION)))
++    {
+       flag |= SD_OBJECT_HAS_VERTEX_MOTION;
+     }
+   }
+@@ -863,6 +867,29 @@
+                                         Progress & /*progress*/,
+                                         bool bounds_valid)
+ {
++  /* A subdivision surface gets its vertices, and its motion steps, when it is diced, after the
++   * objects were written: the kernel steps through its motion vertices by the vertex count, and
++   * shades a hit as the primitive type of the object. */
++  bool diced_changed = false;
++  for (Object *object : scene->objects) {
++    if (object->geometry && object->geometry->is_mesh() &&
++        object->index < dscene->objects.size())
++    {
++      const Mesh *mesh = static_cast<const Mesh *>(object->geometry);
++      KernelObject &kobject = dscene->objects.data()[object->index];
++      if (mesh->get_num_subd_faces() && (kobject.numverts != int(mesh->get_verts().size()) ||
++                                         kobject.primitive_type != mesh->primitive_type()))
++      {
++        kobject.numverts = int(mesh->get_verts().size());
++        kobject.primitive_type = mesh->primitive_type();
++        diced_changed = true;
++      }
++    }
++  }
++  if (diced_changed) {
++    dscene->objects.copy_to_device();
++  }
++
+   if (!need_update() && !need_flags_update) {
+     return;
+   }
+diff --git a/src/subd/patch.h b/src/subd/patch.h
+--- a/src/subd/patch.h
++++ b/src/subd/patch.h
+@@ -17,6 +17,13 @@
+ 
+   virtual void eval(float3 *P, float3 *dPdu, float3 *dPdv, float3 *N, const float u, float v) = 0;
+ 
++  /* The point and normal at (u, v) at a motion step of the control points; a patch without them
++   * stays. */
++  virtual void eval_motion(const int /*step*/, float3 *P, float3 *N, const float u, const float v)
++  {
++    eval(P, nullptr, nullptr, N, u, v);
++  }
++
+   int patch_index = 0;
+   int shader = 0;
+   bool from_ngon = false;
+diff --git a/src/subd/dice.cpp b/src/subd/dice.cpp
+--- a/src/subd/dice.cpp
++++ b/src/subd/dice.cpp
+@@ -41,6 +41,11 @@
+   mesh_P = mesh->verts.data() + vert_offset;
+   mesh_N = attr_vN->data_float3() + vert_offset;
+ 
++  if (mesh->subd_motion_count) {
++    mesh->subd_diced_motion.resize(mesh->get_verts().size() * mesh->subd_motion_count);
++    mesh->subd_diced_motion_normals.resize(mesh->get_verts().size() * mesh->subd_motion_count);
++  }
++
+   params.mesh->num_subd_verts += num_verts;
+ }
+ 
+@@ -56,6 +61,16 @@
+   mesh_P[index] = P;
+   mesh_N[index] = N;
+   params.mesh->vert_patch_uv[index + vert_offset] = make_float2(uv.x, uv.y);
++
++  const int motion_count = params.mesh->subd_motion_count;
++  for (int step = 0; step < motion_count; step++) {
++    const size_t i = (index + vert_offset) * motion_count + step;
++    patch->eval_motion(step,
++                       &params.mesh->subd_diced_motion[i],
++                       &params.mesh->subd_diced_motion_normals[i],
++                       uv.x,
++                       uv.y);
++  }
+ }
+ 
+ void EdgeDice::add_triangle(Patch *patch, const int v0, const int v1, const int v2)

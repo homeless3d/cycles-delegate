@@ -1,0 +1,75 @@
+#type: node
+#context: vop
+#internal: cycles_hair_bsdf
+
+= Cycles Hair BSDF =
+
+"""Simple hair shading: a reflection or a transmission lobe along the strand."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:hair_bsdf`.
+
+:fig: [Image:/images/cycles/hair_bsdf.jpg]
+    """Hair BSDF: reflection, on the ball's surface. Parameters: `color` (0.6, 0.35, 0.15), `component` "reflection", `offset` 0, `roughness_u` 0.1, `roughness_v` 0.1. A mesh has no strand direction: the shader gets the surface tangent, so this shows the lobe on a surface, not on hair."""
+
+The older hair model: one lobe per node. For hair that behaves like real fibres use the [Principled Hair BSDF|Node:vop/cycles_principled_hair_bsdf]. The strand direction is the tangent; on a surface mesh that is the surface tangent.
+
+== Differences from Karma ==
+
+Karma's hair nodes (`kma_hair`, `kma_fur`) are translated to the Principled Hair BSDF, not to this one.
+
+@parameters
+
+Color:
+    #id: color
+
+    Color of the lobe.
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Component:
+    #id: component
+
+    `reflection` (the glint off the outside) or `transmission` (the light passing through the strand).
+
+    Type: menu. Default: `reflection`. Values: `reflection`, `transmission`.
+
+Offset:
+    #id: offset
+
+    Tilts the highlight along the strand, in radians (the tilt of the cuticle scales).
+
+    Type: float. Default: `0`. Can be wired.
+
+RoughnessU:
+    #id: roughness_u
+
+    Roughness of the lobe in the U direction; different U and V stretch the highlight.
+
+    Type: float. Default: `0.2`. Can be wired.
+
+RoughnessV:
+    #id: roughness_v
+
+    Roughness of the lobe in the V direction.
+
+    Type: float. Default: `0.2`. Can be wired.
+
+Tangent:
+    #id: tangent
+
+    Strand direction. Not wired: the surface tangent.
+
+    Type: vector. Default: `(0, 0, 0)`. Can be wired.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Principled Hair BSDF|Node:vop/cycles_principled_hair_bsdf]
+* [Cycles Curves Info|Node:vop/cycles_hair_info]
+* [Cycles native nodes|/cycles/native_nodes]

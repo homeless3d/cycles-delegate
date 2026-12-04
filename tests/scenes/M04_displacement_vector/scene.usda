@@ -1,0 +1,128 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Vector displacement (ND_displacement_vector3) is in tangent space, (dPdu, dPdv, N) as MaterialX defines it and Karma
+# renders it. Two flat planes 2x2 (normal +Y), seen from above by an orthographic camera (12 px per unit, image right = +X,
+# image up = -Z), whose uv runs along -Z (u) and -X (v), not along the object axes. A constant vector of length 0.5 moves
+# each plane 6 px: (1, 0, 0) on the left plane moves it along u, up in the image (Karma 22: up 6 px); (0, 1, 0) on the
+# right one along v, to the left. The vector was read in object space before: the left plane moved right, the right one up
+# along +Y, towards the camera, where it does not show.
+def Xform "World"
+{
+    def DomeLight "ambient"
+    {
+        float inputs:intensity = 1
+    }
+
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 80
+        float verticalAperture = 40
+        double3 xformOp:translate = (0, 10, 0)
+        float xformOp:rotateX = -90
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+
+    def Scope "Materials"
+    {
+        def Material "along_u"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/along_u/ss.outputs:out>
+            token outputs:mtlx:displacement.connect = </World/Materials/along_u/disp.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.8, 0.8, 0.8)
+                token outputs:out
+            }
+            def Shader "disp"
+            {
+                uniform token info:id = "ND_displacement_vector3"
+                float3 inputs:displacement = (1, 0, 0)
+                float inputs:scale = 0.5
+                token outputs:out
+            }
+        }
+        def Material "along_v"
+        {
+            token outputs:mtlx:surface.connect = </World/Materials/along_v/ss.outputs:out>
+            token outputs:mtlx:displacement.connect = </World/Materials/along_v/disp.outputs:out>
+            def Shader "ss"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                color3f inputs:base_color = (0.8, 0.8, 0.8)
+                token outputs:out
+            }
+            def Shader "disp"
+            {
+                uniform token info:id = "ND_displacement_vector3"
+                float3 inputs:displacement = (0, 1, 0)
+                float inputs:scale = 0.5
+                token outputs:out
+            }
+        }
+    }
+
+    def Mesh "left" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, 0, 1), (1, 0, 1), (1, 0, -1), (-1, 0, -1)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 1), (0, 0), (1, 0), (1, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/along_u>
+        double3 xformOp:translate = (-1.6, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Mesh "right" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(-1, 0, 1), (1, 0, 1), (1, 0, -1), (-1, 0, -1)]
+        uniform token subdivisionScheme = "none"
+        texCoord2f[] primvars:st = [(0, 1), (0, 0), (1, 0), (1, 1)] (
+            interpolation = "vertex"
+        )
+        rel material:binding = </World/Materials/along_v>
+        double3 xformOp:translate = (1.6, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (96, 48)
+        int cycles:samples = 4
+        rel products = </Render/product>
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M04_displacement_vector.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+    }
+}

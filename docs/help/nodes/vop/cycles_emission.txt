@@ -1,0 +1,61 @@
+#type: node
+#context: vop
+#internal: cycles_emission
+
+= Cycles Emission =
+
+"""Light emitted by the surface (or, with the Volume signature, by a volume)."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:emission`. The __Signature__ menu of the node chooses a surface or a volume closure.
+
+:fig: [Image:/images/cycles/emission.jpg]
+    """Emission. Parameters: `color` (1, 0.45, 0.1), `strength` 1."""
+
+Makes the surface emit light of __Color__ x __Strength__. With the __Volume__ signature (a menu on the node) it is a volume closure and goes to the Volume output. A mesh with an emission shader lights the rest of the scene through global illumination.
+
+:fig: [Image:/images/cycles/emission_volume.jpg]
+    """Emission with the Volume signature. Parameters: `color` (0.2, 0.5, 0.8), `strength` 6."""
+
+TIP:
+    Volumes: switch the __Signature__ to __Volume__, wire to the Volume output of the builder.
+
+== Differences from Karma ==
+
+Karma renders the UsdPreviewSurface written next to it (emissive color); `ND_uniform_edf` of MaterialX is translated to this node.
+
+@parameters
+
+Signature:
+    #id: signature
+
+    Surface or volume: picks the type of the closure and with it the terminal the node feeds (Surface or Volume output of the material).
+
+    Type: menu. Default: `default` (Surface). Values: `default` (Surface), `volume` (Volume).
+
+Color:
+    #id: color
+
+    Color of the light.
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Strength:
+    #id: strength
+
+    Strength (radiance) of the emission.
+
+    Type: float. Default: `10`. Can be wired.
+
+@outputs
+
+Emission:
+    #id: emission
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Principled BSDF|Node:vop/cycles_principled_bsdf]
+* [Cycles Holdout|Node:vop/cycles_holdout]
+* [Cycles Add Shader|Node:vop/cycles_add_closure]
+* [Cycles native nodes|/cycles/native_nodes]

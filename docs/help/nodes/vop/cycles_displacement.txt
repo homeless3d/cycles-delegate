@@ -1,0 +1,61 @@
+#type: node
+#context: vop
+#internal: cycles_displacement
+
+= Cycles Displacement =
+
+"""Moves the surface along the normal."""
+
+Tab menu: __Cycles / Vector__. USD shader id: `cycles:displacement`.
+
+A height becomes a displacement. The terminal is `displacement` of the material: true displacement needs a displacement method on the object (`primvars:cycles:object:displacement_method`, Karma's `truedisplace`) and the dicing of flat meshes. No render scene of the node exists in the tests.
+
+@parameters
+
+Space:
+    #id: space
+
+    `object` or `world`.
+
+    Type: menu. Default: `object`. Values: `object`, `world`.
+
+Height:
+    #id: height
+
+    Height at the point.
+
+    Type: float. Default: `0`. Can be wired.
+
+Midlevel:
+    #id: midlevel
+
+    Height that does not move the surface.
+
+    Type: float. Default: `0.5`. Can be wired.
+
+Scale:
+    #id: scale
+
+    Scale of the displacement.
+
+    Type: float. Default: `1`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal to displace along. Connector only: wire it to override the default.
+
+@outputs
+
+Displacement:
+    #id: displacement
+
+    The displacement (wire it to the Displacement output). (vector)
+
+@related
+
+* [Cycles Bump|Node:vop/cycles_bump]
+* [Cycles Vector Displacement|Node:vop/cycles_vector_displacement]
+* [Cycles native nodes|/cycles/native_nodes]

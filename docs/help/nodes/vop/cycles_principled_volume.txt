@@ -1,0 +1,129 @@
+#type: node
+#context: vop
+#internal: cycles_principled_volume
+
+= Cycles Principled Volume =
+
+"""All-round volume: scattering, absorption, emission and blackbody fire in one node, driven by density and temperature."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:principled_volume`.
+
+:fig: [Image:/images/cycles/principled_volume.jpg]
+    """Principled Volume: density and absorption. Parameters: `color` (0.8, 0.8, 0.8), `density` 50, `absorption_color` (0.9, 0.5, 0.2), `anisotropy` 0."""
+
+The Principled Volume combines a scattering medium (__Color__, __Density__, __Anisotropy__), extra absorption (__Absorption Color__), emission and blackbody radiation from a __Temperature__. On a mesh the constants apply everywhere; on a VDB volume primitive the __attribute__ fields name the grids (`density`, `color`, `temperature`) that multiply them.
+
+:fig: [Image:/images/cycles/principled_volume_fire.jpg]
+    """Principled Volume: blackbody emission. Parameters: `density` 12, `color` (0.2, 0.2, 0.2), `emission_strength` 0, `blackbody_intensity` 3, `blackbody_tint` (1, 1, 1), `temperature` 1800."""
+
+== Differences from Karma ==
+
+Karma's pyro shader (`kma_pyroshader`) maps onto the same closures; Karma's default smoke without a material is much more opaque and brighter than Cycles' grey default (docs/karma_parity.md of the delegate's repository).
+
+@parameters
+
+~~~~ Density ~~~~
+
+Density Attribute:
+    #id: density_attribute
+
+    Name of the attribute or grid that multiplies __Density__. Not found: 1.
+
+    Type: string.
+
+Density:
+    #id: density
+
+    Density of the medium.
+
+    Type: float. Default: `1`. Can be wired.
+
+~~~~ Color ~~~~
+
+Color Attribute:
+    #id: color_attribute
+
+    Name of the attribute or grid that multiplies __Color__.
+
+    Type: string.
+
+Color:
+    #id: color
+
+    Color of the scattering medium.
+
+    Type: color. Default: `(0.5, 0.5, 0.5)`. Can be wired.
+
+Anisotropy:
+    #id: anisotropy
+
+    Preferred scattering direction, from -1 (back) to 1 (forward).
+
+    Type: float. Default: `0`. Can be wired.
+
+Absorption Color:
+    #id: absorption_color
+
+    Color of the extra absorption.
+
+    Type: color. Default: `(0, 0, 0)`. Can be wired.
+
+~~~~ Blackbody ~~~~
+
+Temperature Attribute:
+    #id: temperature_attribute
+
+    Name of the attribute or grid that gives the temperature for the blackbody.
+
+    Type: string.
+
+Blackbody Intensity:
+    #id: blackbody_intensity
+
+    Strength of the light emitted by the heat of __Temperature__.
+
+    Type: float. Default: `0`. Can be wired.
+
+Blackbody Tint:
+    #id: blackbody_tint
+
+    Tints the blackbody light.
+
+    Type: color. Default: `(1, 1, 1)`. Can be wired.
+
+Temperature:
+    #id: temperature
+
+    Temperature in Kelvin. Constant here, or the `temperature_attribute` grid multiplies it.
+
+    Type: float. Default: `1000`. Can be wired.
+
+~~~~ Emission ~~~~
+
+Emission Strength:
+    #id: emission_strength
+
+    Strength of the emission.
+
+    Type: float. Default: `0`. Can be wired.
+
+Emission Color:
+    #id: emission_color
+
+    Color of the emission.
+
+    Type: color. Default: `(1, 1, 1)`. Can be wired.
+
+@outputs
+
+Volume:
+    #id: volume
+
+    The shader (a closure): wire it to the Volume output. (closure)
+
+@related
+
+* [Cycles Volume Absorption|Node:vop/cycles_absorption_volume]
+* [Cycles Volume Scatter|Node:vop/cycles_scatter_volume]
+* [Cycles Volume Info|Node:vop/cycles_volume_info]
+* [Cycles native nodes|/cycles/native_nodes]

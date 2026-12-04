@@ -1,0 +1,55 @@
+#type: node
+#context: vop
+#internal: cycles_diffuse_bsdf
+
+= Cycles Diffuse BSDF =
+
+"""Matte reflection: light scattered equally in all directions (Lambert, or Oren-Nayar when rough)."""
+
+Tab menu: __Cycles / Shader__. USD shader id: `cycles:diffuse_bsdf`.
+
+:fig: [Image:/images/cycles/diffuse_bsdf.jpg]
+    """Diffuse BSDF. Parameters: `color` (0.2, 0.5, 0.8), `roughness` 0."""
+
+The simplest opaque surface. With __Roughness__ 0 it is a Lambert diffuse; higher roughness flattens the shading like a rough, powdery surface.
+
+== Differences from Karma ==
+
+Renders as a UsdPreviewSurface (color and roughness) in Karma and Storm, where the `cycles` terminal is ignored.
+
+@parameters
+
+Color:
+    #id: color
+
+    Color of the reflection (its albedo).
+
+    Type: color. Default: `(0.8, 0.8, 0.8)`. Can be wired.
+
+Roughness:
+    #id: roughness
+
+    Roughness of the diffuse lobe: 0 is Lambert, 1 the roughest Oren-Nayar.
+
+    Type: float. Default: `0`. Can be wired.
+
+@inputs
+
+Normal:
+    #id: normal
+
+    Normal the shader shades with. Not wired: the interpolated surface normal. Wire a [Bump|Node:vop/cycles_bump] or [Normal Map|Node:vop/cycles_normal_map] node here. Connector only: wire it to override the default.
+
+@outputs
+
+BSDF:
+    #id: BSDF
+
+    The shader (a closure). (closure)
+
+@related
+
+* [Cycles Translucent BSDF|Node:vop/cycles_translucent_bsdf]
+* [Cycles Principled BSDF|Node:vop/cycles_principled_bsdf]
+* [Cycles Sheen BSDF|Node:vop/cycles_sheen_bsdf]
+* [Cycles native nodes|/cycles/native_nodes]

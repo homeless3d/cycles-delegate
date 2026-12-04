@@ -1,0 +1,94 @@
+Bounce limits per object: Object::max_{diffuse,glossy,transmission}_bounce. A bounce leaving an object past its own limit ends the path, as with the global limits.
+Karma has these as object properties too (diffuselimit, reflectlimit, refractlimit).
+
+diff --git a/src/kernel/integrator/shade_surface.h b/src/kernel/integrator/shade_surface.h
+index b11b301..e50810e 100644
+--- a/src/kernel/integrator/shade_surface.h
++++ b/src/kernel/integrator/shade_surface.h
+@@ -555,8 +555,31 @@ ccl_device_forceinline int integrate_surface_bsdf_bssrdf_bounce(
+ #endif
+   }
+ 
++  /* The bounce limits of the object this bounce leaves, counted as path_state_next() counts. */
++  bool object_limit_reached = false;
++  if (sd->object != OBJECT_NONE && !(label & LABEL_TRANSPARENT)) {
++    const ccl_global KernelObject *kobject = &kernel_data_fetch(objects, sd->object);
++    if (label & LABEL_TRANSMIT) {
++      object_limit_reached = kobject->max_transmission >= 0 &&
++                             INTEGRATOR_STATE(state, path, transmission_bounce) + 1 >=
++                                 kobject->max_transmission;
++    }
++    else if (label & LABEL_DIFFUSE) {
++      object_limit_reached = kobject->max_diffuse >= 0 &&
++                             INTEGRATOR_STATE(state, path, diffuse_bounce) + 1 >= kobject->max_diffuse;
++    }
++    else {
++      object_limit_reached = kobject->max_glossy >= 0 &&
++                             INTEGRATOR_STATE(state, path, glossy_bounce) + 1 >= kobject->max_glossy;
++    }
++  }
++
+   path_state_next(kg, state, label, sd->flag);
+ 
++  if (object_limit_reached) {
++    INTEGRATOR_STATE_WRITE(state, path, flag) |= PATH_RAY_TERMINATE_AFTER_TRANSPARENT;
++  }
++
+   guiding_record_surface_bounce(kg,
+                                 state,
+                                 sd,
+diff --git a/src/kernel/types.h b/src/kernel/types.h
+index 592ed46..8e537aa 100644
+--- a/src/kernel/types.h
++++ b/src/kernel/types.h
+@@ -1567,7 +1567,10 @@ struct KernelObject {
+   /* Volume velocity scale. */
+   float velocity_scale;
+ 
+-  int pad[3];
++  /* Bounce limits of the object itself, -1 = only the global ones. */
++  int max_diffuse;
++  int max_glossy;
++  int max_transmission;
+ 
+   /* TODO: separate array to avoid memory overhead when not used. */
+   uint64_t light_set_membership;
+diff --git a/src/scene/object.cpp b/src/scene/object.cpp
+index 6b4c174..88aab3d 100644
+--- a/src/scene/object.cpp
++++ b/src/scene/object.cpp
+@@ -83,6 +83,9 @@ NODE_DEFINE(Object)
+   SOCKET_UINT(random_id, "Random ID", 0);
+   SOCKET_INT(pass_id, "Pass ID", 0);
+   SOCKET_BOOLEAN(use_holdout, "Use Holdout", false);
++  SOCKET_INT(max_diffuse_bounce, "Max Diffuse Bounce", -1);
++  SOCKET_INT(max_glossy_bounce, "Max Glossy Bounce", -1);
++  SOCKET_INT(max_transmission_bounce, "Max Transmission Bounce", -1);
+   SOCKET_BOOLEAN(hide_on_missing_motion, "Hide on Missing Motion", false);
+   SOCKET_POINT(dupli_generated, "Dupli Generated", zero_float3());
+   SOCKET_POINT2(dupli_uv, "Dupli UV", zero_float2());
+@@ -579,6 +582,9 @@ void ObjectManager::device_update_object_transform(UpdateObjectTransformState *s
+   kobject.dupli_uv[1] = ob->dupli_uv[1];
+   kobject.num_geom_steps = (geom->get_motion_steps() - 1) / 2;
+   kobject.num_tfm_steps = ob->motion.size();
++  kobject.max_diffuse = ob->max_diffuse_bounce;
++  kobject.max_glossy = ob->max_glossy_bounce;
++  kobject.max_transmission = ob->max_transmission_bounce;
+   kobject.numverts = (geom->is_mesh() || geom->is_volume()) ?
+                          static_cast<Mesh *>(geom)->get_verts().size() :
+                      geom->is_hair()       ? static_cast<Hair *>(geom)->get_curve_keys().size() :
+diff --git a/src/scene/object.h b/src/scene/object.h
+index ae0648d..8b606db 100644
+--- a/src/scene/object.h
++++ b/src/scene/object.h
+@@ -51,6 +51,10 @@ class Object : public Node {
+   NODE_SOCKET_API_ARRAY(array<Transform>, motion)
+   NODE_SOCKET_API(bool, hide_on_missing_motion)
+   NODE_SOCKET_API(bool, use_holdout)
++  /* Bounce limits of this object on top of the global ones, -1 = none. */
++  NODE_SOCKET_API(int, max_diffuse_bounce)
++  NODE_SOCKET_API(int, max_glossy_bounce)
++  NODE_SOCKET_API(int, max_transmission_bounce)
+   NODE_SOCKET_API(bool, is_shadow_catcher)
+   NODE_SOCKET_API(float, shadow_terminator_shading_offset)
+   NODE_SOCKET_API(float, shadow_terminator_geometry_offset)

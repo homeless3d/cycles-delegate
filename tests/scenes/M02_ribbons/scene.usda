@@ -1,0 +1,129 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+# Straight curves along X, width 1, drawn with Karma's curve_style 0 (flat ribbons facing the camera),
+# 1 (round) and 2 (oriented ribbons: cubic B-splines with vertex normals facing the camera, tilted 60
+# degrees, edge on, and turning from the camera to edge on along the curve). Linear curves end round, cubic ones flat.
+# 16 px/unit, 192x128.
+def Xform "World"
+{
+    def Camera "cam"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 120
+        float verticalAperture = 80
+        float focalLength = 50
+        double3 xformOp:translate = (0, 0, 20)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def DistantLight "sun"
+    {
+        float inputs:intensity = 10000
+    }
+
+    def BasisCurves "flat"
+    {
+        uniform token type = "linear"
+        int[] curveVertexCounts = [2]
+        point3f[] points = [(-5, 2.5, 0), (-2, 2.5, 0)]
+        float[] widths = [1, 1] (interpolation = "vertex")
+        int primvars:karma:object:curve_style = 0
+    }
+    def BasisCurves "round"
+    {
+        uniform token type = "linear"
+        int[] curveVertexCounts = [2]
+        point3f[] points = [(-1.5, 2.5, 0), (1.5, 2.5, 0)]
+        float[] widths = [1, 1] (interpolation = "vertex")
+        int primvars:karma:object:curve_style = 1
+    }
+    def BasisCurves "default"
+    {
+        uniform token type = "linear"
+        int[] curveVertexCounts = [2]
+        point3f[] points = [(2, 2.5, 0), (5, 2.5, 0)]
+        float[] widths = [1, 1] (interpolation = "vertex")
+    }
+    def BasisCurves "facing"
+    {
+        uniform token type = "cubic"
+        uniform token basis = "bspline"
+        int[] curveVertexCounts = [5]
+        point3f[] points = [(-6.5, 0, 0), (-5, 0, 0), (-3.5, 0, 0), (-2, 0, 0), (-0.5, 0, 0)]
+        float[] widths = [1, 1, 1, 1, 1] (interpolation = "vertex")
+        normal3f[] normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1)] (interpolation = "vertex")
+        int primvars:karma:object:curve_style = 2
+    }
+    def BasisCurves "tilted"
+    {
+        uniform token type = "cubic"
+        uniform token basis = "bspline"
+        int[] curveVertexCounts = [5]
+        point3f[] points = [(-3, 0, 0), (-1.5, 0, 0), (0, 0, 0), (1.5, 0, 0), (3, 0, 0)]
+        float[] widths = [1, 1, 1, 1, 1] (interpolation = "vertex")
+        normal3f[] normals = [(0, 0.866025, 0.5), (0, 0.866025, 0.5), (0, 0.866025, 0.5), (0, 0.866025, 0.5), (0, 0.866025, 0.5)] (interpolation = "vertex")
+        int primvars:karma:object:curve_style = 2
+    }
+    def BasisCurves "edge"
+    {
+        uniform token type = "cubic"
+        uniform token basis = "bspline"
+        int[] curveVertexCounts = [5]
+        point3f[] points = [(0.5, 0, 0), (2, 0, 0), (3.5, 0, 0), (5, 0, 0), (6.5, 0, 0)]
+        float[] widths = [1, 1, 1, 1, 1] (interpolation = "vertex")
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)] (interpolation = "vertex")
+        int primvars:karma:object:curve_style = 2
+    }
+    def BasisCurves "twisted"
+    {
+        uniform token type = "cubic"
+        uniform token basis = "bspline"
+        int[] curveVertexCounts = [5]
+        point3f[] points = [(-10, -2.5, 0), (-5, -2.5, 0), (0, -2.5, 0), (5, -2.5, 0), (10, -2.5, 0)]
+        float[] widths = [1, 1, 1, 1, 1] (interpolation = "vertex")
+        normal3f[] normals = [(0, 0, 1), (0, 0.382683, 0.92388), (0, 0.707107, 0.707107), (0, 0.92388, 0.382683), (0, 1, 0)] (interpolation = "vertex")
+        int primvars:karma:object:curve_style = 2
+    }
+    def BasisCurves "linear_edge"
+    {
+        uniform token type = "linear"
+        int[] curveVertexCounts = [2]
+        point3f[] points = [(-5, -1.25, 0), (-2, -1.25, 0)]
+        float[] widths = [1, 1] (interpolation = "vertex")
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0)] (interpolation = "vertex")
+        int primvars:karma:object:curve_style = 2
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        int2 resolution = (192, 128)
+        rel products = </Render/product>
+        # The check compares brightness with a Lambert n.l to test the normals: Cycles' plain diffuse, not Karma's default surface
+        bool cycles:match_karma_default_shader = 0
+    }
+
+    def RenderProduct "product"
+    {
+        token productName = "M02_ribbons.exr"
+        rel orderedVars = </Render/color>
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+        string driver:parameters:aov:husk:name = "color"
+        bool driver:parameters:aov:husk:multiSampled = 1
+    }
+}

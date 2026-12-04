@@ -1,0 +1,56 @@
+#type: node
+#context: vop
+#internal: cycles_rgb_ramp
+
+= Cycles Color Ramp =
+
+"""Turns a float into a color through a ramp."""
+
+Tab menu: __Cycles / Converter__. USD shader id: `cycles:rgb_ramp`.
+
+:fig: [Image:/images/cycles/rgb_ramp.jpg]
+    """Color Ramp on a Noise Texture. Nodes: Cycles Noise Texture: `dimensions` "3D", `scale` 4, `detail` 3, `roughness` 0.5; Cycles Color Ramp: `fac` from Cycles Noise Texture `fac`, `interpolate` on, `ramp` 0: (0.02, 0.05, 0.3), 0.5: (0.9, 0.3, 0.1), 1: (1, 0.9, 0.5); Cycles Principled BSDF: `base_color` from Cycles Color Ramp `color`, `roughness` 0.4, `specular_ior_level` 0.5."""
+
+Looks __Fac__ up in a color ramp (Houdini's ramp parameter: linear and constant bases exact, smooth bases as Catmull-Rom). The standard way to color a noise or a gradient.
+
+@parameters
+
+Ramp:
+    #id: ramp
+
+    The ramp: colors at positions from 0 to 1.
+
+    Type: color ramp.
+
+Interpolate:
+    #id: interpolate
+
+    Interpolates between the ramp points (off: constant steps).
+
+    Type: toggle. Default: on.
+
+Fac:
+    #id: fac
+
+    Position in the ramp, 0 to 1.
+
+    Type: float. Default: `0`. Can be wired.
+
+@outputs
+
+Color:
+    #id: color
+
+    The color of the ramp. (color)
+
+Alpha:
+    #id: alpha
+
+    The alpha of the ramp (always 1). (float)
+
+@related
+
+* [Cycles Noise Texture|Node:vop/cycles_noise_texture]
+* [Cycles Gradient Texture|Node:vop/cycles_gradient_texture]
+* [Cycles Mix Color|Node:vop/cycles_mix_color]
+* [Cycles native nodes|/cycles/native_nodes]

@@ -1,0 +1,236 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    renderSettingsPrimPath = "/Render/settings"
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def "Materials"
+    {
+        def Material "base"
+        {
+            token outputs:kma:volume.connect = </World/Materials/base/vol.outputs:out>
+
+            def Shader "density"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+
+            def Shader "scaled"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (2, 2, 2)
+                float inputs:in2.connect = </World/Materials/base/density.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                color3f inputs:scattering.connect = </World/Materials/base/scaled.outputs:out>
+                token outputs:out
+            }
+        }
+
+        def Material "m1"
+        {
+            token outputs:kma:volume.connect = </World/Materials/m1/vol.outputs:out>
+
+            def Shader "density"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+
+            def Shader "scaled"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (2, 2, 2)
+                float inputs:in2.connect = </World/Materials/m1/density.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                float inputs:extinctionmodifier = 1
+                int inputs:modifierstartlevel = 1
+                color3f inputs:scattering.connect = </World/Materials/m1/scaled.outputs:out>
+                token outputs:out
+            }
+        }
+
+        def Material "c05"
+        {
+            token outputs:kma:volume.connect = </World/Materials/c05/vol.outputs:out>
+
+            def Shader "density"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+
+            def Shader "scaled"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (2, 2, 2)
+                float inputs:in2.connect = </World/Materials/c05/density.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                float inputs:contributionmodifier = 0.5
+                int inputs:modifierstartlevel = 1
+                color3f inputs:scattering.connect = </World/Materials/c05/scaled.outputs:out>
+                token outputs:out
+            }
+        }
+
+        def Material "m1s2"
+        {
+            token outputs:kma:volume.connect = </World/Materials/m1s2/vol.outputs:out>
+
+            def Shader "density"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                string inputs:geomprop = "density"
+                float outputs:out
+            }
+
+            def Shader "scaled"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1 = (2, 2, 2)
+                float inputs:in2.connect = </World/Materials/m1s2/density.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "vol"
+            {
+                uniform token info:id = "kma_volume"
+                float inputs:extinctionmodifier = 1
+                int inputs:modifierstartlevel = 2
+                color3f inputs:scattering.connect = </World/Materials/m1s2/scaled.outputs:out>
+                token outputs:out
+            }
+        }
+    }
+
+    def Camera "cam"
+    {
+        float focalLength = 50
+        float horizontalAperture = 100
+        token projection = "orthographic"
+        float verticalAperture = 25
+        double3 xformOp:translate = (0, 0, 10)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Volume "base" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/base/density>
+        rel material:binding = </World/Materials/base>
+        double3 xformOp:translate = (-3.75, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def Volume "m1" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/m1/density>
+        rel material:binding = </World/Materials/m1>
+        double3 xformOp:translate = (-1.25, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def Volume "c05" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/c05/density>
+        rel material:binding = </World/Materials/c05>
+        double3 xformOp:translate = (1.25, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def Volume "m1s2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        custom rel field:density = </World/m1s2/density>
+        rel material:binding = </World/Materials/m1s2>
+        double3 xformOp:translate = (3.75, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def OpenVDBAsset "density"
+        {
+            token fieldName = "density"
+            asset filePath = @../M05_vdb_density/box.vdb@
+        }
+    }
+
+    def DomeLight "dome"
+    {
+        float inputs:intensity = 1
+    }
+}
+
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </World/cam>
+        custom int cycles:max_volume_bounces = 6
+        custom int karma:global:pathtracedsamples = 1024
+        custom int karma:global:samplesperpixel = 1024
+        custom float karma:object:volumelimit = 6
+        rel products = </Render/product>
+        uniform int2 resolution = (160, 40)
+        custom int samples = 1024
+    }
+
+    def RenderProduct "product"
+    {
+        rel orderedVars = </Render/color>
+        token productName = "M05_modifiers_dome.exr"
+    }
+
+    def RenderVar "color"
+    {
+        uniform token dataType = "color4f"
+        custom string driver:parameters:aov:husk:name = "color"
+        uniform string sourceName = "color"
+        uniform token sourceType = "raw"
+    }
+}
+
